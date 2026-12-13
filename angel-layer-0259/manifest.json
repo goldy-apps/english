@@ -1,1 +1,162 @@
-{"version":"20261214-0308","staging":true}
+{
+  "version": "20261214-0308",
+  "source": "0259 / 1550 / calibrated-heads.zip",
+  "logicalCanvas": [
+    1086,
+    1448
+  ],
+  "renderCanvas": [
+    1248,
+    1520
+  ],
+  "logicalOrigin": [
+    64,
+    0
+  ],
+  "calHeadOffsets": {
+    "front": [
+      -3,
+      20
+    ],
+    "side": [
+      55,
+      40
+    ]
+  },
+  "jackHeadOffsets": [
+    0,
+    0
+  ],
+  "newBodyOffset": [
+    0,
+    0
+  ],
+  "newBodyScale": 1,
+  "goldBodyWidthDelta": 50,
+  "goldBodyXDelta": -20,
+  "assets": {
+    "gold-body-2.webp": {
+      "size": [
+        675,
+        900
+      ],
+      "sha256": "735d9b02d8279634df59fcd6b81f09722b13a62fc04e349da0487aeea581f5e9"
+    },
+    "jack-head-2.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "932f13f7af57fbb41acff93acb9667e85e7b31141ac1ae7e86e74fb1a978d0aa"
+    },
+    "gold-halo.png": {
+      "size": [
+        545,
+        190
+      ],
+      "sha256": "a036dd32e7062468a6f45edae8b1413c1b04934b0614999b1e9f9eba2cd1f382"
+    },
+    "new-body-3.png": {
+      "size": [
+        1184,
+        1448
+      ],
+      "sha256": "22463c52ca40c39bf9d5106313ff0881e22021e59b7fa2d1a16bc5901d96746e"
+    },
+    "new-body-2.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "343cfc742dd809b8c64ec47408b3fe0f40d4119ad717133290a24f6b94c1beed"
+    },
+    "gold-body-3.webp": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "a69250b937b8c887945994f8b8aec47da80f4e500ded5e8908c7b50055d152df"
+    },
+    "cal-head-2.webp": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "9950d91c9b079fefebb8122f12fc6c284cb2b9e551d487edd2057f2654072461"
+    },
+    "new-thumb.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "ded6d7640147b7310eccc88ecfb6b73c2d648db3a50121464478c5248f665fa3"
+    },
+    "white-body-2.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "18a50d09c7049740601a5baa2175208a8487e6afc9087dd2cc691b4c03491383"
+    },
+    "gold-body-1.webp": {
+      "size": [
+        675,
+        900
+      ],
+      "sha256": "82851b0f7c6454c77a9be0f42a28631c461be3f3bfb2c1939b3584089c71a6c1"
+    },
+    "white-body-1.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "2cd4352d60bd6c338ed43dc918df95d24f7b6e47ca91955c5f9353c52560e363"
+    },
+    "white-body-3.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "dbb0c1ce061f9f431673459e66aad5b38519fe8c98e1b4e473a8613895f6cf2e"
+    },
+    "jack-head-1.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "6842e01a6ec68449dd1e4b98343b031e6707f9c3366e61cefb40c133607f731b"
+    },
+    "jack-head-3.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "af08e974562420ea1577bb7908c9ea06845eba1873c34d50c9eb5824c8011484"
+    },
+    "cal-head-3.webp": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "0b51f7847254148856c8f714166417c6c50e2ae64f2b6e7fae31183f0cd4f4aa"
+    },
+    "new-body-1.png": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "c326d43e9858301658f10eed7a121432e72028b75f50ca3d8bdb69944923f789"
+    },
+    "cal-head-1.webp": {
+      "size": [
+        1086,
+        1448
+      ],
+      "sha256": "f7383e89195e14b101d386da2ab57e7370b94006ef40a016ab5877bbc04a09e1"
+    }
+  },
+  "newGem": [
+    1037,
+    197
+  ]
+}

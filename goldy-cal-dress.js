@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-0839', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
+const V='20261214-0858', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
 const ACTORS=[CAL,JACK], OUTFITS=['white','gold','new'], valid=v=>OUTFITS.includes(v)?v:'white';
 function readPrefs(){
  let prefs={},legacy;
@@ -47,7 +47,7 @@ function paint(frame,mode,actor){const n=frameNumber(frame),hn=headNumber(frame)
  const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.translate(OX,0);x.imageSmoothingQuality='high';
  const h=images.get(headName(actor,hn)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
- if(actor===CAL)x.drawImage(h,side?55:-3,side?40:20,LOGICAL_W,LOGICAL_H);else x.drawImage(h,0,0,LOGICAL_W,LOGICAL_H);
+ x.drawImage(h,0,0,LOGICAL_W,LOGICAL_H);
  // 金羽蓝晶：正面服装整体右移 15px，使领口中线对齐下巴（20261214-0845 修正）
  if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ax=side?491:535,ay=side?448:428,dy=side?0:30,dx=side?0:15;x.drawImage(b,ax*(1-scale)-20+dx,ay*(1-scale)+dy,LOGICAL_W*scale,LOGICAL_H*scale)}else x.drawImage(b,0,0,b.width/S,b.height/S);
  return c;

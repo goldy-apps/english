@@ -46,39 +46,6 @@ function setupSlotRules(){if(!C)return;
   if(slots[0]===slots[1]||slots[1]!==EGG)slots[1]=EGG;
   initial.slots=slots;C.save(initial);localStorage.setItem('wm-v644-slot-migrated','1');
  }
- // Custom character picker has independent slot lists. The original picker can't enforce slot-specific lists.
- const entry=document.getElementById('characters-button');if(!entry||entry.dataset.v643Selector)return;
- entry.dataset.v643Selector='1';
- let activeSlot=0;
- const css=document.createElement('style');css.textContent=`
- .v643-picker[hidden]{display:none!important}.v643-picker{position:fixed;inset:0;z-index:10005;display:grid;place-items:center;background:#1b1334b8;padding:14px}
- .v643-pane{width:min(96vw,440px);max-height:82dvh;overflow:auto;box-sizing:border-box;border:2px solid var(--v62-edge,#d9a7e9);border-radius:22px;background:#fff9f0;padding:18px;color:#635077}
- .v643-pane h2{margin:0 0 12px;text-align:center;font-size:20px}.v643-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
- .v643-pane button{border:1.5px solid var(--v62-edge,#d9a7e9);border-radius:12px;background:#fff8;padding:9px;color:#654577;cursor:pointer}
- .v643-tabs button[aria-selected=true]{background:var(--v62-edge,#d9a7e9);color:#fff}
- .v643-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.v643-list button{display:flex;flex-direction:column;gap:5px;align-items:center;min-height:118px}
- .v643-list img{height:100px;width:100%;object-fit:contain}.v643-list span{font-size:12px}.v643-list [aria-pressed=true]{outline:2px solid var(--v62-deep,#8a61ac)} .v643-list [disabled]{opacity:.55;filter:grayscale(.3);cursor:not-allowed}.v643-list .v643-locked{font-size:16px}
- .v643-close{margin:12px auto 0;display:block;width:100%}`;
- document.head.append(css);
- const overlay=document.createElement('div');overlay.className='v643-picker';overlay.hidden=true;
- overlay.innerHTML='<div class="v643-pane" role="dialog" aria-modal="true" aria-label="Choose companions"><h2>My Companions · 选择伙伴</h2><div class="v643-tabs"><button type="button" data-slot="0">First · 第一位</button><button type="button" data-slot="1">Second · 第二位</button></div><div class="v643-list"></div><button type="button" class="v643-close">Done · 完成</button></div>';
- document.body.append(overlay);
- const list=overlay.querySelector('.v643-list');
- function render(){const s=C.read();overlay.querySelectorAll('[data-slot]').forEach(b=>b.setAttribute('aria-selected',String(Number(b.dataset.slot)===activeSlot)));
-  list.replaceChildren();
-  const choices=activeSlot===0?C.catalog.filter(c=>PRIMARY.includes(c.id)):
-   [C.catalog.find(c=>c.id===EGG),...C.catalog.filter(c=>!PRIMARY.includes(c.id)&&c.id!==EGG)].filter(Boolean);
-  choices.forEach(item=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(s.slots[activeSlot]===item.id));
-   const img=document.createElement('img');C.setImage(img,item.id);img.alt=item.name;
-   const caption=document.createElement('span');caption.textContent=item.name;b.append(img,caption);if(activeSlot===1&&item.id!==EGG){b.disabled=true;b.setAttribute('aria-label',item.name+' locked');const lock=document.createElement('span');lock.className='v643-locked';lock.textContent='🔒 Locked';b.append(lock)}
-   b.onclick=()=>{const next=C.read();if(next.slots.includes(item.id)&&next.slots[activeSlot]!==item.id)return;
-    next.slots[activeSlot]=item.id;C.save(next);render();};list.append(b)});
- }
- overlay.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{activeSlot=Number(b.dataset.slot);render()});
- const close=()=>{overlay.hidden=true};overlay.querySelector('.v643-close').onclick=close;
- overlay.onclick=e=>{if(e.target===overlay)close()};
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)close()});
- entry.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();activeSlot=0;overlay.hidden=false;render()},true);
  window.GoldyCalDress?.installWardrobe(C);
 }
 function setupEgg(){if(!C)return;if(!C.catalog.some(c=>c.id===EGG))C.catalog.push({id:EGG,name:'Magic Golden Egg',kind:'pet'});if(!C.__v64Egg){const prior=C.setImage.bind(C);C.setImage=function(img,id,action){if(id===EGG){img.src='v49-magic-golden-egg.gif';img.style.background='';img.style.visibility='visible';return}return prior(img,id,action)};C.__v64Egg=true;}

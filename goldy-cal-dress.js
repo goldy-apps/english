@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-0223', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel', JACK='jack_angel';
+const V='20261214-0815', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel', JACK='jack_angel';
 const valid=v=>['gold','new','ivory'].includes(v)?v:'white';
 let current='white';try{current=valid(localStorage.getItem(KEY))}catch{}
 const path=(frame,mode=current,actor=CAL)=>{const outfit=valid(mode);if(outfit==='ivory')return 'cal-dress-0219/'+(frame==='thumb'?'thumb':(actor===JACK?'jack-':'cal-')+frame)+'.webp?v='+V;return ROOT+outfit+'-'+frame+(outfit==='new'?'.webp':'.png')+'?v='+V};

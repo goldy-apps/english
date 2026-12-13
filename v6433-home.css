@@ -8,11 +8,11 @@
 
 
 /* V64.39: double only the home cat, keeping its feet on the same step. */
-/* V20261213-2019: cat reduced to 70% of previous size, feet anchor unchanged. */
+/* V20261214-0815: cat reduced to 70% of previous size, feet anchor unchanged. */
 #home-stage .v48-world #primary-cat{scale:1.4!important;transform-origin:left bottom!important}
 
 /* Home: only the two existing controls; preserve layout slots and anchors. */
 #home-stage .side-tools #scenes-button.v48-tool,#home-stage .side-tools #characters-button.v48-tool{scale:.8;transform-origin:top right}
 
-/* V20261213-2019: legacy bottom nav retired; only #goldy-nav renders. Element kept as layout anchor for v47. */
+/* V20261214-0815: legacy bottom nav retired; only #goldy-nav renders. Element kept as layout anchor for v47. */
 #home-stage .bottom-nav{display:none!important;visibility:hidden!important;height:0!important;pointer-events:none!important}

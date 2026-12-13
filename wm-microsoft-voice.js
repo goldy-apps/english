@@ -19,7 +19,7 @@ window.WMMicrosoftVoice=class{
   const filled=text.replace(blank,()=>insert);
   return this.speechText(filled).replace(/[ \t]+/g,' ').replace(/ +([,.!?;:，。！？；：])/gu,'$1').trim();
  }
- static voiceFor(locale){let actor='jack_angel';try{const c=window.WMCompanions?.read?.()||JSON.parse(localStorage.getItem('wm-companions-v39')||'{}');actor=c.slots?.[0]||actor}catch{}const male=['jack_angel','golden_staff_angel','cal_angel','blond_angel','school_boy'].includes(actor);return String(locale).startsWith('zh')?(male?'zh-CN-YunxiNeural':'zh-CN-XiaoxiaoNeural'):(male?'en-GB-RyanNeural':'en-GB-SoniaNeural')}
+ static voiceFor(locale){let actor='jack_angel';try{const c=window.WMCompanions?.read?.()||JSON.parse(localStorage.getItem('wm-companions-v39')||'{}');actor=c.slots?.[0]||actor}catch{}const male=['jack_angel','golden_staff_angel','cal_angel'].includes(actor);return String(locale).startsWith('zh')?(male?'zh-CN-YunxiNeural':'zh-CN-XiaoxiaoNeural'):(male?'en-GB-RyanNeural':'en-GB-SoniaNeural')}
  static verifyVoice(response,voice){const actual=response.headers.get('X-Microsoft-Voice');window.WMVoiceDiagnostics={requested:voice,actual,status:response.status,service:response.headers.get('X-Voice-Service')};if(actual!==voice)throw Error('语音服务尚未确认所选音色，请更新语音服务。')}
  static audioMode(type){
   try{

@@ -1,16 +1,14 @@
 /* Shared home/game companions. V38 progress and question banks are untouched. */
 (()=>{'use strict';
 const KEY='wm-companions-v39',catalog=[
-{id:'blond_angel',name:'Sunny 阳光天使',kind:'baby'},
-{id:'brown_angel',name:'Coco 棕羽天使',kind:'baby'},
-{id:'purple_angel',name:'Violet 紫金天使',kind:'baby'},
-{id:'school_girl',name:'Bella 女孩天使',kind:'baby'},
-{id:'school_boy',name:'Leo 男孩天使',kind:'baby'},
+{id:'cal_angel',name:'Cal 卡乐天使',kind:'baby'},
+{id:'jack_angel',name:'Jack 杰克天使',kind:'baby'},
 {id:'phoenix',name:'Phoenix 小凤凰',kind:'pet'},
 {id:'ice_cat',name:'Snow 魔法小猫',kind:'pet'},
 {id:'koala',name:'Koala 考拉',kind:'pet'}];
 const scenes=[['forest-stairs','Forest Steps 森林阶梯'],['coast-stairs','Ocean Steps 海边阶梯'],['city-stairs','City Steps 城市阶梯'],['forest','Forest 森林'],['coast','Ocean 海边'],['city','City 城市']];
-function read(){let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}const slots=Array.isArray(s.slots)?[...new Set(s.slots)].filter(id=>catalog.some(c=>c.id===id)).slice(0,2):[];if(!slots.some(id=>catalog.find(c=>c.id===id).kind==='baby'))slots.unshift('blond_angel');return{scene:scenes.some(x=>x[0]===s.scene)?s.scene:'forest-stairs',slots:slots.slice(0,2)}}
+const LEGACY_ANGEL={'blond_angel':1,'brown_angel':1,'purple_angel':1,'school_girl':1,'school_boy':1};
+function read(){let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}let raw=Array.isArray(s.slots)?s.slots.map(id=>LEGACY_ANGEL[id]?'jack_angel':id):[];const slots=[...new Set(raw)].filter(id=>catalog.some(c=>c.id===id)).slice(0,2);if(!slots.some(id=>catalog.find(c=>c.id===id).kind==='baby'))slots.unshift('jack_angel');return{scene:scenes.some(x=>x[0]===s.scene)?s.scene:'forest-stairs',slots:slots.slice(0,2)}}
 function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}window.dispatchEvent(new Event('wm-companions-change'));}
 const src=(id,action='idle')=>'v39-'+id+'-'+action+(action==='idle'?'.webp':'.png');
 function mount(host,classes=''){host.replaceChildren();read().slots.forEach((id,i)=>{const n=document.createElement('div');n.className='wm-companion '+classes+' slot-'+i;n.dataset.character=id;const img=document.createElement('img');setImage(img,id);img.alt=catalog.find(c=>c.id===id).name;img.draggable=false;n.append(img);host.append(n);});host.dataset.count=read().slots.length;}

@@ -7,7 +7,7 @@
  const sync=()=>{
   const active=!intro.hidden;
   stage.classList.toggle('v54-intro-active',active);
-  // 20261213-2019: legacy bottom nav retired; new #goldy-nav is the only navigation.
+  // 20261214-0815: legacy bottom nav retired; new #goldy-nav is the only navigation.
   nav.style.setProperty('display','none','important');
   nav.style.setProperty('visibility','hidden','important');
   nav.style.setProperty('pointer-events','none','important');

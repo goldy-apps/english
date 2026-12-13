@@ -1,6 +1,6 @@
 /* V63.8: Character picker presentation only. Preserve all game/animation rules. */
 (()=>{'use strict';
-  const labels={blond_angel:'Cal Angel',brown_angel:'Coco Angel',purple_angel:'Violet Angel',school_girl:'Bella Angel',school_boy:'Leo Angel',jack_angel:'Jack Angel'};
+  const labels={cal_angel:'Cal Angel',jack_angel:'Jack Angel'};
   const C=window.WMCompanions;
   if(C)C.catalog.forEach(c=>{if(labels[c.id])c.name=labels[c.id];});
   const style=document.createElement('style');style.id='v638-picker-style';style.textContent=`
@@ -25,9 +25,6 @@
       b.dataset.v638Ready='1'; b.classList.add('v638-person');
       if(key==='jack_angel'){
         const preview=document.createElement('img');preview.src='jack-original-01.png?v=64.32';preview.style.setProperty('background','none','important');preview.style.setProperty('object-fit','contain','important');preview.className='v638-jack v638-portrait';preview.setAttribute('aria-hidden','true');img.replaceWith(preview);
-      }else if(key==='blond_angel'||key==='brown_angel'){
-        // Create a fresh image to prevent the old asynchronous sprite callback from overwriting it.
-        const fresh=document.createElement('img');fresh.className='v638-portrait';fresh.src=`v39-${key}-idle.webp`;fresh.alt=labels[key];fresh.decoding='async';fresh.loading='lazy';img.replaceWith(fresh);
       }else{img.classList.add('v638-portrait');img.style.visibility='visible';}
       if(name){name.classList.add('v638-name');name.textContent=labels[key];}
       b.setAttribute('aria-label',labels[key]);

@@ -113,7 +113,7 @@
   let toastTimer;
   function toast(message){const n=$('home-toast');if(!n)return;n.textContent=message;n.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove('show'),2600)}
   function clickPet(id,stageName){if(!S?.isPetUnlocked?.(id)){toast('Unlock at '+stageName+' / '+(stageName==='Junior School'?'升至初中后解锁':'升至小学后解锁'));return;}
-    const old=C?.read?.();if(!old)return;const baby=old.slots.find(k=>C.catalog.find(t=>t.id===k)?.kind==='baby')||'blond_angel';old.slots=[baby,id];C.save(old);toast('Go Together / 一起出发');}
+    const old=C?.read?.();if(!old)return;const baby=old.slots.find(k=>C.catalog.find(t=>t.id===k)?.kind==='baby')||'jack_angel';old.slots=[baby,id];C.save(old);toast('Go Together / 一起出发');}
   cat?.addEventListener('click',e=>{e.stopImmediatePropagation();clickPet('ice_cat','Primary School')},true);
   phoenix.onclick=()=>clickPet('phoenix','Primary School');
   koala.onclick=()=>clickPet('koala','Junior School');

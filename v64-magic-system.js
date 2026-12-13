@@ -4,9 +4,8 @@ const C=window.WMCompanions,KEY='wm-companions-v39',EGG='magic_egg',MIN=2600;
 const get=(k,f={})=>{try{return JSON.parse(localStorage.getItem(k)||'null')||f}catch{return f}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // New Cal has its own ID. blond_angel is the older Sunny and is never overwritten.
-const CAL='cal_angel',SUNNY='blond_angel',PRIMARY=[CAL,'jack_angel'];
+const CAL='cal_angel',PRIMARY=[CAL,'jack_angel'];
 function setupCal(){if(!C)return;
- const sunny=C.catalog.find(c=>c.id===SUNNY);if(sunny)sunny.name='Sunny Angel';
  if(!C.catalog.some(c=>c.id===CAL))C.catalog.push({id:CAL,name:'Cal Angel',kind:'baby'});
  const frames=['v64-cal-01.png','v64-cal-02.png','v64-cal-03.png','v64-cal-04.png','v64-cal-05.png','v64-cal-06.png'];
  if(C.__v64Cal)return;C.__v64Cal=true;
@@ -37,7 +36,6 @@ function setupCal(){if(!C)return;
  const gameHost=document.querySelector('#match-game .game-companions');if(gameHost)C.mount(gameHost);
 }
 function setupSlotRules(){if(!C)return;
- const sunny=C.catalog.find(c=>c.id===SUNNY);if(sunny)sunny.name='Sunny Angel';
  const initial=get(KEY,{});let slots=Array.isArray(initial.slots)?initial.slots.slice(0,2):[];
  if(!localStorage.getItem('wm-v644-slot-migrated')){
   // If old Cal/Sunny occupied the first position, do not silently turn it into the new Cal.

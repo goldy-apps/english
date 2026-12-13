@@ -44,7 +44,7 @@
  for(let i=C.catalog.length-1;i>=0;i--)if(C.catalog[i].id===OLD_ID)C.catalog.splice(i,1);
  if(!C.catalog.some(x=>x.id===ID))C.catalog.push({id:ID,name:'Jack',kind:'baby'});
  // Preserve every established character ID and all gameplay; only replace displayed angel labels.
- const angelNames={blond_angel:'Cal',brown_angel:'Coco',purple_angel:'Violet',school_girl:'Bella',school_boy:'Leo',jack_angel:'Jack'};
+ const angelNames={jack_angel:'Jack'};
  C.catalog.forEach(c=>{if(c.kind==='baby'&&angelNames[c.id])c.name=angelNames[c.id];});
  migrate();
   const spritePositions=Array.from({length:8},(_,i)=>({x:(i%4)*100/3,y:Math.floor(i/4)*100}));

@@ -14,7 +14,7 @@ function keepCalWand(){if(hooked)return;const C=window.WMCompanions,stage=docume
    if(cal&&[3,5,10].includes(b))setTimeout(()=>{
      if(!cal.isConnected||stage.querySelector('.jack633-flyer.v644-cal-flyer'))return;
      const a=cal.getBoundingClientRect(),s=stage.getBoundingClientRect(),n=document.createElement('img');
-     n.src='v64-cal-05.png';n.alt='';n.className='v6412-fallback-wand';
+     n.src=window.GoldyCalDress?.path('side')||'v64-cal-05.png';n.alt='';n.className='v6412-fallback-wand';
      const ratio=s.width/(stage.offsetWidth||s.width)||1;
      Object.assign(n.style,{left:((a.left-s.left)/ratio)+'px',top:((a.top-s.top)/ratio)+'px',width:(a.width/ratio)+'px',height:(a.height/ratio)+'px'});
      const old=cal.style.visibility;cal.style.visibility='hidden';stage.append(n);

@@ -13,6 +13,7 @@ function setupCal(){if(!C)return;
  const original=C.setImage.bind(C),timers=new WeakMap();
  C.setImage=function(img,id,action='idle'){
   if(id!==CAL)return original(img,id,action);
+  if(window.GoldyCalDress)return window.GoldyCalDress.setImage(img,action);
   clearInterval(timers.get(img));img.style.background='';img.style.backgroundImage='';
   img.style.backgroundPosition='';img.style.backgroundSize='';img.style.visibility='visible';
   img.src=frames[0];img.alt='Cal Angel';
@@ -78,6 +79,7 @@ function setupSlotRules(){if(!C)return;
  overlay.onclick=e=>{if(e.target===overlay)close()};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)close()});
  entry.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();activeSlot=0;overlay.hidden=false;render()},true);
+ window.GoldyCalDress?.installWardrobe(C);
 }
 function setupEgg(){if(!C)return;if(!C.catalog.some(c=>c.id===EGG))C.catalog.push({id:EGG,name:'Magic Golden Egg',kind:'pet'});if(!C.__v64Egg){const prior=C.setImage.bind(C);C.setImage=function(img,id,action){if(id===EGG){img.src='v49-magic-golden-egg.gif';img.style.background='';img.style.visibility='visible';return}return prior(img,id,action)};C.__v64Egg=true;}
  const saved=get(KEY,{}),slots=Array.isArray(saved.slots)?saved.slots:[];

@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-0903', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
+const V='20261214-1025', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
 const ACTORS=[CAL,JACK], OUTFITS=['white','gold','new'], valid=v=>OUTFITS.includes(v)?v:'white';
 function readPrefs(){
  let prefs={},legacy;
@@ -48,8 +48,8 @@ function paint(frame,mode,actor){const n=frameNumber(frame),hn=headNumber(frame)
  const h=images.get(headName(actor,hn)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
  x.drawImage(h,0,0,LOGICAL_W,LOGICAL_H);
- // 金羽蓝晶：正面服装整体右移 15px，使领口中线对齐下巴（20261214-0845 修正）
- if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ax=side?491:535,ay=side?448:428,dy=side?0:30,dx=side?0:15;x.drawImage(b,ax*(1-scale)-20+dx,ay*(1-scale)+dy-25,LOGICAL_W*scale,LOGICAL_H*scale)}else x.drawImage(b,0,-25,b.width/S,b.height/S);
+ // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶正面在原基础上再右移15px
+ if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ax=side?491:535,ay=side?448:428,dy=side?0:30,dx=side?0:30,x0=ax*(1-scale)-20+dx,y0=ay*(1-scale)+dy-25;x.drawImage(b,x0-10,y0-10,LOGICAL_W*scale+20,LOGICAL_H*scale+20)}else{const bw=b.width/S+20,bh=b.height/S+20;x.drawImage(b,-10,-35,bw,bh)}
  return c;
 }
 // Compose half-resolution independent layers only in memory; all geometry uses the original coordinate system.

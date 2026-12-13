@@ -7,9 +7,10 @@
  const sync=()=>{
   const active=!intro.hidden;
   stage.classList.toggle('v54-intro-active',active);
-  nav.style.setProperty('display','grid','important');
-  nav.style.setProperty('visibility','visible','important');
-  nav.style.setProperty('pointer-events','auto','important');
+  // 20261213-2019: legacy bottom nav retired; new #goldy-nav is the only navigation.
+  nav.style.setProperty('display','none','important');
+  nav.style.setProperty('visibility','hidden','important');
+  nav.style.setProperty('pointer-events','none','important');
  };
  new MutationObserver(sync).observe(intro,{attributes:true,attributeFilter:['hidden']});
  document.getElementById('intro-video')?.addEventListener('ended',()=>requestAnimationFrame(sync));

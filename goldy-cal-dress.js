@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261213-1847', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel';
+const V='20261213-2019', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel';
 const valid=v=>['gold','new'].includes(v)?v:'white';
 let current='white';try{current=valid(localStorage.getItem(KEY))}catch{}
 const path=(frame,mode=current)=>{const outfit=valid(mode);return ROOT+outfit+'-'+frame+(outfit==='new'?'.webp':'.png')+'?v='+V};
@@ -14,7 +14,8 @@ function setImage(img,action='idle'){
  img.style.animation=action==='idle'&&!reduced()?'v648AngelFloat 4.1s ease-in-out infinite':'';draw();
  if(action!=='idle'||reduced())return;
  const alive=()=>{if(!img.isConnected||sessions.get(img)!==s){clear(img);return false}return true};
- s.wingTimer=setInterval(()=>{if(!alive()||document.hidden)return;s.wing=s.wing===1?2:1;draw()},1150);
+ // Unified idle wing cadence: 900ms x 22 ticks, wing2 only at tick 7 (~19.8s), same as legacy pages.
+ let tick=0;s.wingTimer=setInterval(()=>{if(!alive()||document.hidden)return;tick=(tick+1)%22;const next=tick===7?2:1;if(s.wing!==next){s.wing=next;draw()}},900);
  s.blinkTimer=setInterval(()=>{if(!alive()||document.hidden)return;s.closed=true;draw();s.closeTimer=setTimeout(()=>{s.closed=false;draw()},155)},3500);
 }
 function lang(){try{return localStorage.getItem('goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}}

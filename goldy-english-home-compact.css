@@ -17,7 +17,7 @@ body[data-goldy-header-app="english"][data-goldy-english-header-lang="en"] #home
 body[data-goldy-header-app="english"][data-goldy-english-header-lang="en"] #home-stage #goldy-onboarding .goldy-header-languages button{font-size:10px!important}
 @media(max-width:350px){body[data-goldy-header-app="english"] #home-stage #goldy-onboarding.goldy-header-controls{grid-template-columns:38px minmax(0,1fr) 92px!important;padding:6px!important;column-gap:4px!important}body[data-goldy-header-app="english"] #home-stage #goldy-onboarding .goldy-header-logo{width:38px!important;height:38px!important}body[data-goldy-header-app="english"][data-goldy-english-header-lang="en"] #home-stage #goldy-onboarding.goldy-header-controls{grid-template-columns:38px minmax(0,1fr) 90px!important}}
 /* Version in the real scroller after the world, never overlaid on the viewport. */
-body[data-goldy-header-app="english"] #home-stage .v48-scroll #goldy-release-version{position:static!important;inset:auto!important;z-index:auto!important;display:block!important;padding:10px 6px 8px!important;pointer-events:auto!important;background:var(--goldy-light,#fff5fb);border:0!important}
+body[data-goldy-header-app="english"] #home-stage .v48-scroll #goldy-release-version{position:static!important;inset:auto!important;z-index:auto!important;display:block!important;padding:10px 6px 8px!important;pointer-events:auto!important;background:transparent!important;border:0!important;box-shadow:none!important}
 body[data-goldy-header-app="english"] #home-stage .v48-scroll{padding-bottom:var(--goldy-nav-space)!important}
 #home-stage .v48-world .v48-egg{display:none!important}
 #home-stage .v48-world .v48-koala{scale:2.1!important;transform-origin:right bottom!important}

@@ -1,0 +1,192 @@
+{
+  "version": "20261213-1710",
+  "source_test": "20261213-1550",
+  "source_zip_sha256": "a0ac7f009fe889bcb441636fbc4e649e4b61feeb53c519d5aa8f9b0858a3fe02",
+  "canvas": [
+    1086,
+    1448
+  ],
+  "idle_union_alpha64_bbox": [
+    4,
+    28,
+    1082,
+    1410
+  ],
+  "gem": {
+    "white": [
+      982,
+      171
+    ],
+    "gold": [
+      970,
+      255
+    ]
+  },
+  "frames": {
+    "white-wing1": {
+      "head": "white-head-1",
+      "body": "white-body-1",
+      "head_offset": [
+        -3,
+        30
+      ],
+      "actor_y": -10,
+      "bbox": [
+        0,
+        10,
+        1086,
+        1438
+      ],
+      "sha256": "08bb770f45df811ff3b153631b0b77af4fee8ca77c265bd72c48a102a4f2f786"
+    },
+    "white-wing1-blink": {
+      "head": "white-head-2",
+      "body": "white-body-1",
+      "head_offset": [
+        -3,
+        30
+      ],
+      "actor_y": -10,
+      "bbox": [
+        0,
+        10,
+        1086,
+        1438
+      ],
+      "sha256": "7b4827e766897b0cc1fa06fdb6c785dcae227695af4572fb60155ffb42010a6a"
+    },
+    "white-wing2": {
+      "head": "white-head-1",
+      "body": "white-body-2",
+      "head_offset": [
+        -3,
+        36
+      ],
+      "actor_y": 10,
+      "bbox": [
+        0,
+        39,
+        1086,
+        1447
+      ],
+      "sha256": "7e6abd1b5c1dfdf682d8094005024f1522684c9e54a1fe3e2f9341ced85d88ef"
+    },
+    "white-wing2-blink": {
+      "head": "white-head-2",
+      "body": "white-body-2",
+      "head_offset": [
+        -3,
+        36
+      ],
+      "actor_y": 10,
+      "bbox": [
+        0,
+        39,
+        1086,
+        1447
+      ],
+      "sha256": "baec08b9985d7a3b4c020dc17822eb6521f216d6831fa7cbf9d01611dac08d50"
+    },
+    "white-side": {
+      "head": "white-head-side",
+      "body": "white-body-3",
+      "head_offset": [
+        55,
+        40
+      ],
+      "actor_y": 0,
+      "bbox": [
+        0,
+        0,
+        1086,
+        1448
+      ],
+      "sha256": "b7899a7f665a2082bb0d39ee8138a306ab19fad70e4675ec58065c693169fefe"
+    },
+    "gold-wing1": {
+      "head": "head-1",
+      "body": "body-1",
+      "head_offset": [
+        -8,
+        18
+      ],
+      "actor_y": 0,
+      "bbox": [
+        0,
+        31,
+        1068,
+        1448
+      ],
+      "sha256": "3cbaf9e000bfcae8d06c79bc29b6572318f86cb3aca021cc16a4ffc8fd16a415"
+    },
+    "gold-wing1-blink": {
+      "head": "head-2",
+      "body": "body-1",
+      "head_offset": [
+        -8,
+        18
+      ],
+      "actor_y": 0,
+      "bbox": [
+        0,
+        31,
+        1068,
+        1448
+      ],
+      "sha256": "2a8d73ec25a71808bdf8c94af2657a25c14d68b8052dd0c2bd406cd08afc70a9"
+    },
+    "gold-wing2": {
+      "head": "head-1",
+      "body": "body-2",
+      "head_offset": [
+        -8,
+        18
+      ],
+      "actor_y": 0,
+      "bbox": [
+        0,
+        29,
+        1073,
+        1448
+      ],
+      "sha256": "677fb281315ee490c2e87aac14682059e064bc6a2577f4193ca557c0005f7c15"
+    },
+    "gold-wing2-blink": {
+      "head": "head-2",
+      "body": "body-2",
+      "head_offset": [
+        -8,
+        18
+      ],
+      "actor_y": 0,
+      "bbox": [
+        0,
+        29,
+        1073,
+        1448
+      ],
+      "sha256": "bae328dc42d621016f4583158ca6b066419648bb83ab07f2ecec71a381d223d0"
+    },
+    "gold-side": {
+      "head": "head-side",
+      "body": "body-3",
+      "head_offset": [
+        -24,
+        48
+      ],
+      "actor_y": 0,
+      "bbox": [
+        30,
+        52,
+        1055,
+        1426
+      ],
+      "sha256": "2ff10eafe028e5a77c9465bebbdb48b8bd5618ae1a4456d61003c7b52c8ae0fd"
+    }
+  },
+  "thumbnail": {
+    "gold": "approved user-selected transparent garment art; preview only",
+    "white": "unchanged 1550 selection artwork"
+  },
+  "status": "production integration candidate; not published"
+}

@@ -1,16 +1,16 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261213-2019', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel';
-const valid=v=>['gold','new'].includes(v)?v:'white';
+const V='20261214-0223', ROOT='cal-dress-1550/', KEY='goldy.english.cal.outfit.v1', CAL='cal_angel', JACK='jack_angel';
+const valid=v=>['gold','new','ivory'].includes(v)?v:'white';
 let current='white';try{current=valid(localStorage.getItem(KEY))}catch{}
-const path=(frame,mode=current)=>{const outfit=valid(mode);return ROOT+outfit+'-'+frame+(outfit==='new'?'.webp':'.png')+'?v='+V};
+const path=(frame,mode=current,actor=CAL)=>{const outfit=valid(mode);if(outfit==='ivory')return 'cal-dress-0219/'+(frame==='thumb'?'thumb':(actor===JACK?'jack-':'cal-')+frame)+'.webp?v='+V;return ROOT+outfit+'-'+frame+(outfit==='new'?'.webp':'.png')+'?v='+V};
 const sessions=new WeakMap();let installed=false;
 function clear(img){const prev=sessions.get(img);if(prev){clearInterval(prev.wingTimer);clearInterval(prev.blinkTimer);clearTimeout(prev.closeTimer);sessions.delete(img)}}
-function setImage(img,action='idle'){
+function setImage(img,action='idle',actor=CAL){
  if(!img)return;clear(img);const s={mode:current,wing:1,closed:false};sessions.set(img,s);
- img.dataset.character=CAL;img.dataset.goldyCalDress='1';img.removeAttribute('data-idle-character');img.style.background='';img.style.visibility='visible';img.alt='Cal Angel';
+ img.dataset.character=actor;img.dataset.goldyCalDress='1';img.removeAttribute('data-idle-character');img.style.background='';img.style.visibility='visible';img.alt=actor===JACK?'Jack Angel':'Cal Angel';
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const draw=()=>{if(sessions.get(img)!==s)return;const frame=action==='hint'||action==='cheer_fist'||action==='thumbs_up'?'side':'wing'+s.wing+(s.closed?'-blink':'');const url=path(frame,s.mode);if(img.getAttribute('src')!==url)img.src=url};
+ const draw=()=>{if(sessions.get(img)!==s)return;const frame=action==='hint'||action==='cheer_fist'||action==='thumbs_up'?'side':'wing'+s.wing+(s.closed?'-blink':'');const url=path(frame,s.mode,actor);if(img.getAttribute('src')!==url)img.src=url};
  img.style.animation=action==='idle'&&!reduced()?'v648AngelFloat 4.1s ease-in-out infinite':'';draw();
  if(action!=='idle'||reduced())return;
  const alive=()=>{if(!img.isConnected||sessions.get(img)!==s){clear(img);return false}return true};
@@ -36,7 +36,7 @@ function installWardrobe(C){
  `;document.head.append(style);
  const dlg=document.createElement('dialog');dlg.className='goldy-cal-wardrobe';dlg.setAttribute('aria-labelledby','goldy-cal-wardrobe-title');
  const header=document.createElement('header'),title=document.createElement('h2'),x=document.createElement('button');title.id='goldy-cal-wardrobe-title';x.type='button';x.className='goldy-cal-close';x.textContent='×';x.onclick=()=>dlg.close();header.append(title,x);const grid=document.createElement('div');grid.className='goldy-cal-grid';dlg.append(header,grid);document.body.append(dlg);
- const labels={zh:{angel:'我的天使',outfit:'装扮',pet:'我的宠物',close:'关闭',white:'初始素装',gold:'金羽蓝晶',new:'金边圣袍',cal_angel:'卡乐天使',jack_angel:'杰克天使',magic_egg:'魔法金蛋',ice_cat:'魔法小猫',koala:'考拉',phoenix:'小凤凰',locked:'未解锁'},en:{angel:'My Angel',outfit:'Wardrobe',pet:'My Pets',close:'Close',white:'Simple Outfit',gold:'Golden Feathers',new:'Golden Robe',cal_angel:'Cal Angel',jack_angel:'Jack Angel',magic_egg:'Magic Egg',ice_cat:'Magic Cat',koala:'Koala',phoenix:'Phoenix',locked:'Locked'}};
+ const labels={zh:{angel:'我的天使',outfit:'装扮',pet:'我的宠物',close:'关闭',white:'初始素装',gold:'金羽蓝晶',new:'金边圣袍',ivory:'白金披袍',cal_angel:'卡乐天使',jack_angel:'杰克天使',magic_egg:'魔法金蛋',ice_cat:'魔法小猫',koala:'考拉',phoenix:'小凤凰',locked:'未解锁'},en:{angel:'My Angel',outfit:'Wardrobe',pet:'My Pets',close:'Close',white:'Simple Outfit',gold:'Golden Feathers',new:'Golden Robe',ivory:'Ivory Mantle',cal_angel:'Cal Angel',jack_angel:'Jack Angel',magic_egg:'Magic Egg',ice_cat:'Magic Cat',koala:'Koala',phoenix:'Phoenix',locked:'Locked'}};
  const icons={outfit:'<path d="M14 7 8 10 3 18l7 4 3-4v15h14V18l3 4 7-4-5-8-6-3c-1 5-11 5-12 0Z"/>',pet:'<circle cx="12" cy="15" r="4"/><circle cx="28" cy="15" r="4"/><path d="M10 16c-4-12 4-16 10-10 6-6 14-2 10 10"/><ellipse cx="20" cy="23" rx="12" ry="11"/><circle cx="16" cy="22" r="1.4" fill="currentColor" stroke="none"/><circle cx="24" cy="22" r="1.4" fill="currentColor" stroke="none"/><ellipse cx="20" cy="27" rx="3" ry="3.4" fill="currentColor" stroke="none"/>'};
  function tool(b,k,en,zh){b.setAttribute('aria-label',lang()==='zh'?zh:en);b.innerHTML='<span class="v48-tool-icon"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg></span><span class="v48-tool-text">'+en+'<small>'+zh+'</small></span>'}
  function refreshEntry(){tool(entry,'outfit','Wardrobe','装扮');tool(pet,'pet','My Pets','我的宠物')}
@@ -45,10 +45,10 @@ function installWardrobe(C){
  let kind='angel',renderEpoch=0;
  function equalHeight(epoch){if(kind!=='angel'||epoch!==renderEpoch||!dlg.open)return;const boxes=[...grid.querySelectorAll('.goldy-portrait')];if(!boxes.length)return;const imgs=boxes.map(b=>b.querySelector('img'));if(imgs.some(i=>!i.naturalWidth||!i.naturalHeight))return;const H=Math.min(...boxes.map((b,i)=>Math.min(b.clientHeight,b.clientWidth*imgs[i].naturalHeight/imgs[i].naturalWidth)));for(const im of imgs){im.style.setProperty('height',H+'px');im.style.setProperty('width','auto')}}
  function render(){const epoch=++renderEpoch,l=labels[lang()],s=C.read();title.textContent=l[kind];x.setAttribute('aria-label',l.close);grid.replaceChildren();
-  const items=kind==='angel'?C.catalog.filter(c=>['cal_angel','jack_angel'].includes(c.id)):kind==='pet'?[C.catalog.find(c=>c.id==='magic_egg'),...C.catalog.filter(c=>c.kind==='pet'&&c.id!=='magic_egg')].filter(Boolean):['white','gold','new'].map(id=>({id,name:l[id]}));
-  for(const item of items){const id=item.id,b=document.createElement('button'),im=document.createElement('img'),box=document.createElement('div'),caption=document.createElement('span');b.type='button';b.className='goldy-cal-choice';b.dataset.choice=id;box.className='goldy-portrait';box.dataset.kind=kind;const sel=kind==='outfit'?s.slots[0]===CAL&&id===current:s.slots[kind==='angel'?0:1]===id;b.setAttribute('aria-pressed',String(sel));caption.textContent=l[id]||item.name;im.alt=caption.textContent;box.append(im);b.append(box,caption);grid.append(b);
-   if(kind==='outfit'){im.src=path('thumb',id);b.dataset.outfit=id}else if(kind==='angel'){im.onload=()=>equalHeight(epoch);if(id===CAL)im.src=path('portrait');else getJack().then(url=>{if(im.isConnected)im.src=url}).catch(()=>{if(im.isConnected)C.setImage(im,id)})}else{C.setImage(im,id);if(id!=='magic_egg'){b.disabled=true;const lock=document.createElement('span');lock.textContent='🔒 '+l.locked;b.append(lock)}}
-   b.onclick=()=>{const state=C.read();if(kind==='outfit'){current=valid(id);try{localStorage.setItem(KEY,current)}catch{}state.slots=[CAL,...state.slots.slice(1).filter(id=>id!==CAL)].slice(0,2)}else{const slot=kind==='angel'?0:1;if(state.slots.includes(id)&&state.slots[slot]!==id)return;state.slots[slot]=id}C.save(state);render()};
+  const items=kind==='angel'?C.catalog.filter(c=>['cal_angel','jack_angel'].includes(c.id)):kind==='pet'?[C.catalog.find(c=>c.id==='magic_egg'),...C.catalog.filter(c=>c.kind==='pet'&&c.id!=='magic_egg')].filter(Boolean):['white','gold','new','ivory'].map(id=>({id,name:l[id]}));
+  for(const item of items){const id=item.id,b=document.createElement('button'),im=document.createElement('img'),box=document.createElement('div'),caption=document.createElement('span');b.type='button';b.className='goldy-cal-choice';b.dataset.choice=id;box.className='goldy-portrait';box.dataset.kind=kind;const sel=kind==='outfit'?(s.slots[0]===CAL||current==='ivory'&&s.slots[0]===JACK)&&id===current:s.slots[kind==='angel'?0:1]===id;b.setAttribute('aria-pressed',String(sel));caption.textContent=l[id]||item.name;im.alt=caption.textContent;box.append(im);b.append(box,caption);grid.append(b);
+   if(kind==='outfit'){im.src=path('thumb',id);b.dataset.outfit=id}else if(kind==='angel'){im.onload=()=>equalHeight(epoch);if(id===CAL)im.src=path('portrait');else if(current==='ivory')im.src=path('portrait',current,JACK);else getJack().then(url=>{if(im.isConnected)im.src=url}).catch(()=>{if(im.isConnected)C.setImage(im,id)})}else{C.setImage(im,id);if(id!=='magic_egg'){b.disabled=true;const lock=document.createElement('span');lock.textContent='🔒 '+l.locked;b.append(lock)}}
+   b.onclick=()=>{const state=C.read();if(kind==='outfit'){current=valid(id);try{localStorage.setItem(KEY,current)}catch{}if(current!=='ivory'||![CAL,JACK].includes(state.slots[0]))state.slots=[CAL,...state.slots.slice(1).filter(id=>id!==CAL)].slice(0,2)}else{const slot=kind==='angel'?0:1;if(state.slots.includes(id)&&state.slots[slot]!==id)return;state.slots[slot]=id}C.save(state);render()};
   }requestAnimationFrame(()=>equalHeight(epoch));
  }
  function open(k,e){e?.preventDefault();e?.stopImmediatePropagation();kind=k;if(!dlg.open)dlg.showModal();render()}
@@ -56,7 +56,7 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,setImage,installWardrobe,selected:()=>current,geometry:{width:1086,height:1448,bounds:[4, 28, 1082, 1410]},gem:()=>current==='new'?[929,407]:current==='white'?[982,171]:[970,255]};
+window.GoldyCalDress={path,setImage,clear,installWardrobe,selected:()=>current,sideWidth:()=>current==='ivory'?1184:1086,geometry:{width:1086,height:1448,bounds:[4, 28, 1082, 1410]},gem:()=>current==='ivory'?[1033,206]:current==='new'?[929,407]:current==='white'?[982,171]:[970,255]};
 // Preload two idle frames and side pose for the current outfit; other images load on use.
 for(const f of ['wing1','wing2','wing1-blink','wing2-blink','side']){const i=new Image();i.src=path(f)}
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;current=valid(e.newValue);window.dispatchEvent(new Event('wm-companions-change'))});

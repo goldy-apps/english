@@ -95,7 +95,7 @@
    function render(){if(idleByImage.get(img)!==token||!img.isConnected){clearInterval(token.timer);return;}const frame=seq[i++%seq.length];if(frame!==last){setFrame(img,frame);last=frame;}}
    setFrame(img,0);last=0;token.timer=setInterval(render,380);
   }
- C.setImage=function(img,id,action='idle'){if(!img)return;if(img.dataset.jackAngel==='1')clearIdle(img);if(id!==ID){if(img.dataset.character===ID&&img.dataset.goldyCalDress==='1')window.GoldyCalDress?.clear(img);return baseSet(img,id,action);}if(window.GoldyCalDress?.selected()==='ivory')return window.GoldyCalDress.setImage(img,action,ID);if(img.dataset.goldyCalDress==='1'){window.GoldyCalDress?.clear(img);delete img.dataset.goldyCalDress;}return setIdle(img);};
+ C.setImage=function(img,id,action='idle'){if(!img)return;if(img.dataset.jackAngel==='1')clearIdle(img);if(id!==ID){if(img.dataset.character===ID&&img.dataset.goldyCalDress==='1')window.GoldyCalDress?.clear(img);return baseSet(img,id,action);}if(window.GoldyCalDress)return window.GoldyCalDress.setImage(img,action,ID);if(img.dataset.goldyCalDress==='1'){window.GoldyCalDress?.clear(img);delete img.dataset.goldyCalDress;}return setIdle(img);};
  const pause=t=>new Promise(r=>setTimeout(r,t));
  function bounds(n,stage){const a=n.getBoundingClientRect(),s=stage.getBoundingClientRect(),ratio=s.width/(stage.offsetWidth||s.width)||1;return{x:(a.left-s.left)/ratio,y:(a.top-s.top)/ratio,w:a.width/ratio,h:a.height/ratio};}
  async function motion(node,steps,ms,ease='ease-in-out'){
@@ -185,7 +185,7 @@
    stage.dataset.jack637RewardReady='1';const original=C.reward;
    C.reward=function(bonus){
     const jack=stage.querySelector('.game-companions .slot-0[data-character="'+ID+'"]:not([hidden])');
-    if(jack&&window.GoldyCalDress?.selected()!=='ivory'&&[3,5,10].includes(Number(bonus))){void performCombo(jack,Number(bonus));return;}
+    if(jack&&!window.GoldyCalDress&&[3,5,10].includes(Number(bonus))){void performCombo(jack,Number(bonus));return;}
     return original?.call(C,bonus);
    };
   }
@@ -194,7 +194,7 @@
   hint.dataset.jack633Ready='1';
   hint.onclick=async function(event){
    const jack=stage.querySelector('.game-companions .wm-companion[data-character="'+ID+'"]');
-   if(!jack||jack.hidden||window.GoldyCalDress?.selected()==='ivory')return original.call(this,event);
+   if(!jack||jack.hidden||window.GoldyCalDress)return original.call(this,event);
    if(hintBusy)return;
    // Save the original hint's validity, charging, speech and highlighting; suppress only V59's generic flight.
    if(!document.getElementById('dialog')?.hidden)return original.call(this,event);

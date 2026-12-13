@@ -1,5 +1,5 @@
 {
-  "version": "20261214-0308",
+  "version": "20261214-0808",
   "source": "0259 / 1550 / calibrated-heads.zip",
   "logicalCanvas": [
     1086,
@@ -37,126 +37,237 @@
   "assets": {
     "gold-body-2.webp": {
       "size": [
+        338,
+        450
+      ],
+      "sha256": "e4c2f6aec33d41165c68f9586e4b0de0c1133ce5bf43c36b4d00773004296cab",
+      "originalSize": [
         675,
         900
       ],
-      "sha256": "735d9b02d8279634df59fcd6b81f09722b13a62fc04e349da0487aeea581f5e9"
+      "originalSha256": "735d9b02d8279634df59fcd6b81f09722b13a62fc04e349da0487aeea581f5e9"
     },
     "jack-head-2.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "fec9fc30dea3e651651e16e4426d4c6350dc6af0cfa538aa9ab1a00011f803a8",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "932f13f7af57fbb41acff93acb9667e85e7b31141ac1ae7e86e74fb1a978d0aa"
+      "originalSha256": "932f13f7af57fbb41acff93acb9667e85e7b31141ac1ae7e86e74fb1a978d0aa"
     },
     "gold-halo.png": {
       "size": [
+        273,
+        95
+      ],
+      "sha256": "abb54971792b3094aae084db71e5024b2b026a8b3bbbdb6b3366e294fc8203d1",
+      "originalSize": [
         545,
         190
       ],
-      "sha256": "a036dd32e7062468a6f45edae8b1413c1b04934b0614999b1e9f9eba2cd1f382"
+      "originalSha256": "a036dd32e7062468a6f45edae8b1413c1b04934b0614999b1e9f9eba2cd1f382"
     },
     "new-body-3.png": {
       "size": [
+        592,
+        724
+      ],
+      "sha256": "47b2b3b3bed2a1cc8c9e1a868602b673094a543b9b9035111578e1a55d27372f",
+      "originalSize": [
         1184,
         1448
       ],
-      "sha256": "22463c52ca40c39bf9d5106313ff0881e22021e59b7fa2d1a16bc5901d96746e"
+      "originalSha256": "22463c52ca40c39bf9d5106313ff0881e22021e59b7fa2d1a16bc5901d96746e"
     },
     "new-body-2.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "1c35512dba2e95d30c326e9b6e58fb1145e98ab7183d5cf223dcb2365c4e346e",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "343cfc742dd809b8c64ec47408b3fe0f40d4119ad717133290a24f6b94c1beed"
+      "originalSha256": "343cfc742dd809b8c64ec47408b3fe0f40d4119ad717133290a24f6b94c1beed"
     },
     "gold-body-3.webp": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "31ee73fc40c6c55c5280e479c4bb0cca6a1228996ee3a7277c8e720d46476d5e",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "a69250b937b8c887945994f8b8aec47da80f4e500ded5e8908c7b50055d152df"
+      "originalSha256": "a69250b937b8c887945994f8b8aec47da80f4e500ded5e8908c7b50055d152df"
     },
     "cal-head-2.webp": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "ad9853dd61a20e3364655f3e71ef45816caecd635a078a489dd24e0accb85706",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "9950d91c9b079fefebb8122f12fc6c284cb2b9e551d487edd2057f2654072461"
+      "originalSha256": "9950d91c9b079fefebb8122f12fc6c284cb2b9e551d487edd2057f2654072461"
     },
     "new-thumb.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "75d9661bb3936b7466fdc82409ea15a0ba6d943c5df7bb3a9c319517f9de0a62",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "ded6d7640147b7310eccc88ecfb6b73c2d648db3a50121464478c5248f665fa3"
+      "originalSha256": "ded6d7640147b7310eccc88ecfb6b73c2d648db3a50121464478c5248f665fa3"
     },
     "white-body-2.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "1402e090bacdf63569cb4aeda87f3af21cfbbd7a1a8e424c01f08dad49d81732",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "18a50d09c7049740601a5baa2175208a8487e6afc9087dd2cc691b4c03491383"
+      "originalSha256": "18a50d09c7049740601a5baa2175208a8487e6afc9087dd2cc691b4c03491383"
     },
     "gold-body-1.webp": {
       "size": [
+        338,
+        450
+      ],
+      "sha256": "bb72c0935bc5326c2350aaa7036ba2c8b8e8af0f62bb4593aaae89e178ac787a",
+      "originalSize": [
         675,
         900
       ],
-      "sha256": "82851b0f7c6454c77a9be0f42a28631c461be3f3bfb2c1939b3584089c71a6c1"
+      "originalSha256": "82851b0f7c6454c77a9be0f42a28631c461be3f3bfb2c1939b3584089c71a6c1"
     },
     "white-body-1.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "e5658c05eaa1dfd3850fb5a6d3db43664dc7653cd9bbf441c80ee982886b3b84",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "2cd4352d60bd6c338ed43dc918df95d24f7b6e47ca91955c5f9353c52560e363"
+      "originalSha256": "2cd4352d60bd6c338ed43dc918df95d24f7b6e47ca91955c5f9353c52560e363"
     },
     "white-body-3.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "d880f9aba30b1b4598630b0d9df4c7a219d36ff15f112f664f8aa422eb79afa9",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "dbb0c1ce061f9f431673459e66aad5b38519fe8c98e1b4e473a8613895f6cf2e"
+      "originalSha256": "dbb0c1ce061f9f431673459e66aad5b38519fe8c98e1b4e473a8613895f6cf2e"
     },
     "jack-head-1.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "5eb04b1ac80a3bd586589088d44f7e536117ee496f4eaa711ee0a2c06db5b382",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "6842e01a6ec68449dd1e4b98343b031e6707f9c3366e61cefb40c133607f731b"
+      "originalSha256": "6842e01a6ec68449dd1e4b98343b031e6707f9c3366e61cefb40c133607f731b"
     },
     "jack-head-3.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "2f72662da2da2d92ca016db99498a08369a53d865aecad741403e92d3c701f8d",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "af08e974562420ea1577bb7908c9ea06845eba1873c34d50c9eb5824c8011484"
+      "originalSha256": "af08e974562420ea1577bb7908c9ea06845eba1873c34d50c9eb5824c8011484"
     },
     "cal-head-3.webp": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "6364e142c975fa8949e8003a6a3dab5f4fccd81df5705c4734a6c6c97bc49236",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "0b51f7847254148856c8f714166417c6c50e2ae64f2b6e7fae31183f0cd4f4aa"
+      "originalSha256": "0b51f7847254148856c8f714166417c6c50e2ae64f2b6e7fae31183f0cd4f4aa"
     },
     "new-body-1.png": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "de5f914e09b4b525206fea7bffa0bfb154fc158484da51227c4d1a03a3f71514",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "c326d43e9858301658f10eed7a121432e72028b75f50ca3d8bdb69944923f789"
+      "originalSha256": "c326d43e9858301658f10eed7a121432e72028b75f50ca3d8bdb69944923f789"
     },
     "cal-head-1.webp": {
       "size": [
+        543,
+        724
+      ],
+      "sha256": "1c2d977b6e455629ab8e7b72f6e1462d61583c8d9ba3fda5f44295c66932ad18",
+      "originalSize": [
         1086,
         1448
       ],
-      "sha256": "f7383e89195e14b101d386da2ab57e7370b94006ef40a016ab5877bbc04a09e1"
+      "originalSha256": "f7383e89195e14b101d386da2ab57e7370b94006ef40a016ab5877bbc04a09e1"
+    },
+    "white-thumb.png": {
+      "size": [
+        543,
+        724
+      ],
+      "sha256": "aa051aa453120d25b8cfb2135087f384d8e42d1859336a483229f6c7833f67a4",
+      "originalSize": [
+        1086,
+        1448
+      ],
+      "originalSha256": "63b947559d1f9725aa0c35fee83aabea1dd14197db219884036f8ac165d8e6ac"
+    },
+    "gold-thumb.png": {
+      "size": [
+        543,
+        724
+      ],
+      "sha256": "914e2ff71ab5f2765a3d1bb2be2f040e0146aaadbdfb0e7f0cc4c56a416c4ca8",
+      "originalSize": [
+        1086,
+        1448
+      ],
+      "originalSha256": "11f2052c1f117e00ce09ec49a9ecc3027c60b7166e3c5b7bdc4223e1aeec870e"
     }
   },
   "newGem": [
     1037,
     197
-  ]
+  ],
+  "assetScale": 0.5,
+  "shoeAndWandPolicy": "Full original canvas; never trim. Geometry otherwise recorded in original logical units."
 }

@@ -17,7 +17,9 @@ function sync(){
  const colors={coast:['#8bd8e7','#427ca4','#f1fbff'],blossom:['#eda6ce','#9a609f','#fff3f7'],forest:['#d9a7e9','#8a61ac','#fff5fb']}[family];
  ['edge','deep','light'].forEach((k,i)=>document.documentElement.style.setProperty('--me-'+k,colors[i]));
  const host=document.getElementById('me-companions');if(!host)return;host.replaceChildren();
- const angel=document.createElement('div');angel.className='me-angel';const img=document.createElement('img');/* 20261214-0815: Me page always uses the home CAL angel; legacy sprite angels retired. */if(window.GoldyCalDress){img.dataset.goldyCalDress='1';img.dataset.character='cal_angel';img.alt='Cal Angel';window.GoldyCalDress.setImage(img,'idle')}else{C.setImage(img,'cal_angel')}angel.append(img);
+ const angel=document.createElement('div');angel.className='me-angel';const img=document.createElement('img');const actor=s.slots?.[0]==='jack_angel'?'jack_angel':'cal_angel';
+ if(window.GoldyCalDress)window.GoldyCalDress.setImage(img,'idle',actor);else C.setImage(img,actor);
+ angel.append(img);
  const egg=document.createElement('img');egg.className='me-egg';egg.src='v49-magic-golden-egg.gif';egg.alt='Magic Golden Egg 魔法金蛋';host.append(angel,egg);
 }
 for(const event of ['goldy-me-render','wm-companions-change','storage','pageshow'])window.addEventListener(event,()=>{if(document.readyState!=='loading')sync()});

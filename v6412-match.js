@@ -11,10 +11,10 @@ function keepCalWand(){if(hooked)return;const C=window.WMCompanions,stage=docume
    const result=prior?.call(this,bonus);
    // Existing V64.8 Cal handler performs the proper raised-wand sprite celebration.
    // Only recover when that handler was not installed or its flyer failed to appear.
-   if(cal&&[3,5,10].includes(b))setTimeout(()=>{
+   if(cal&&!C.__v644CalReward&&[3,5,10].includes(b))setTimeout(async()=>{
      if(!cal.isConnected||stage.querySelector('.jack633-flyer.v644-cal-flyer'))return;
      const a=cal.getBoundingClientRect(),s=stage.getBoundingClientRect(),n=document.createElement('img');
-     n.src=window.GoldyCalDress?.path('side')||'v64-cal-05.png';n.alt='';n.className='v6412-fallback-wand';
+     const dress=window.GoldyCalDress;const url=dress?await dress.pathAsync('side',dress.selected('cal_angel'),'cal_angel'):'v64-cal-05.png';if(!url||!cal.isConnected||cal.hidden)return;n.src=url;n.alt='';n.className='v6412-fallback-wand';
      const ratio=s.width/(stage.offsetWidth||s.width)||1;
      Object.assign(n.style,{left:((a.left-s.left)/ratio)+'px',top:((a.top-s.top)/ratio)+'px',width:(a.width/ratio)+'px',height:(a.height/ratio)+'px'});
      const old=cal.style.visibility;cal.style.visibility='hidden';stage.append(n);

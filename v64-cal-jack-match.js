@@ -2,7 +2,7 @@
  * Jack code and images remain unchanged. This addon only runs when primary = cal_angel. */
 (()=>{'use strict';
 const CAL='cal_angel',JACK='jack_angel';
-const shared=()=>window.GoldyCalDress?.selected()==='ivory';
+const shared=()=>!!window.GoldyCalDress;
 function currentActor(stage){return stage.querySelector('.game-companions .slot-0[data-character="'+CAL+'"]:not([hidden])'+(shared()?',.game-companions .slot-0[data-character="'+JACK+'"]:not([hidden])':''));}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function bounds(n,stage){const a=n.getBoundingClientRect(),s=stage.getBoundingClientRect(),ratio=s.width/(stage.offsetWidth||s.width)||1;return{x:(a.left-s.left)/ratio,y:(a.top-s.top)/ratio,w:a.width/ratio,h:a.height/ratio};}
@@ -30,7 +30,7 @@ async function point(source,en,zh){
  const stage=document.querySelector('#match-game .match-stage');if(!stage||!source.isConnected||!en?.isConnected||!zh?.isConnected)return;
  const start=bounds(source,stage);let tx=0,ty=0;
  const flyer=document.createElement('div');flyer.className='jack633-flyer v644-cal-flyer';Object.assign(flyer.style,{left:start.x+'px',top:start.y+'px',width:start.w+'px',height:start.h+'px'});
- const img=document.createElement('img');img.src=window.GoldyCalDress?.path('side',undefined,source.dataset.character)||'v64-cal-04.png';img.alt='';flyer.append(img);stage.append(flyer);
+ const img=document.createElement('img');const actor=source.dataset.character,dress=window.GoldyCalDress,url=dress?await dress.pathAsync('side',dress.selected(actor),actor):'v64-cal-04.png';if(!url||source.dataset.character!==actor)return;img.src=url;img.alt='';flyer.append(img);stage.append(flyer);
  const oldVis=source.style.visibility;source.style.visibility='hidden';
  try{
   for(let index=0;index<2;index++){
@@ -39,9 +39,9 @@ async function point(source,en,zh){
    // Frame 04 Cal's gem is physically at roughly 89% x and 32% y of his 900x1080 artwork.
    // Compute its actual visible position including the 1.2x centered flyer scale.
    const target={x:r.x+Math.min(6,r.w*.07),y:r.y+r.h*.77};
-   const scale=1.2,D=window.GoldyCalDress,g=D?.gem();
-   const fw=D?.sideWidth?.()||1086,artW=Math.min(start.w,start.h*fw/1448),artH=artW*1448/fw;
-   const gx=g?(start.w-artW)/2+artW*g[0]/fw:start.w*.89,gy=g?(start.h-artH)/2+artH*g[1]/1448:start.h*.32;
+   const scale=1.2,D=window.GoldyCalDress,g=D?.gem(source.dataset.character);
+   const fw=D?.sideWidth?.()||1086,fh=D?.geometry?.height||1448,artW=Math.min(start.w,start.h*fw/fh),artH=artW*fh/fw;
+   const gx=g?(start.w-artW)/2+artW*g[0]/fw:start.w*.89,gy=g?(start.h-artH)/2+artH*g[1]/fh:start.h*.32;
    const tipDX=start.w/2+(gx-start.w/2)*scale,tipDY=start.h/2+(gy-start.h/2)*scale;
    const destX=target.x-start.x-tipDX-(g?18:0),destY=target.y-start.y-tipDY;
    // Identical Jack magic primitives; Cal-specific art geometry only.
@@ -72,11 +72,11 @@ async function celebrate(source,bonus){
  const b=bounds(source,stage),board=document.getElementById('board'),point=board?bounds(board,stage):b;
  const target={x:point.x+point.w*.5,y:point.y+point.h*.34},start={x:b.x+b.w/2,y:b.y+b.h/2},dx=target.x-start.x,dy=target.y-start.y;
  const flyer=document.createElement('div');flyer.className='jack633-flyer v644-cal-flyer';Object.assign(flyer.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
- const img=document.createElement('img');img.src=window.GoldyCalDress?.path('side',undefined,source.dataset.character)||'v64-cal-05.png';img.alt='';flyer.append(img);stage.append(flyer);const vis=source.style.visibility;source.style.visibility='hidden';
+ const img=document.createElement('img');const actor=source.dataset.character,dress=window.GoldyCalDress,url=dress?await dress.pathAsync('side',dress.selected(actor),actor):'v64-cal-05.png';if(!url||source.dataset.character!==actor){celebrating=false;return}img.src=url;img.alt='';flyer.append(img);stage.append(flyer);const vis=source.style.visibility;source.style.visibility='hidden';
  try{
   await motion(flyer,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.2)`}],550);
-  const d=window.GoldyCalDress,g=d?.gem(),fw=d?.sideWidth?.()||1086,w=Math.min(b.w,b.h*fw/1448),h=w*1448/fw;
-  const origin=g?{x:b.x+dx+b.w/2+(w*(g[0]/fw-.5))*1.2,y:b.y+dy+b.h/2+(h*(g[1]/1448-.5))*1.2}:{x:b.x+dx+b.w*.6,y:b.y+dy+b.h*.22};await makeComboCelebrate(stage,origin,bonus,2000);await pause(120);
+  const d=window.GoldyCalDress,g=d?.gem(source.dataset.character),fw=d?.sideWidth?.()||1086,fh=d?.geometry?.height||1448,w=Math.min(b.w,b.h*fw/fh),h=w*fh/fw;
+  const origin=g?{x:b.x+dx+b.w/2+(w*(g[0]/fw-.5))*1.2,y:b.y+dy+b.h/2+(h*(g[1]/fh-.5))*1.2}:{x:b.x+dx+b.w*.6,y:b.y+dy+b.h*.22};await makeComboCelebrate(stage,origin,bonus,2000);await pause(120);
   await motion(flyer,[{transform:`translate(${dx}px,${dy}px) scale(1.2)`},{transform:'translate(0,0) scale(1)'}],550);
  }finally{flyer.remove();source.style.visibility=vis;celebrating=false}
 }

@@ -61,7 +61,7 @@
   }
   return s;
  }
- function isEnglish(){return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
+ function isEnglish(){try{const k='goldy.english.interface-language',v=localStorage.getItem(k);if(localStorage.getItem(k+'.explicit-choice')==='1'&&['zh','en'].includes(v))return v==='en';}catch{}return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
  const remembered=new WeakMap(), groups=new WeakMap();
  function semanticText(el,english){
   const units=[...el.children].filter(n=>n.classList.contains('wm-semantic-unit')||n.tagName==='WBR');
@@ -87,7 +87,7 @@
  }
  const textControls='button,a,label,option,legend,summary,[role=tab],[role=status],.goldy-footer-state,#dialog-title,.setting-row>span,.finish-copy strong,.finish-copy small,#status,#dialog-content h2,#types button>span';
  const supported=textControls+',[aria-label],[placeholder]';
- const excluded='.l6-word,.wm-intro-choices,.match-tile,.l6-unit,.wm-practice-question,.study-question,[data-learning-unit],#transcript,#translation,#english';
+ const excluded='#goldy-onboarding,#goldy-coachmark,#goldy-share-menu,#goldy-release-version,.l6-word,.wm-intro-choices,.match-tile,.l6-unit,.wm-practice-question,.study-question,[data-learning-unit],#transcript,#translation,#english';
  function refresh(){
   if(!document.body)return;
   const english=isEnglish(), mode=english?'en':'bilingual';

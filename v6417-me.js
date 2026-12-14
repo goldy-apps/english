@@ -11,8 +11,7 @@ const svg=k=>'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-
 
 function sync(){
  const C=window.WMCompanions,s=C.read(),family=s.scene.startsWith('city')?'blossom':s.scene.startsWith('coast')?'coast':'forest';
- let file='v41-stairs-'+family+'.png';try{const saved=JSON.parse(localStorage.getItem('wm-home-visible-scene-v6411')||'null');if(saved?.scene===s.scene&&/^v41-stairs-(forest|coast|blossom)\.png$/.test(saved.file))file=saved.file;}catch{}
- if(s.scene==='forest')file='v39-scene-forest.webp';
+ const file=C.sceneFile(s.scene);
  document.body.style.setProperty('background-image','url("'+file+'")','important');
  const colors={coast:['#8bd8e7','#427ca4','#f1fbff'],blossom:['#eda6ce','#9a609f','#fff3f7'],forest:['#d9a7e9','#8a61ac','#fff5fb']}[family];
  ['edge','deep','light'].forEach((k,i)=>document.documentElement.style.setProperty('--me-'+k,colors[i]));

@@ -24,8 +24,7 @@ function vine(){
 }
 let lastActor='';
 function sync(){let saved={};try{saved=JSON.parse(localStorage.getItem('wm-companions-v39')||'{}')||{}}catch{}
- const scene=saved.scene||'forest-stairs',family=scene.startsWith('city')?'blossom':scene.startsWith('coast')?'coast':'forest';let file='v41-stairs-'+family+'.png';try{const home=JSON.parse(localStorage.getItem('wm-home-visible-scene-v6411')||'null');if(home?.scene===scene&&/^v41-stairs-(forest|coast|blossom)\.png$/.test(home.file))file=home.file}catch{}
- if(scene==='forest')file='v39-scene-forest.webp';
+ const scene=saved.scene||'forest-stairs',family=scene.startsWith('city')?'blossom':scene.startsWith('coast')?'coast':'forest';const file=C.sceneFile(scene);
  document.getElementById('magic-journey').style.backgroundImage='url("'+file+'")';
  const current=WMCEFR.forLesson(J.selected())?.id,index=Math.max(0,WMCEFR.levels.findIndex(level=>level.id===current));
  document.querySelectorAll('.magic-stage').forEach(a=>{if(a.dataset.stage===current)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')});

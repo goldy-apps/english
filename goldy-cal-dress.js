@@ -23,13 +23,13 @@ function newBodyRect(n,w,h){
  return {x:ax+(-10-ax)*scale+NEW_BODY_DX,y:ay+(-35-ay)*scale,w:bw*scale,h:bh*scale,scale,ax,ay};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
-const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-jack-master-aligned':n.startsWith('cal-head')?'20261214-neck1':V);
+const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-jack-baby-idle':n.startsWith('cal-head')?'20261214-neck1':V);
 const frameNumber=f=>f==='side'?3:f.startsWith('wing2')?2:1;
 const headNumber=f=>f==='side'?3:f.endsWith('-blink')?2:1;
 // Each entry retains the 0808 transparent canvas and its source rectangle in the atlas.
 const sprites={"cal-head-1":["cal-head",543,724,0,207,230,164,44,null],"cal-head-2":["cal-head",543,724,230,69,27,231,123,"cal-head-1"],"cal-head-3":["cal-head-side",543,724,0,179,218,157,35,null],"jack-head-1":["jack-head",543,724,0,147,212,194,54,null],"jack-head-2":["jack-head",543,724,212,156,223,192,54,"jack-head-1"],"jack-head-3":["jack-head-side",543,724,0,155,214,196,55,null],"gold-body-1":["gold-body",338,450,0,329,431,0,16,null],"gold-body-2":["gold-body",338,450,431,333,419,0,16,"gold-body-1"],"gold-body-3":["gold-body-side",543,724,0,513,631,15,72,null],"new-body-1":["new-body",543,724,0,486,531,28,124,null],"new-body-2":["new-body",543,724,531,491,623,23,32,"new-body-1"],"new-body-3":["new-body-side",592,724,0,554,672,27,32,null],"white-body-1":["white-body",543,724,0,543,713,0,10,null],"white-body-2":["white-body",543,724,713,543,713,0,10,"white-body-1"],"white-body-3":["white-body-side",543,724,0,543,724,0,0,null],"gold-halo":["halo",273,95,0,238,91,15,0,null],"white-thumb":["wardrobe-thumbs",543,724,0,524,493,0,47,null],"gold-thumb":["wardrobe-thumbs",543,724,493,538,666,0,4,null],"new-thumb":["wardrobe-thumbs",543,724,1159,543,683,0,0,null]};
 // Half-resolution 543 × 724 head layers, registered to the existing Jack eye line and outfit collar.
-for(let i=0;i<4;i++)sprites['jack-new-'+(i+1)]=['jack-angel-front',1086,1448,i*412,284,412,396,94,null];
+for(const [id,frame] of [[1,0],[2,0],[3,1],[4,2]])sprites['jack-new-'+id]=['jack-angel-front',1086,1448,frame*412,284,412,396,94,null];
 sprites['jack-new-5']=['jack-angel-turn',1086,1448,0,350,402,420,122,null];
 const atlases=new Map();
 function atlas(name){
@@ -111,8 +111,8 @@ function setImage(img,action='idle',actor=CAL){
  // Unified idle wing cadence: 900ms x 22 ticks, wing2 only at tick 7 (~19.8s), same as legacy pages.
  let tick=0;s.wingTimer=setInterval(()=>{if(!alive()||document.hidden)return;tick=(tick+1)%22;const next=tick===7?2:1;if(s.wing!==next){s.wing=next;draw()}},900);
  if(actor===JACK_NEW){
-  // Neutral 20s; smile 5s; wink and eyes-closed 2s each, then smile with open eyes.
-  const expressions=[1,2,3,2,4,2], durations={1:20000,2:5000,3:2000,4:2000};
+  // Approved baby smile is the default idle; alternate 2s wink/closed-eye with 20s open-eye smile.
+  const expressions=[1,3,1,4], durations={1:20000,3:2000,4:2000};
   let expressionIndex=0;
   const scheduleExpression=(delay)=>{s.expressionTimer=setTimeout(()=>{
    if(!alive())return;
@@ -122,7 +122,7 @@ function setImage(img,action='idle',actor=CAL){
    scheduleExpression(durations[s.expression]);
   },delay)};
   // Preload the alternative head layers without changing the current expression.
-  void Promise.allSettled([2,3,4].map(n=>load('jack-new-'+n)));
+  void Promise.allSettled([3,4].map(n=>load('jack-new-'+n)));
   scheduleExpression(durations[1]);
   return;
  }

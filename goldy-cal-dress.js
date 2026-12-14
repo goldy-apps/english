@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-1741', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
+const V='20261214-1746', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
 const ACTORS=[CAL,JACK], OUTFITS=['white','gold','new'], valid=v=>OUTFITS.includes(v)?v:'white';
 function readPrefs(){
  let prefs={},legacy;
@@ -47,11 +47,9 @@ function paint(frame,mode,actor){const n=frameNumber(frame),hn=headNumber(frame)
  const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.translate(OX,0);x.imageSmoothingQuality='high';
  const h=images.get(headName(actor,hn)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
- // Align the visible crown with Jack in the half-resolution source canvas, then shift up 5px.
- const headY=actor===CAL?((side?20:10)/S)-15:0;
- x.drawImage(h,0,headY,LOGICAL_W,LOGICAL_H);
+ x.drawImage(h,0,0,LOGICAL_W,LOGICAL_H);
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
- if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0-10,gw,gh)}else if(mode==='new'){const w0=LOGICAL_W,h0=LOGICAL_H,k=(w0+450)/w0;const bw=w0*k,bh=h0*k;const x1=-40+w0/2-bw/2;const dy=(sprites[bodyName(mode,n)]?.[7]||124)/S;const y1=(-75+dy)-dy*k;x.drawImage(b,x1,y1,bw,bh)}else{const bw=b.width/S+20,bh=b.height/S+20;x.drawImage(b,-10,-35,bw,bh)}
+ if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0-10,gw,gh)}else{const bw=b.width/S+20,bh=b.height/S+20;x.drawImage(b,-10,-35,bw,bh)}
  return c;
 }
 // Compose half-resolution independent layers only in memory; all geometry uses the original coordinate system.

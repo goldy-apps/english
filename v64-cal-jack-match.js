@@ -40,7 +40,7 @@ async function point(source,en,zh){
    // Compute its actual visible position including the 1.2x centered flyer scale.
    const target={x:r.x+Math.min(6,r.w*.07),y:r.y+r.h*.77};
    const scale=1.2,D=window.GoldyCalDress,g=D?.gem(source.dataset.character);
-   const fw=D?.sideWidth?.()||1086,fh=D?.geometry?.height||1448,artW=Math.min(start.w,start.h*fw/fh),artH=artW*fh/fw;
+   const fw=D?.sideWidth?.(source.dataset.character)||1086,fh=D?.sideHeight?.(source.dataset.character)||D?.geometry?.height||1448,artW=Math.min(start.w,start.h*fw/fh),artH=artW*fh/fw;
    const gx=g?(start.w-artW)/2+artW*g[0]/fw:start.w*.89,gy=g?(start.h-artH)/2+artH*g[1]/fh:start.h*.32;
    const tipDX=start.w/2+(gx-start.w/2)*scale,tipDY=start.h/2+(gy-start.h/2)*scale;
    const destX=target.x-start.x-tipDX-(g?18:0),destY=target.y-start.y-tipDY;
@@ -75,7 +75,7 @@ async function celebrate(source,bonus){
  const img=document.createElement('img');const actor=source.dataset.character,dress=window.GoldyCalDress,url=dress?await dress.pathAsync('side',dress.selected(actor),actor):'v64-cal-05.png';if(!url||source.dataset.character!==actor){celebrating=false;return}img.src=url;img.alt='';flyer.append(img);stage.append(flyer);const vis=source.style.visibility;source.style.visibility='hidden';
  try{
   await motion(flyer,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.2)`}],550);
-  const d=window.GoldyCalDress,g=d?.gem(source.dataset.character),fw=d?.sideWidth?.()||1086,fh=d?.geometry?.height||1448,w=Math.min(b.w,b.h*fw/fh),h=w*fh/fw;
+  const d=window.GoldyCalDress,g=d?.gem(source.dataset.character),fw=d?.sideWidth?.(source.dataset.character)||1086,fh=d?.sideHeight?.(source.dataset.character)||d?.geometry?.height||1448,w=Math.min(b.w,b.h*fw/fh),h=w*fh/fw;
   const origin=g?{x:b.x+dx+b.w/2+(w*(g[0]/fw-.5))*1.2,y:b.y+dy+b.h/2+(h*(g[1]/fh-.5))*1.2}:{x:b.x+dx+b.w*.6,y:b.y+dy+b.h*.22};await makeComboCelebrate(stage,origin,bonus,2000);await pause(120);
   await motion(flyer,[{transform:`translate(${dx}px,${dy}px) scale(1.2)`},{transform:'translate(0,0) scale(1)'}],550);
  }finally{flyer.remove();source.style.visibility=vis;celebrating=false}

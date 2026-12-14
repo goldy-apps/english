@@ -12,7 +12,7 @@ const selected=(actor=active())=>valid(prefs[actor]);
 const setSelected=(actor,mode)=>{prefs={...readPrefs(),[actor]:valid(mode)};try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}};
 const W=1248,H=1520,OX=64, LOGICAL_W=1086, LOGICAL_H=1448;
 // 2100: original logical pixels; existing half-resolution assets remain unchanged.
-const CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=80, NEW_SIDE_W=1312;
+const CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_SIDE_W=1344, NEW_TOP=48, NEW_SIDE_H=1608;
 function newBodyRect(n,w,h){
  const bw=w+20,bh=h+20,scale=(bw+NEW_BODY_EXTRA_W)/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
@@ -52,7 +52,7 @@ const bodyName=(outfit,n)=>outfit+'-body-'+n;
 const blank='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 // Existing white source has its own halo; 0259 source has no halo. Use the separately supplied gold halo for gold/new, with no edit to the source layer.
 function paint(frame,mode,actor){const n=frameNumber(frame),hn=headNumber(frame),side=n===3;
- const c=document.createElement('canvas');c.width=(mode==='new'&&side?NEW_SIDE_W:W)*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.translate(OX,0);x.imageSmoothingQuality='high';
+ const c=document.createElement('canvas');c.width=(mode==='new'&&side?NEW_SIDE_W:W)*S;c.height=(mode==='new'?(side?NEW_SIDE_H:H+NEW_TOP):H)*S;const x=c.getContext('2d');x.scale(S,S);x.translate(OX,mode==='new'?NEW_TOP:0);x.imageSmoothingQuality='high';
  const h=images.get(headName(actor,hn)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
  x.drawImage(h,0,actor===CAL?CAL_HEAD_DY:0,LOGICAL_W,LOGICAL_H);
@@ -78,7 +78,7 @@ const sessions=new WeakMap();let installed=false;
 function clear(img){const prev=sessions.get(img);if(prev){clearInterval(prev.wingTimer);clearInterval(prev.blinkTimer);clearTimeout(prev.closeTimer);sessions.delete(img)}}
 function setImage(img,action='idle',actor=CAL){
  if(!img)return;clear(img);const s={mode:selected(actor),wing:1,closed:false};sessions.set(img,s);
- img.dataset.character=actor;img.dataset.goldyCalDress='1';img.removeAttribute('data-idle-character');img.style.background='';img.style.visibility='visible';img.alt=actor===JACK?'Jack Angel':'Cal Angel';
+ img.dataset.character=actor;img.dataset.goldyCalDress='1';img.dataset.goldyOutfit=s.mode;img.removeAttribute('data-idle-character');img.style.background='';img.style.visibility='visible';img.alt=actor===JACK?'Jack Angel':'Cal Angel';
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  let request=0;
  const draw=()=>{if(sessions.get(img)!==s)return;const turn=++request;
@@ -130,8 +130,8 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.ax+(1037-r.ax)*r.scale,r.ay+(197-r.ay)*r.scale]}if(mode==='white')return [OX+982,171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
+window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.ax+(1037-r.ax)*r.scale,NEW_TOP+r.ay+(197-r.ay)*r.scale]}if(mode==='white')return [OX+982,171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;prefs=readPrefs();window.dispatchEvent(new Event('wm-companions-change'))});
 // Ensure both actors use the same outfit engine, even on pages without the v64 loader.
-const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress}return prior(img,id,action)}}
+const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress;delete img.dataset.goldyOutfit}return prior(img,id,action)}}
 })();

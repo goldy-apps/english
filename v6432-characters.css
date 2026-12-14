@@ -19,3 +19,8 @@
 .subpage.v6431-results .secondary-info{color:var(--me-deep,var(--goldy-deep,#8a61ac))}
 
 #home-stage .v57-voice-button{z-index:30!important;pointer-events:auto!important}#home-stage #home-companions>.wm-companion.slot-0 img[data-jack-angel]{object-fit:contain!important}
+
+/* Golden Robe: transparent top padding only; preserve the previous logical pixel scale. */
+#home-stage #home-companions>.slot-0 img[data-goldy-cal-dress="1"][data-goldy-outfit="new"]{
+ height:calc(var(--canvas-height) * 1568 / 1520)!important;
+}

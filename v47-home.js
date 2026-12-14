@@ -32,9 +32,15 @@
     me:'<circle cx="20" cy="13" r="7"/><path d="M8 35v-3c0-8 5-13 12-13s12 5 12 13v3"/>'
   };
   const svg=(name)=>'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon[name]+'</svg>';
-  function addTool(button,name,en,zh){if(!button)return;button.replaceChildren();button.classList.add('v48-tool');button.innerHTML='<span class="v48-tool-icon">'+svg(name)+'</span><span class="v48-tool-text">'+en+'<small>'+zh+'</small></span>';button.setAttribute('aria-label',en+' '+zh);}
+  function enOn(){try{const k='goldy.english.interface-language';if(localStorage.getItem(k+'.explicit-choice')==='1'&&['zh','en'].includes(localStorage.getItem(k)))return localStorage.getItem(k)==='en';}catch{}return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
+  function syncTool(button){if(!button)return;const en=button.querySelector('.v48-tool-en'),zh=button.querySelector('.v48-tool-zh');if(!en||!zh)return;const on=enOn();en.hidden=!on;zh.hidden=on;button.setAttribute('aria-label',on?en.textContent.replace(/\s+/g,' ').trim():zh.textContent);}
+  function addTool(button,name,en,zh){if(!button)return;button.replaceChildren();button.classList.add('v48-tool');const txt=document.createElement('span');txt.className='v48-tool-text';const enEl=document.createElement('span');enEl.className='v48-tool-en';enEl.innerHTML=en;const zhEl=document.createElement('small');zhEl.className='v48-tool-zh';zhEl.textContent=zh;txt.append(enEl,zhEl);const icon=document.createElement('span');icon.className='v48-tool-icon';icon.innerHTML=svg(name);button.append(icon,txt);syncTool(button);}
   addTool($('scenes-button'),'scene','Change<br>Scene','切换场景');
   addTool($('characters-button'),'baby','My Angel','我的天使');
+  const syncAllTools=()=>document.querySelectorAll('#home-stage .v48-tool').forEach(syncTool);
+  window.addEventListener('goldy:languagechange',syncAllTools);
+  window.addEventListener('storage',syncAllTools);
+  window.addEventListener('load',syncAllTools);
   if($('wardrobe-button'))$('wardrobe-button').hidden=true;
   const steps=home.querySelector('.milestones');
   const labels=[['primary','Primary School','小学'],['kindergarten','Kindergarten','幼儿园']];
@@ -88,6 +94,7 @@
     if(requested==='more')showMore();
   }
   const moreStyle=document.createElement('style');moreStyle.textContent=`
+    #home-stage .v48-tool-en[hidden],#home-stage .v48-tool-zh[hidden]{display:none!important}
     #home-stage .v49-more-panel{background:#fff8f0ef!important;border:1px solid #fff!important;border-radius:5cqw!important;padding:4cqw!important;overflow-y:auto!important;touch-action:pan-y!important}
     #home-stage .v49-more-list{display:grid;gap:2.5cqw;margin:4cqw 0}
     #home-stage .v49-more-item{width:100%;padding:3cqw 2cqw;border-radius:3cqw;border:1px solid #fff6ef;background:linear-gradient(145deg,#fef7f7,#d8f4f6);color:#356e82;font:600 3.1cqw Georgia,'Songti SC',sans-serif;text-align:center}

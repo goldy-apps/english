@@ -49,12 +49,7 @@
   if(!junior&&steps){junior=document.createElement('a');junior.className='junior';junior.href='word-match.html';steps.prepend(junior);}
   if(junior)junior.innerHTML='<span class="v48-stage-en">Junior School</span><small>初中</small>';
 
-  function decorateLock(node){if(!node)return;node.querySelectorAll('.pet-lock,.v47-lock,.v48-lock').forEach(n=>n.remove());let lock=document.createElement('span');lock.className='v48-lock';lock.setAttribute('aria-hidden','true');node.append(lock);}
-  const cat=$('primary-cat');decorateLock(cat);
-  function pet(cls,id,label,source){const b=document.createElement('button');b.className=cls;b.type='button';b.setAttribute('aria-label',label);const img=document.createElement('img');img.alt=label;img.draggable=false;b.append(img);if(source)img.src=source;else C?.setImage?.(img,id);decorateLock(b);home.append(b);return b;}
-  const phoenix=pet('v48-phoenix','phoenix','Phoenix 凤凰');
-  const koala=pet('v48-koala','koala','Koala 考拉','v6438-koala-leaf.webp?v=64.38');
-  const egg=document.createElement('div');egg.className='v48-egg';egg.innerHTML='<img src="v49-magic-golden-egg.gif" alt="Magic Golden Egg 魔法金蛋">';home.append(egg);
+  // Home pets/eggs are removed: a pet appears only after being chosen in the Pets panel (summon/retract).
   const stats=document.createElement('section');stats.className='v48-stats';stats.setAttribute('aria-label','Angel progress 天使成长数据');
   stats.innerHTML='<div class="v48-level"><b id="v48-level-en">Level 0 Angel Baby</b><small id="v48-level-zh">0级天使宝宝</small></div><div><span>Baby Score</span><small>宝宝分数</small><strong id="v48-score">0.0</strong></div><div><span>Ability</span><small>能力</small><strong id="v48-ability">待评</strong></div>';
   home.append(stats);
@@ -113,17 +108,7 @@
     $('v48-level-zh').textContent=lv+'级天使宝宝';
     $('v48-score').textContent=score.toFixed(1);
     $('v48-ability').textContent=ability(lv,score);
-    cat?.classList.toggle('v48-unlocked',!!S?.isPetUnlocked?.('ice_cat'));
-    phoenix.classList.toggle('v48-unlocked',!!S?.isPetUnlocked?.('phoenix'));
-    koala.classList.toggle('v48-unlocked',!!S?.isPetUnlocked?.('koala'));
   }
-  let toastTimer;
-  function toast(message){const n=$('home-toast');if(!n)return;n.textContent=message;n.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove('show'),2600)}
-  function clickPet(id,stageName){if(!S?.isPetUnlocked?.(id)){toast('Unlock at '+stageName+' / '+(stageName==='Junior School'?'升至初中后解锁':'升至小学后解锁'));return;}
-    const old=C?.read?.();if(!old)return;const baby=old.slots.find(k=>C.catalog.find(t=>t.id===k)?.kind==='baby')||'jack_angel';old.slots=[baby,id];C.save(old);toast('Go Together / 一起出发');}
-  cat?.addEventListener('click',e=>{e.stopImmediatePropagation();clickPet('ice_cat','Primary School')},true);
-  phoenix.onclick=()=>clickPet('phoenix','Primary School');
-  koala.onclick=()=>clickPet('koala','Junior School');
 
   // Keep the V43 intro and event handlers. Show a permanent bilingual CTA on the existing video.
   const intro=$('intro');if(intro){

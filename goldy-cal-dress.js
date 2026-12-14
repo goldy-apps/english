@@ -1,6 +1,6 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-1529', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
+const V='20261214-1545', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
 const ACTORS=[CAL,JACK], OUTFITS=['white','gold','new'], valid=v=>OUTFITS.includes(v)?v:'white';
 function readPrefs(){
  let prefs={},legacy;
@@ -111,10 +111,10 @@ function installWardrobe(C){
  let kind='angel',renderEpoch=0;
  function equalHeight(epoch){if(kind!=='angel'||epoch!==renderEpoch||!dlg.open)return;const boxes=[...grid.querySelectorAll('.goldy-portrait')];if(!boxes.length)return;const imgs=boxes.map(b=>b.querySelector('img'));if(imgs.some(i=>!i.naturalWidth||!i.naturalHeight))return;const H=Math.min(...boxes.map((b,i)=>Math.min(b.clientHeight,b.clientWidth*imgs[i].naturalHeight/imgs[i].naturalWidth)));for(const im of imgs){im.style.setProperty('height',H+'px');im.style.setProperty('width','auto')}}
  function render(){const epoch=++renderEpoch,l=labels[lang()],s=C.read();title.textContent=l[kind];x.setAttribute('aria-label',l.close);grid.replaceChildren();
-  const items=kind==='angel'?C.catalog.filter(c=>['cal_angel','jack_angel'].includes(c.id)):kind==='pet'?[C.catalog.find(c=>c.id==='magic_egg'),...C.catalog.filter(c=>c.kind==='pet'&&c.id!=='magic_egg')].filter(Boolean):OUTFITS.map(id=>({id,name:l[id]}));
-  for(const item of items){const id=item.id,b=document.createElement('button'),im=document.createElement('img'),box=document.createElement('div'),caption=document.createElement('span');b.type='button';b.className='goldy-cal-choice';b.dataset.choice=id;box.className='goldy-portrait';box.dataset.kind=kind;const sel=kind==='outfit'?id===selected(s.slots[0]===JACK?JACK:CAL):s.slots[kind==='angel'?0:1]===id;b.setAttribute('aria-pressed',String(sel));caption.textContent=l[id]||item.name;im.alt=caption.textContent;box.append(im);b.append(box,caption);grid.append(b);
+  const items=kind==='angel'?C.catalog.filter(c=>['cal_angel','jack_angel'].includes(c.id)):kind==='pet'?C.catalog.filter(c=>c.kind==='pet'&&c.id!=='magic_egg'):OUTFITS.map(id=>({id,name:l[id]}));
+  for(const item of items){const id=item.id,b=document.createElement('button'),im=document.createElement('img'),box=document.createElement('div'),caption=document.createElement('span');b.type='button';b.className='goldy-cal-choice';b.dataset.choice=id;box.className='goldy-portrait';box.dataset.kind=kind;const sel=kind==='outfit'?id===selected(s.slots[0]===JACK?JACK:CAL):kind==='pet'?s.slots.includes(id):s.slots[0]===id;b.setAttribute('aria-pressed',String(sel));caption.textContent=l[id]||item.name;im.alt=caption.textContent;box.append(im);b.append(box,caption);grid.append(b);
    if(kind==='outfit'){void pathAsync('thumb',id).then(url=>{if(im.isConnected)im.src=url});b.dataset.outfit=id}else if(kind==='angel'){im.onload=()=>equalHeight(epoch);void pathAsync('portrait',selected(id),id).then(url=>{if(url&&im.isConnected)im.src=url})}else{C.setImage(im,id)}
-   b.onclick=()=>{const state=C.read();if(kind==='outfit'){setSelected(state.slots[0]===JACK?JACK:CAL,id)}else{const slot=kind==='angel'?0:1;if(state.slots.includes(id)&&state.slots[slot]!==id)return;state.slots[slot]=id}C.save(state);render()};
+   b.onclick=()=>{const state=C.read();if(kind==='outfit'){setSelected(state.slots[0]===JACK?JACK:CAL,id)}else if(kind==='angel'){state.slots[0]=id}else{const i=state.slots.indexOf(id);if(i>=0){state.slots=state.slots.filter(x=>x!==id)}else{const baby=state.slots.find(k=>C.catalog.find(t=>t.id===k)?.kind==='baby')||'jack_angel';state.slots=[baby,id]}}C.save(state);render()};
   }requestAnimationFrame(()=>equalHeight(epoch));
  }
  function open(k,e){e?.preventDefault();e?.stopImmediatePropagation();kind=k;if(!dlg.open)dlg.showModal();render()}

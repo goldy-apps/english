@@ -3,14 +3,8 @@
 (()=>{'use strict';
   const EGG_IMAGE='v49-magic-golden-egg.gif';
   function addSecondEgg(){
-    const world=document.querySelector('#home-stage .v48-world');
-    if(!world||world.querySelector('.v6415-angel-egg'))return;
-    const egg=document.createElement('div');
-    egg.className='v6415-angel-egg';
-    egg.setAttribute('aria-hidden','true');
-    const img=document.createElement('img');
-    img.src=EGG_IMAGE;img.alt='';img.draggable=false;
-    egg.append(img);world.append(egg);
+    // Home egg removed: pets/eggs appear only when summoned from the Pets panel.
+    return;
   }
   // V64.34: the original egg rests on the lower steps, beside the cat.
   // The separate egg beside the angel and all other scene geometry stay unchanged.

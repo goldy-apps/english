@@ -41,7 +41,6 @@ html,body{height:100%!important;overflow:hidden!important;touch-action:auto!impo
 #home-stage .home-platform{position:absolute!important;top:66.3%!important;left:21%!important;right:21%!important;height:16.3%!important;border:0!important;background:none!important;pointer-events:none!important}
 #home-stage .home-companions{position:absolute!important;inset:0!important;pointer-events:none!important}
 #home-stage .home-companions .wm-companion{position:absolute!important;width:98%!important;left:1%!important;bottom:0!important;top:auto!important;aspect-ratio:1!important;pointer-events:auto}
-#home-stage .home-companions[data-count="2"] .wm-companion{width:60%!important;left:-12%!important}
 #home-stage .home-companions[data-count="2"] .slot-1{width:34%!important;left:57%!important;bottom:0!important;top:auto!important}
 #home-stage .v48-world .v48-phoenix-fly{position:absolute!important;top:18%!important;left:35%!important;width:23%!important;height:auto!important;bottom:auto!important;animation:v48-float 5.8s ease-in-out infinite!important;z-index:6!important}
 #home-stage #primary-cat{display:none!important}

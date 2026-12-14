@@ -23,7 +23,7 @@ function newBodyRect(n,w,h){
  return {x:ax+(-10-ax)*scale+NEW_BODY_DX,y:ay+(-35-ay)*scale,w:bw*scale,h:bh*scale,scale,ax,ay};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
-const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-jack-gloss-timing':n.startsWith('cal-head')?'20261214-neck1':V);
+const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-jack-master-aligned':n.startsWith('cal-head')?'20261214-neck1':V);
 const frameNumber=f=>f==='side'?3:f.startsWith('wing2')?2:1;
 const headNumber=f=>f==='side'?3:f.endsWith('-blink')?2:1;
 // Each entry retains the 0808 transparent canvas and its source rectangle in the atlas.

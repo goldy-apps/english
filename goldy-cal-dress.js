@@ -23,7 +23,7 @@ function newBodyRect(n,w,h){
  return {x:ax+(-10-ax)*scale+NEW_BODY_DX,y:ay+(-35-ay)*scale,w:bw*scale,h:bh*scale,scale,ax,ay};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
-const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-0905-jack-lightfix':n.startsWith('cal-head')?'20261214-neck1':V);
+const file=(n)=>ROOT+n+'?v='+(n.startsWith('jack-angel-')?'20261215-jack-gloss-timing':n.startsWith('cal-head')?'20261214-neck1':V);
 const frameNumber=f=>f==='side'?3:f.startsWith('wing2')?2:1;
 const headNumber=f=>f==='side'?3:f.endsWith('-blink')?2:1;
 // Each entry retains the 0808 transparent canvas and its source rectangle in the atlas.
@@ -92,7 +92,7 @@ async function pathAsync(frame,mode=selected(),actor=active()){
  catch(e){console.error('Goldy wardrobe asset failed',e);return ''}
 }
 const sessions=new WeakMap();let installed=false;
-function clear(img){const prev=sessions.get(img);if(prev){clearInterval(prev.expressionTimer);clearInterval(prev.wingTimer);clearInterval(prev.blinkTimer);clearTimeout(prev.closeTimer);sessions.delete(img)}}
+function clear(img){const prev=sessions.get(img);if(prev){clearTimeout(prev.expressionTimer);clearInterval(prev.wingTimer);clearInterval(prev.blinkTimer);clearTimeout(prev.closeTimer);sessions.delete(img)}}
 function setImage(img,action='idle',actor=CAL){
  if(!img)return;actor=displayActor(actor);clear(img);const s={mode:selected(actor),wing:1,closed:false,expression:1};sessions.set(img,s);
  img.dataset.character=actor===JACK_NEW?JACK:actor;img.dataset.goldyCalDress='1';img.dataset.goldyOutfit=s.mode;img.removeAttribute('data-idle-character');img.style.background='';img.style.visibility='visible';img.alt=actor===CAL?'Cal Angel':actor===JACK_NEW?'Jack Angel':'Little Jack';
@@ -111,7 +111,19 @@ function setImage(img,action='idle',actor=CAL){
  // Unified idle wing cadence: 900ms x 22 ticks, wing2 only at tick 7 (~19.8s), same as legacy pages.
  let tick=0;s.wingTimer=setInterval(()=>{if(!alive()||document.hidden)return;tick=(tick+1)%22;const next=tick===7?2:1;if(s.wing!==next){s.wing=next;draw()}},900);
  if(actor===JACK_NEW){
-  s.expressionTimer=setInterval(()=>{if(!alive()||document.hidden)return;s.expression=s.expression%4+1;draw()},20000);
+  // Neutral 20s; smile 5s; wink and eyes-closed 2s each, then smile with open eyes.
+  const expressions=[1,2,3,2,4,2], durations={1:20000,2:5000,3:2000,4:2000};
+  let expressionIndex=0;
+  const scheduleExpression=(delay)=>{s.expressionTimer=setTimeout(()=>{
+   if(!alive())return;
+   if(document.hidden){scheduleExpression(250);return}
+   expressionIndex=(expressionIndex+1)%expressions.length;
+   s.expression=expressions[expressionIndex];draw();
+   scheduleExpression(durations[s.expression]);
+  },delay)};
+  // Preload the alternative head layers without changing the current expression.
+  void Promise.allSettled([2,3,4].map(n=>load('jack-new-'+n)));
+  scheduleExpression(durations[1]);
   return;
  }
  s.blinkTimer=setInterval(()=>{if(!alive()||document.hidden)return;if(!path('wing'+s.wing+'-blink',s.mode,actor)){void pathAsync('wing'+s.wing+'-blink',s.mode,actor);return}s.closed=true;draw();s.closeTimer=setTimeout(()=>{s.closed=false;draw()},155)},3500);

@@ -99,7 +99,7 @@
   function ability(level,score){if(level<=0)return '待评';const ratio=score/(level*5);return ratio<.6?'薄弱':ratio<1?'欠缺':Math.abs(ratio-1)<1e-9?'普通':ratio<1.2?'良好':ratio<1.5?'优秀':ratio<1.8?'卓越':'传奇';}
   function sync(){
     const scene=C?.read?.().scene||'forest-stairs';
-    world.style.backgroundImage='url("'+C.sceneFile(scene)+'")';
+    world.style.backgroundImage='url("'+C.sceneFile(scene)+'?v=20261214-1713")';
     const lv=Number(S?.completed?.())||0;
     let score=0;
     try{const saved=JSON.parse(localStorage.getItem(window.WMMatchProgressKey?.()||'wm-wordmatch-v35')||'{}');score=Number(saved.total||0)/10;if(!Number.isFinite(score))score=0;}catch{}

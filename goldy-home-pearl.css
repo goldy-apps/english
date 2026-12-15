@@ -33,3 +33,13 @@ html body[data-goldy-english-surface="home"] #home-stage #goldy-onboarding .gold
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card{
  background:var(--gp-shine),linear-gradient(130deg,var(--gp-metal) 0%,var(--gp-soft) 20%,var(--gp-pearl) 40%,var(--gp-mid) 57%,var(--gp-champagne) 79%,var(--gp-end) 100%)!important;
 }
+
+/* 20261215-1808: approved level-I auxiliary color, opaque, only home side tools, A1 panel and lower four skill shortcuts.
+   The central floating orbit cards, speech bubble, header, navigation and level labels remain as before. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools button.v48-tool,
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card,
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view section.v48-stats{
+ background:var(--ge-page,var(--goldy-page-bg,#fff))!important;
+ border-color:var(--ge-edge)!important;
+ opacity:1!important;
+}

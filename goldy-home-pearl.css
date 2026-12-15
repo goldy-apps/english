@@ -28,3 +28,8 @@ html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-
 html body[data-goldy-english-surface="home"] #home-stage #goldy-onboarding .goldy-header-languages button[aria-pressed="true"]{
  background:var(--gp-shine),var(--gp-selected)!important;
 }
+
+/* 20261215-solid-skills: only the four home skill shortcuts lose background transparency. Existing scene colors and pearl finish remain. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card{
+ background:var(--gp-shine),linear-gradient(130deg,var(--gp-metal) 0%,var(--gp-soft) 20%,var(--gp-pearl) 40%,var(--gp-mid) 57%,var(--gp-champagne) 79%,var(--gp-end) 100%)!important;
+}

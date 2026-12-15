@@ -99,3 +99,8 @@ html{background:#efd7bc!important}body{background-color:#efd7bc!important}
 .me-overview .me-home-stats>a{appearance:none;width:100%;border:0;background:transparent;box-shadow:none;color:inherit;min-width:0;height:100%;text-align:center;text-decoration:none;cursor:pointer}
 .me-overview .me-home-stats>:is(button,a){display:grid!important;grid-template-rows:auto minmax(0,1fr) 4px;justify-items:center;align-items:center;align-content:stretch;gap:.6cqw!important;padding:0 .35cqw!important}
 .me-overview .me-home-stats>:is(button,a)+:is(button,a){border-left:1px solid var(--me-edge)!important}
+
+/* 20261215-solid-skills: restore the original opaque theme-light skill card surface, only for Listening/Speaking/Reading/Writing. */
+html[data-goldy-english-palette] body[data-goldy-english-me] #app .angel-skills .pte-grid>.pte-card:is(.listening,.speaking,.reading,.writing){
+ background:linear-gradient(145deg,#fff,var(--ge-light,var(--me-light,#fff)))!important;
+}

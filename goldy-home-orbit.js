@@ -46,6 +46,8 @@ const memory=window.GoldyHomeContext?.app==='memory';const config=memory?window.
 const paths={match:'<rect x="3" y="4" width="7" height="9" rx="2"/><rect x="14" y="11" width="7" height="9" rx="2"/><path d="m11 16 3-3m-1-9 2-2m4 5 3-2"/>',classroom:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-1-7-2-10 1v15"/><path d="m15 8 2-2m1 5 2-2"/>',practice:'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 3h6v4H9zM8 12l2 2 4-4m-6 8h8"/>',listening:'<path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/>',speaking:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',reading:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-1-7-2-10 1v15"/>',writing:'<path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4M13 21h9"/>',prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>'};
 const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(config?.icons?.[k]||paths[k]||paths.practice)+'</svg>';
 const skills=memory?[]:[['listening','听力','Listening','listening.html'],['speaking','口语','Speaking','speaking.html'],['reading','阅读','Reading','reading.html'],['writing','写作','Writing','writing.html']];
+const shortcuts=memory?[]:[['classroom','魔法课堂','Magic Class','sentence-game.html'],['match','魔法配对','Magic Match','word-match.html'],['practice','练习','Practice',''],['exam','考试','Exam','assessment.html'],...skills];
+paths.exam='<path d="M7 3h10l4 4v14H3V3h4zM17 3v5h4M7 11h10M7 15h6M7 19l2-2 2 2 4-4"/>';
 const modes=memory?config.rows:[['match','魔法配对','Magic Match','word-match.html'],['classroom','魔法课堂','Magic Class','sentence-game.html'],['practice','练习','Practice',''],...skills];
 const orbit=document.createElement('section');orbit.id='goldy-home-orbit';orbit.className='go-menu';orbit.setAttribute('aria-label','学习菜单');
 orbit.innerHTML='<svg class="go-arc" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 Q 160 105 316 10"/><path class="go-shine" d="M4 10 Q 160 105 316 10"/></svg>';
@@ -69,13 +71,14 @@ const track=memory?null:document.createElement('div');
 if(track){track.className='go-track';track.setAttribute('aria-label','Swipe horizontally');orbit.append(track)}
 const cards=Array.from({length:memory?3:modes.length*3},(_,i)=>{const a=window.GoldyHomeCards.create('a');a.draggable=false;if(memory){return a}const slot=document.createElement('div');slot.className='go-slot';slot.append(a);track.append(slot);return a});
 if(memory){orbit.append(arrow('prev',-1),...cards,arrow('next',1))}
-const skillCards=skills.map(row=>{const a=window.GoldyHomeCards.create('a');a.href=row[3];lower.append(a);return a});
+const skillCards=shortcuts.map(row=>{const a=window.GoldyHomeCards.create('a');a.href=href(row);lower.append(a);return a});
+if(!memory)lower.addEventListener('click',e=>{const a=e.target.closest('a.go-card');const row=shortcuts[skillCards.indexOf(a)];if(row)a.href=href(row)},true);
 function setCard(a,row,selected){window.GoldyHomeCards.set(a,{id:row[0],label:isEn()?row[2]:row[1],icon:config?.icons?.[row[0]]||paths[row[0]]||paths.practice,href:href(row),selected})}
 let active=modes.length+index,settleTimer=0,scrollFrame=0,initialized=false;
 const pos=i=>{const slot=cards[i]?.parentElement;return slot?slot.offsetLeft+(slot.offsetWidth-track.clientWidth)/2:0};
 function mark(i){active=i;index=i%modes.length;cards.forEach((a,n)=>{if(n===i)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');if(n===i-1)a.dataset.orbitSide='left';else if(n===i+1)a.dataset.orbitSide='right';else delete a.dataset.orbitSide;a.tabIndex=n===i?0:-1});try{sessionStorage.setItem(selectionKey,modes[index][0])}catch{}}
 function scrollToCard(i,smooth){if(!track||!cards[i])return;track.scrollTo({left:pos(i),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})}
-function render(){const en=isEn();orbit.toggleAttribute('data-go-en',en);lower.toggleAttribute('data-go-en',en);orbit.setAttribute('aria-label',en?(memory?'Memory shortcuts':'Learning shortcuts, swipe left or right'):(memory?'记忆快捷功能':'学习菜单，左右滑动选择'));lower.setAttribute('aria-label',en?'English skills':'听说读写');if(memory){orbit.querySelector('[data-direction=prev]').setAttribute('aria-label',en?'Previous':'向左滑动');orbit.querySelector('[data-direction=next]').setAttribute('aria-label',en?'Next':'向右滑动');cards.forEach((a,i)=>setCard(a,modes[(index+i-1+modes.length)%modes.length],i===1))}else{cards.forEach((a,i)=>setCard(a,modes[i%modes.length],i===active));mark(active)}skills.forEach((r,i)=>setCard(skillCards[i],r,false))}
+function render(){const en=isEn();orbit.toggleAttribute('data-go-en',en);lower.toggleAttribute('data-go-en',en);orbit.setAttribute('aria-label',en?(memory?'Memory shortcuts':'Learning shortcuts, swipe left or right'):(memory?'记忆快捷功能':'学习菜单，左右滑动选择'));lower.setAttribute('aria-label',en?'Learning shortcuts':'学习快捷入口');if(memory){orbit.querySelector('[data-direction=prev]').setAttribute('aria-label',en?'Previous':'向左滑动');orbit.querySelector('[data-direction=next]').setAttribute('aria-label',en?'Next':'向右滑动');cards.forEach((a,i)=>setCard(a,modes[(index+i-1+modes.length)%modes.length],i===1))}else{cards.forEach((a,i)=>setCard(a,modes[i%modes.length],i===active));mark(active)}shortcuts.forEach((r,i)=>setCard(skillCards[i],r,false))}
 function move(delta){if(!memory){scrollToCard(active+delta,true);return}index=(index+delta+modes.length)%modes.length;try{sessionStorage.setItem(selectionKey,modes[index][0])}catch{}render()}
 if(memory){
  let start=null,suppressUntil=0;
@@ -116,12 +119,12 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
  const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(0,Math.max(firstTop,foot+8)-statsShift);
  const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+59/2+10;
- px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop);
+ px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop+(memory?0:5));
  if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
    const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;
    if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-5-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
  }
- const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
+ const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+5+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(align)}
 new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['hidden']});

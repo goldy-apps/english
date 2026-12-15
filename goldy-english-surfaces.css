@@ -98,3 +98,7 @@ html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-
 
 /* 20261215-1601: the orbit owns horizontal touch gestures; native vertical scrolling remains available. */
 html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit],html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] :is(.go-track,.go-slot,.go-card,.go-label,.go-card svg){touch-action:pan-y pinch-zoom!important}
+
+/* 20261215-1622: only the visible side cards move inward; carousel slots and central card remain unchanged. */
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card[data-orbit-side="left"]:not([aria-current="true"]){transform:translateX(10px)}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card[data-orbit-side="right"]:not([aria-current="true"]){transform:translateX(-10px)}

@@ -32,13 +32,13 @@
      const oldLift=read(root,'--goldy-angel-lift');
      const naturalHalo=imageTop(img)+oldLift+(scroll?.scrollTop||0)+img.clientHeight*halo/height;
      const headerBottom=header?.getBoundingClientRect().height?header.getBoundingClientRect().bottom:root.getBoundingClientRect().top;
-     const lift=Math.max(0,naturalHalo-(headerBottom+8));
+     const lift=Math.max(0,naturalHalo-(headerBottom+8))-(document.body.dataset.goldyEnglishSurface==='home'?10:0);
      const previous=read(root,'--goldy-angel-lift');set(root,'--goldy-angel-lift',lift);
      if(window.GoldyHomeContext&&Math.abs(previous-lift)>.01)window.dispatchEvent(new Event('goldy:home-geometry'));
    }
    const pr=parent.getBoundingClientRect();
    const target=imageTop(img)+img.clientHeight*head/height-pr.top-parent.clientTop+parent.scrollTop;
-   set(tools,'--goldy-head-tools-top',Math.max(0,target));
+   if(document.body.dataset.goldyEnglishSurface!=='home')set(tools,'--goldy-head-tools-top',Math.max(0,target));
    if(document.documentElement.dataset.goldySafariChrome==='english'&&img.dataset.goldyCalDress==='1'&&geo?.bounds){
      const foot=imageTop(img)+img.clientHeight*geo.bounds[3]/height;
      const cat=root.querySelector('#home-companions>.slot-1[data-character="ice_cat"]');

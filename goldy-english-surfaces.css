@@ -1,0 +1,57 @@
+/* English only. Same scene-driven pearl glass as the existing home carousel. */
+body[data-goldy-english-surface]{
+ --ges-edge:var(--goldy-edge,#d9a7e9);
+ --ges-ink:var(--goldy-deep,#8a61ac);
+ --ges-light:var(--goldy-light,#fff5fb);
+ --ges-glass:linear-gradient(135deg,color-mix(in srgb,#fff 70%,transparent),color-mix(in srgb,color-mix(in srgb,var(--ges-edge) 52%,#fff) 70%,transparent) 49%,color-mix(in srgb,var(--ges-light) 70%,transparent) 78%,color-mix(in srgb,#fff 70%,transparent));
+}
+/* Match selected card size: side cards occupy 70% of the center width and height. */
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit]{
+ width:min(80%,340px);grid-template-columns:28px repeat(1,minmax(0,.7fr)) minmax(0,1fr) minmax(0,.7fr) 28px;
+}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-card:not([aria-current="true"]){
+ height:70%;min-height:0;font-size:clamp(9px,2.17cqw,10px);gap:3px;border-radius:clamp(9px,2.8cqw,13px);
+}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-card:not([aria-current="true"]) svg{width:clamp(15px,4.62cqw,21px);height:clamp(15px,4.62cqw,21px)}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit][data-go-en] .go-card:not([aria-current="true"]) .go-label{font-size:clamp(8px,2cqw,10px)}
+/* Original right-hand controls and progress card follow the exact same background. */
+html body[data-goldy-english-surface] #home-stage #home-view :is(.v48-stats,.side-tools .v48-tool),
+html body[data-goldy-english-surface="me"] #app .me-overview .me-home-stats{
+ background:var(--ges-glass)!important;border:1px solid color-mix(in srgb,var(--ges-edge) 44%,white)!important;
+ color:var(--ges-ink)!important;box-shadow:inset 0 1px 2px #fff,0 3px 10px color-mix(in srgb,var(--ges-edge) 35%,transparent)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body[data-goldy-english-surface] #home-stage #home-view .side-tools .v48-tool :is(.v48-tool-icon,.v48-tool-text,.v48-tool-text small,.v48-tool-en,.v48-tool-zh){color:var(--ges-ink)!important}
+html body[data-goldy-english-surface] #home-stage #home-view .v48-stats :is(.v57-level,.v57-score,.v57-ability),
+html body[data-goldy-english-surface="me"] #app .me-home-stats :is(.v57-level,.v57-score,.v57-ability){color:var(--ges-ink)!important;--track:var(--ges-ink)!important}
+html body[data-goldy-english-surface] #home-stage #home-view .v48-stats :is(b,strong,.v57-value),
+html body[data-goldy-english-surface="me"] #app .me-home-stats :is(b,strong,.v57-value){color:var(--ges-ink)!important}
+html body[data-goldy-english-surface] #home-stage #home-view .v48-stats>div+div,
+html body[data-goldy-english-surface="me"] #app .me-home-stats>:is(button,a)+:is(button,a){border-left-color:var(--ges-edge)!important}
+/* Remove decorative scene veils, not real dialogs, game controls or selection effects. */
+html body[data-goldy-english-surface] :is(.scene-shade,.scene-overlay,.scene-mask,.background-overlay,.background-mask){display:none!important}
+html body[data-goldy-english-surface] #home-stage .v48-world::before,
+html body[data-goldy-english-surface="me"]::before,
+html body[data-goldy-english-surface="me"] #app::before,
+html body[data-goldy-english-surface="me"] #app .me-overview::before,
+html body[data-goldy-english-surface="me"] #app .section::before,
+html body[data-goldy-english-surface="match"] #match-game .match-stage::before{
+ content:none!important;display:none!important;
+}
+html body[data-goldy-english-surface="me"] #app,
+html body[data-goldy-english-surface="me"] #app .section{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body[data-goldy-english-surface="me"] #app .section{border:0!important;box-shadow:none!important}
+/* Use the shared header component directly. Normal-flow anchor reserves actual space;
+   match stage retains its 9:20 geometry, classroom retains its course content. */
+html body[data-goldy-english-study]>[data-goldy-header-anchor]{width:100%;max-width:540px;margin:0 auto;position:relative;z-index:40;flex:none}
+html body[data-goldy-english-study="classroom"]>[data-goldy-header-anchor]{max-width:58rem}
+html body[data-goldy-english-study] #goldy-onboarding.goldy-header-controls{
+ --gh-ink:var(--ges-ink);--gh-border:var(--ges-edge);--gh-soft:var(--ges-light);--gh-selected:var(--ges-edge);
+}
+html body[data-goldy-english-study] :is(#goldy-global-account-trigger,#goldy-global-settings-trigger){display:none!important}
+html body[data-goldy-english-study="match"] #match-game .match-stage :is(.home-button,#settings,.v62-logo-icon){display:none!important}
+html body[data-goldy-english-study] #goldy-release-version{position:static!important;inset:auto!important;display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 6px 8px!important;text-align:center}
+html body[data-goldy-english-study="classroom"] .a1-nav{padding-top:12px!important}
+html body[data-goldy-english-study="match"] #match-game{padding-bottom:0!important}

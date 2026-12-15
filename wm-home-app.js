@@ -27,6 +27,7 @@ return {icon,escapeHTML};
 const {header} = (()=>{
 
 function header(logged=false){
+ if(document.body.hasAttribute("data-goldy-english-me"))return "";
  return `<header class="top-bar"><div class="brand me-brand"><img src="goldy-magic-logo.png" alt="Goldy Magic English 金耀魔法英语"></div></header>`;
 }
 

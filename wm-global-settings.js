@@ -49,7 +49,7 @@
     dialog.id = 'goldy-global-settings';
     dialog.className = 'gws-dialog';
     dialog.setAttribute('aria-labelledby', 'gws-title');
-    const hasHomeSettings = Boolean(document.querySelector('.top-bar'));
+    const hasHomeSettings = Boolean(document.querySelector('.top-bar,[data-goldy-english-me] #app .me-overview'));
     const hasGameSettings = Boolean(document.getElementById('settings')) && !hasHomeSettings;
     const advanced = hasHomeSettings
       ? '<button class="gws-more" type="button" data-goldy-more-settings>更多声音设置 · More sound settings</button>'

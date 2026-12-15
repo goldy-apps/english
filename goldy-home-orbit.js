@@ -27,15 +27,16 @@ const style=document.createElement('style');style.id='goldy-home-orbit-style';st
 '#home-stage .go-overflow{height:0;pointer-events:none;background:transparent}'+
 '@media(prefers-reduced-motion:reduce){#home-stage #home-view .go-card{transition:none}}';
 document.head.append(style);
+const memory=window.GoldyHomeContext?.app==='memory';const config=memory?window.parent.GoldyMemoryHomeMenu:null;if(memory&&(!config||!Array.isArray(config.rows)||config.rows.length<3))return;
 const paths={match:'<rect x="3" y="4" width="7" height="9" rx="2"/><rect x="14" y="11" width="7" height="9" rx="2"/><path d="m11 16 3-3m-1-9 2-2m4 5 3-2"/>',classroom:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-1-7-2-10 1v15"/><path d="m15 8 2-2m1 5 2-2"/>',practice:'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 3h6v4H9zM8 12l2 2 4-4m-6 8h8"/>',listening:'<path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/>',speaking:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',reading:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-1-7-2-10 1v15"/>',writing:'<path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4M13 21h9"/>',prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>'};
-const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[k]+'</svg>';
-const modes=[['match','魔法配对','Magic Match','word-match.html'],['classroom','魔法课堂','Magic Class','sentence-game.html'],['practice','练习','Practice','']];
-const skills=[['listening','听力','Listening','listening.html'],['speaking','口语','Speaking','speaking.html'],['reading','阅读','Reading','reading.html'],['writing','写作','Writing','writing.html']];
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(config?.icons?.[k]||paths[k]||paths.practice)+'</svg>';
+const modes=memory?config.rows:[['match','魔法配对','Magic Match','word-match.html'],['classroom','魔法课堂','Magic Class','sentence-game.html'],['practice','练习','Practice','']];
+const skills=memory?[]:[['listening','听力','Listening','listening.html'],['speaking','口语','Speaking','speaking.html'],['reading','阅读','Reading','reading.html'],['writing','写作','Writing','writing.html']];
 const orbit=document.createElement('section');orbit.id='goldy-home-orbit';orbit.className='go-menu';orbit.setAttribute('aria-label','学习菜单');
 orbit.innerHTML='<svg class="go-arc" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 Q 160 105 316 10"/><path class="go-shine" d="M4 10 Q 160 105 316 10"/></svg>';
 const lower=document.createElement('section');lower.id='goldy-home-skills';lower.className='go-menu';lower.setAttribute('aria-label','听说读写');
 const extra=document.createElement('div');extra.className='go-overflow';extra.setAttribute('aria-hidden','true');world.after(extra);
-home.append(orbit,lower);
+home.append(orbit,lower);if(memory)lower.style.display='none';
 const isEn=()=>{try{return localStorage.getItem(window.GoldyHomeContext?.languageKey||'goldy.english.interface-language')==='en'}catch{return false}};
 function practiceHref(){
  let prior={};try{prior=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}')||{}}catch{}
@@ -46,22 +47,22 @@ function practiceHref(){
  return 'sentence-game.html?'+p.toString()+'#a1-assessment';
 }
 function classroomHref(){try{const p=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}');if(Number(p?.level)===1002)return 'course-guide.html?level=1002'}catch{}return 'sentence-game.html'}
-function href(row){return row[0]==='practice'?practiceHref():row[0]==='classroom'?classroomHref():row[3]}
-let index=1;try{const saved=sessionStorage.getItem('goldy-home-orbit-selection-v1');const n=modes.findIndex(r=>r[0]===saved);if(n>=0)index=n}catch{}
+function href(row){if(memory)return '#';return row[0]==='practice'?practiceHref():row[0]==='classroom'?classroomHref():row[3]}
+const selectionKey=memory?'goldy.memory.orbit.selection':'goldy-home-orbit-selection-v1';let index=1;try{const saved=sessionStorage.getItem(selectionKey);const n=modes.findIndex(r=>r[0]===saved);if(n>=0)index=n}catch{}
 const arrow=(key,delta)=>{const b=document.createElement('button');b.type='button';b.className='go-arrow';b.dataset.direction=key;b.innerHTML=svg(key);b.onclick=()=>move(delta);return b};
 orbit.append(arrow('prev',-1));
 const cards=Array.from({length:3},()=>{const a=document.createElement('a');a.className='go-card';orbit.append(a);return a});
 orbit.append(arrow('next',1));
 const skillCards=skills.map(row=>{const a=document.createElement('a');a.className='go-card';a.href=row[3];lower.append(a);return a});
 function setCard(a,row,selected){const label=isEn()?row[2]:row[1];a.innerHTML=svg(row[0])+'<span class="go-label">'+label+'</span>';a.href=href(row);a.dataset.mode=row[0];a.setAttribute('aria-label',label);if(selected)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')}
-function render(){const en=isEn();orbit.toggleAttribute('data-go-en',en);lower.toggleAttribute('data-go-en',en);orbit.setAttribute('aria-label',en?'Learning shortcuts':'学习菜单');lower.setAttribute('aria-label',en?'English skills':'听说读写');orbit.querySelector('[data-direction=prev]').setAttribute('aria-label',en?'Previous':'向左滑动');orbit.querySelector('[data-direction=next]').setAttribute('aria-label',en?'Next':'向右滑动');cards.forEach((a,i)=>setCard(a,modes[(index+i+2)%3],i===1));skills.forEach((r,i)=>setCard(skillCards[i],r,false))}
-function move(delta){index=(index+delta+3)%3;try{sessionStorage.setItem('goldy-home-orbit-selection-v1',modes[index][0])}catch{}render()}
+function render(){const en=isEn();orbit.toggleAttribute('data-go-en',en);lower.toggleAttribute('data-go-en',en);orbit.setAttribute('aria-label',en?(memory?'Memory shortcuts':'Learning shortcuts'):(memory?'记忆快捷功能':'学习菜单'));lower.setAttribute('aria-label',en?'English skills':'听说读写');orbit.querySelector('[data-direction=prev]').setAttribute('aria-label',en?'Previous':'向左滑动');orbit.querySelector('[data-direction=next]').setAttribute('aria-label',en?'Next':'向右滑动');cards.forEach((a,i)=>setCard(a,modes[(index+i-1+modes.length)%modes.length],i===1));skills.forEach((r,i)=>setCard(skillCards[i],r,false))}
+function move(delta){index=(index+delta+modes.length)%modes.length;try{sessionStorage.setItem(selectionKey,modes[index][0])}catch{}render()}
 let start=null,suppressUntil=0;
 orbit.addEventListener('pointerdown',e=>{if(e.button!==0)return;start={x:e.clientX,y:e.clientY,id:e.pointerId};});
 orbit.addEventListener('pointerup',e=>{if(!start||e.pointerId!==start.id)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy)){suppressUntil=Date.now()+450;move(dx<0?1:-1)}});
 orbit.addEventListener('pointercancel',()=>{start=null});
 orbit.addEventListener('pointerleave',()=>{start=null});
-orbit.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);if(i!==1){e.preventDefault();move(i===0?-1:1)}else a.href=href(modes[index])},true);
+orbit.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);if(i!==1){e.preventDefault();move(i===0?-1:1)}else if(memory){e.preventDefault();config.open(modes[index][0])}else a.href=href(modes[index])},true);
 orbit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
 let pending=0,tracked=null;const ro=new ResizeObserver(schedule);ro.observe(home);ro.observe(orbit);ro.observe(lower);
 const px=(node,k,v)=>{const value=Math.round(v)+'px';if(node.style.getPropertyValue(k)!==value)node.style.setProperty(k,value)};

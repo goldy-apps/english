@@ -27,12 +27,14 @@
    const head=outfit==='new'?148:100;
    // Header is outside the world scroller. Use its actual bottom at rest,
    // and the unanimated canvas geometry, so scrolling never moves the angel.
-   if(header&&header.getBoundingClientRect().height){
+   if((header&&header.getBoundingClientRect().height)||window.GoldyHomeContext){
      const scroll=root.querySelector('.v48-scroll');
      const oldLift=read(root,'--goldy-angel-lift');
      const naturalHalo=imageTop(img)+oldLift+(scroll?.scrollTop||0)+img.clientHeight*halo/height;
-     const lift=Math.max(0,naturalHalo-(header.getBoundingClientRect().bottom+8));
-     set(root,'--goldy-angel-lift',lift);
+     const headerBottom=header?.getBoundingClientRect().height?header.getBoundingClientRect().bottom:root.getBoundingClientRect().top;
+     const lift=Math.max(0,naturalHalo-(headerBottom+8));
+     const previous=read(root,'--goldy-angel-lift');set(root,'--goldy-angel-lift',lift);
+     if(window.GoldyHomeContext&&Math.abs(previous-lift)>.01)window.dispatchEvent(new Event('goldy:home-geometry'));
    }
    const pr=parent.getBoundingClientRect();
    const target=imageTop(img)+img.clientHeight*head/height-pr.top-parent.clientTop+parent.scrollTop;

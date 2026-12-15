@@ -74,6 +74,24 @@ html body[data-goldy-english-study="classroom"] #root{padding-top:0!important;ma
 html body[data-goldy-english-study="classroom"] #root>:first-child{margin-top:0!important}
 html body[data-goldy-english-study="classroom"] .a1-nav:has(>a:only-child){grid-template-columns:minmax(0,1fr)}
 
-/* Preserve the match board geometry; paint the same live scene behind the translucent brand header. */
-html body[data-goldy-english-study="match"]>[data-goldy-header-anchor]{background-image:var(--goldy-match-header-scene,none);background-size:100% auto;background-position:center top;background-repeat:no-repeat;max-width:540px}
+/* One scene canvas includes the actual header and the original 9:20 game stage.
+   Header takes its measured normal-flow height; all original game coordinates move down together. */
+html body[data-goldy-english-study="match"] #match-game[data-goldy-match-scene="ready"]{background-image:var(--goldy-match-scene)!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important}
+html body[data-goldy-english-study="match"] #match-game[data-goldy-match-scene="ready"]>.match-stage{background:transparent!important;background-image:none!important}
+html body[data-goldy-english-study="match"] #match-game>[data-goldy-header-anchor]{position:relative;z-index:40;display:block;width:100%;margin:0;padding:0;background:none!important;flex:none}
+
 html body[data-goldy-english-surface="home"] #home-stage #home-companions>.wm-companion.slot-0{bottom:var(--goldy-angel-lift,0px)!important}
+
+/* English only: true native horizontal scrolling, with vertical page scrolling retained. */
+html:has(body[data-goldy-english-surface="home"]),html body[data-goldy-english-surface="home"],html body[data-goldy-english-surface="home"] #home-stage,html body[data-goldy-english-surface="home"] #home-stage .v48-scroll{touch-action:pan-x pan-y pinch-zoom!important}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit]{display:block;touch-action:pan-x pan-y pinch-zoom!important;width:min(80%,340px)}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track{position:relative;display:flex;align-items:center;gap:5px;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom!important;padding:0;box-sizing:border-box}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track::-webkit-scrollbar{display:none}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track>.go-slot{flex:0 0 calc((100% - 10px)/3);height:100%;min-width:0;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:always;touch-action:pan-x pan-y pinch-zoom!important}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card{width:96%;height:90%;transform:none;touch-action:pan-x pan-y pinch-zoom!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;animation:goldy-orbit-float 3.6s ease-in-out infinite;transition:width .22s,height .22s,box-shadow .22s,border-color .22s}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card:not([aria-current="true"]){width:72%;height:68%;transform:none}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card[aria-current="true"]{height:94%;transform:none}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc{inset:auto 0 -14px;width:100%;height:57%;z-index:2;pointer-events:none}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc .go-light-ribbon{stroke:#ffefb0;stroke-width:2.1;filter:drop-shadow(0 0 4px #fff4c0);opacity:.9}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc .go-light-arrow{stroke:#fffdf1;stroke-width:2.6;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #eebd65);animation:goldy-orbit-spark 2.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card,html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc *{animation:none;transition:none}}

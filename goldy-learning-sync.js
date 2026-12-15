@@ -4,7 +4,7 @@
 
   const {isKey, mergeSave, matchKey, catalogKey, catalogCheckpoint, protectCatalogRaw} = window.GoldyLearningMerge;
   const raw = window.localStorage;
-  const prefix = 'goldy-cloud-v1:';
+  const prefix = 'goldy-cloud-v2:'; // New unified-account test namespace; old records remain isolated.
   const activeKey = prefix + 'active';
   const claimKey = prefix + 'legacy-owner';
   const sequesterKey = prefix + 'legacy-private';
@@ -18,6 +18,7 @@
     try { return JSON.parse(value); } catch { return null; }
   };
   const nativeKeys = () => Array.from({length: raw.length}, (_, index) => raw.key(index));
+  try{raw.setItem(sequesterKey,'1')}catch{}
   const account = raw.getItem(activeKey) || '';
   const storagePrefix = account ? prefix + 'u:' + account + ':' : null;
   const page = location.pathname.split('/').pop() || 'index.html';
@@ -331,22 +332,27 @@
     if (connecting) return connecting;
     connecting = (async () => {
       try {
-        const [{firebaseConfig}, {initializeApp, getApps}, sdk] = await Promise.all([
-          import('./firebase-config.js'),
+        const [{firebaseConfig,goldyFirebaseAppName}, {initializeApp, getApps}, sdk] = await Promise.all([
+          import('./firebase-config.js?v=20261215-1332'),
           import(sdkUrl + 'firebase-app.js'),
           import(sdkUrl + 'firebase-auth.js')
         ]);
-        const app = getApps()[0] || initializeApp(firebaseConfig);
+        const app = getApps().find(a=>a.name===goldyFirebaseAppName) || initializeApp(firebaseConfig,goldyFirebaseAppName);
         const auth = sdk.getAuth(app);
         firebase = {app, auth, sdk};
-        sdk.onAuthStateChanged(auth, user => {
+        const onUser = user => {
+          if(window.GoldyAccount?.busy)return;
+          const dialog=document.getElementById('goldy-coachmark');
+          if((user?.uid||'')!==account&&dialog&&!dialog.hidden&&dialog.dataset.accountView){try{sessionStorage.setItem('goldy.english.resume-shared-account','1')}catch{}}
           authorizedUser = user;
           if ((user?.uid || '') !== account) changeAccount(user?.uid || '');
           else if (user) {
             status(navigator.onLine ? 'connecting' : 'offline');
             void openCloud();
           }
-        });
+        };
+        sdk.onAuthStateChanged(auth,onUser);
+        window.addEventListener('goldy:account-settled',()=>onUser(auth.currentUser));
         return firebase;
       } catch (error) {
         moduleLoadFailed ||= error instanceof TypeError;
@@ -359,9 +365,7 @@
   }
 
   function legacyAvailable() {
-    const claimed = raw.getItem(claimKey);
-    return authorized() && (!claimed || claimed === account) &&
-      !raw.getItem(storagePrefix + 'legacy-imported') && nativeKeys().some(isKey);
+    return false; // Test reset authorized; do not import legacy data into the new account.
   }
 
   function legacyValue(key, value) {

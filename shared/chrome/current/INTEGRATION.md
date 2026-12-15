@@ -1,4 +1,24 @@
-# Goldy Apps 公共表头、使用指引和主导航接入规范
+# Goldy Apps 统一加载入口（20261215-1811）
+
+今后新接入或迁移应用只使用一个固定的公共脚本地址，母版及依赖由 manifest.json 统一管理。此前手工引用清单仅用于维护、诊断及回滚，不得和加载器同时使用。
+
+```html
+<script defer src="APP_ADAPTER.js"></script>
+<script defer src="/english/shared/chrome/current/goldy-loader.js"
+  data-account-mode="local"
+  data-app="APP_ID" data-brand="APP_ENGLISH_NAME"
+  data-brand-zh="APP_CHINESE_NAME" data-logo="APP_REAL_LOGO"
+  data-theme="APP_THEME" data-default-theme="APP_DEFAULT_THEME"
+  data-language-key="APP_EXISTING_LANGUAGE_KEY"
+  data-content-root="#app" data-modal-targets="header,#app,#nav"
+  data-version="APP_RELEASE_VERSION"></script>
+```
+
+仅已批准开放账号的应用使用 data-account-mode="enabled"，否则使用 local，不启动 Firebase 或账号界面。保留实际品牌、主题、业务接口、存储键和真实导航。应用本身 CSS 保留；如有必要，在本应用兼容覆盖样式的第一个 link 上加 data-goldy-local-css，加载器会把完整公共 CSS 放在它前面。移除原有公共 CSS/JS 标签（不要删除母版或固定历史文件）。其他依赖此组件的业务脚本需要等待 window.GoldyChromeReady，不能假设异步加载器已完成。
+
+每次公共更新同步提交 manifest 的 dependencyRevision，新打开/刷新页面读取最新清单；同源静态资源使用版本参数、缓存重新验证。PWA 缓存按共享静态资源路径自动处理，禁止缓存登录请求，不维护每个新依赖的独立手工列表。不能保证正在打开的页面立即热替换，也不能在离线时下载新版本。现有应用需迁移一次；未迁移的旧引用不会自动转换。
+
+## 历史手工接入清单（仅维护参考，不与加载器混用）
 
 依赖清单修订：20261215-1716。唯一正式清单：[manifest.json](./manifest.json)。适用于新接入或迁移的 Goldy Apps 消费方。原公共视觉母版版本及固定历史备份不改。
 

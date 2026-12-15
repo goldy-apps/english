@@ -78,3 +78,45 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
 
 /* 20261215-1902: regular labels for Practice and Exam only. */
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is([data-mode="practice"],[data-mode="exam"]) .go-label{font-weight:400!important}
+
+/* 20261215-1910: approved English-only core shortcuts and miniature accessory capsules.
+   Keep the floating orbit, white four skills, scene palette and angel geometry unchanged. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is([data-mode="classroom"],[data-mode="match"],[data-mode="practice"],[data-mode="exam"]){
+ background:linear-gradient(145deg,#fff 0%,color-mix(in srgb,var(--ge-base,#B79AD9) 12%,#fff) 58%,color-mix(in srgb,var(--ge-base,#B79AD9) 18%,#fff) 100%)!important;
+ border-color:color-mix(in srgb,var(--ge-edge,#CBB1E2) 66%,white)!important;
+ box-shadow:inset 0 1px 1px #fff,0 2px 6px color-mix(in srgb,var(--ge-edge,#CBB1E2) 27%,transparent)!important;
+ color:var(--ge-ink,#654280)!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools{
+ left:12%!important;right:auto!important;width:76%!important;
+ gap:clamp(4px,1.4cqw,7px)!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools>button:is(.v48-tool,#scenes-button,#wardrobe-button,#characters-button){
+ position:relative!important;isolation:isolate;
+ height:44px!important;min-height:44px!important;aspect-ratio:auto!important;
+ padding:0 1px!important;gap:1px!important;
+ background:transparent!important;border:0!important;
+ border-radius:18px!important;box-shadow:none!important;overflow:visible!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools>button:is(.v48-tool,#scenes-button,#wardrobe-button,#characters-button)::before{
+ content:"";position:absolute;inset:4px 0;border-radius:18px;z-index:-1;pointer-events:none;
+ background:linear-gradient(145deg,#fff 0%,color-mix(in srgb,var(--ge-base,#B79AD9) 12%,white) 56%,color-mix(in srgb,var(--ge-base,#B79AD9) 19%,white) 100%);
+ border:1px solid color-mix(in srgb,var(--ge-edge,#CBB1E2) 55%,white);
+ box-shadow:inset 0 1px 1px white,0 2px 5px color-mix(in srgb,var(--ge-edge,#CBB1E2) 25%,transparent);
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool .v48-tool-icon{
+ width:16px!important;height:16px!important;flex:none;transform:none!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool .v48-tool-icon svg{
+ display:block;width:100%!important;height:100%!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool .v48-tool-text{
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:10px!important;font-weight:400!important;line-height:1!important;
+ max-width:100%;margin:0!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool :is(.v48-tool-text small,.v48-tool-zh,.v48-tool-en){
+ font-size:inherit!important;font-weight:400!important;line-height:1!important;margin:0!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool .v48-tool-en{font-size:9px!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools>button:is(.v48-tool,#scenes-button,#wardrobe-button,#characters-button):focus-visible{outline:2px solid var(--ge-ink,#654280);outline-offset:2px}

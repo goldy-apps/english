@@ -1,0 +1,13 @@
+/* English home only — approved cloud-shaped angel speech. */
+#home-stage #home-view #goldy-angel-speech{position:absolute;inset:0;z-index:14;pointer-events:none!important;isolation:isolate;opacity:0;transition:opacity .55s ease;color:var(--goldy-deep,#795497);--speech-edge:var(--goldy-edge,#d0afe8);--speech-light:var(--goldy-light,#f7edff)}
+#home-stage #home-view #goldy-angel-speech[data-visible]{opacity:1}
+#goldy-angel-speech .gas-float{position:absolute;inset:0;pointer-events:none;animation:gas-hover 4s ease-in-out infinite}
+#goldy-angel-speech .gas-cloud{position:absolute;left:var(--gas-x,0px);top:var(--gas-y,0px);width:var(--gas-w,150px);height:var(--gas-h,84px);isolation:isolate}
+#goldy-angel-speech .gas-shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--speech-edge) 42%,transparent))}
+#goldy-angel-speech .gas-words{position:absolute;inset:16% 9% 13%;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;font:550 clamp(9px,2.8cqw,12px)/1.35 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:inherit;letter-spacing:0}
+#goldy-angel-speech[data-en] .gas-words{font-size:clamp(9px,2.55cqw,11px);line-height:1.25}
+#goldy-angel-speech .gas-tail{position:absolute;width:var(--gas-size);height:var(--gas-size);border-radius:50%;left:var(--gas-tx);top:var(--gas-ty);transform:translate(-50%,-50%);background:radial-gradient(circle at 33% 25%,#fff 0 14%,transparent 17%),linear-gradient(155deg,#fffefa,var(--speech-light));border:1px solid var(--speech-edge);box-shadow:0 2px 5px color-mix(in srgb,var(--speech-edge) 38%,transparent)}
+#goldy-angel-speech .gas-star{animation:gas-spark 2.8s ease-in-out infinite}
+@keyframes gas-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes gas-spark{0%,100%{opacity:.4}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#goldy-angel-speech,#goldy-angel-speech .gas-float,#goldy-angel-speech .gas-star{animation:none;transition:none}}

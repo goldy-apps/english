@@ -5,3 +5,8 @@
 #home-stage .side-tools .v48-tool-text{font-size:clamp(9px,1.9cqw,11px)!important;line-height:1.05!important}
 #home-stage .side-tools .v48-tool-text small{font-size:inherit!important;margin:0!important}
 #home-stage .side-tools .v48-tool-en{overflow-wrap:normal;word-break:normal;white-space:normal}
+
+/* Only translate the entire angel slot, never its garment layers or its scale.
+   Icon lift is half the original free space above the icon, measured in JS. */
+#home-stage #home-companions>.wm-companion.slot-0{bottom:var(--goldy-angel-lift,0px)!important}
+#home-stage .side-tools .v48-tool-icon{flex:none;transform:translateY(calc(-1 * var(--goldy-tool-icon-lift,0px)))!important}

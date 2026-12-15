@@ -153,3 +153,27 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools{
  margin-top:-10px!important;
 }
+
+/* 20261215-1931 — approved three columns, pink/white/pink rows; no orbit changes. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:clamp(54px,16cqw,74px);justify-items:stretch;gap:clamp(5px,1.5cqw,8px)}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card,html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is([data-mode="classroom"],[data-mode="match"],[data-mode="practice"],[data-mode="exam"]){
+ border:0!important;box-shadow:none!important;background:#fff!important;color:var(--gp-grid-ink)!important;font-weight:400!important;box-sizing:border-box;min-width:0;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:nth-child(-n+3),html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:nth-child(n+7){background:color-mix(in srgb,var(--ge-base,#B79AD9) 24%,white)!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card .go-label{font-weight:400!important;text-shadow:none!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card svg{stroke-width:1.65!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills #goldy-custom-shortcut{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .goldy-shortcut-edit{position:absolute;right:7px;top:3px;font-size:15px;padding:3px;line-height:1;cursor:pointer}
+#goldy-custom-shortcut-dialog{box-sizing:border-box;width:min(90vw,380px);max-height:80dvh;overflow:auto;border:0;border-radius:20px;padding:18px;color:var(--ge-ink,#654280);background:#fff;box-shadow:0 12px 40px #35213338;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;position:fixed;inset:0;margin:auto}
+#goldy-custom-shortcut-dialog::backdrop{background:#30233260}
+#goldy-custom-shortcut-dialog form{display:grid;gap:12px;margin:0}
+#goldy-custom-shortcut-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#goldy-custom-shortcut-dialog h2{font-size:17px;font-weight:600;margin:0}
+#goldy-custom-shortcut-dialog label{display:grid;gap:4px;font-size:13px}
+#goldy-custom-shortcut-dialog label[hidden]{display:none!important}
+#goldy-custom-shortcut-dialog select{width:100%;min-height:42px;border:1px solid var(--ge-edge,#d9a7e9);border-radius:10px;background:#fff;color:inherit;padding:6px 8px;font:inherit}
+#goldy-custom-shortcut-dialog p{margin:0;font-size:12px;opacity:.8}
+#goldy-custom-shortcut-dialog button{font:inherit;cursor:pointer}
+#goldy-custom-shortcut-dialog .goldy-shortcut-close{border:0;background:none;color:#c93446;font-size:28px;line-height:1;padding:0 6px}
+#goldy-custom-shortcut-dialog .goldy-shortcut-save{border:0;border-radius:12px;background:var(--ge-ink,#654280);color:#fff;min-height:44px}
+#goldy-custom-shortcut-dialog .goldy-shortcut-clear{border:0;background:none;color:#b33646;min-height:36px}

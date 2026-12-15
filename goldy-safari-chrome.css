@@ -17,3 +17,23 @@ html[data-goldy-safari-chrome="english"] body > #goldy-guide-backdrop {
 html[data-goldy-safari-chrome="english"] body > #goldy-guide-backdrop[hidden] {
   display: none !important;
 }
+
+/* iOS WebKit: do not let a full-screen fixed root or stage own the system
+   status-bar color. Preserve the same containing rectangle and inner scroller.
+   The navigation and actual interactive dialogs keep their existing positioning. */
+@supports (-webkit-touch-callout: none) {
+  html[data-goldy-safari-chrome="english"] {
+    position: static !important;
+    color-scheme: light;
+  }
+  html[data-goldy-safari-chrome="english"] body {
+    position: relative !important;
+    inset: auto !important;
+    margin: 0 !important;
+  }
+  html[data-goldy-safari-chrome="english"] body #home-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    background-image: none !important;
+  }
+}

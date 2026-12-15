@@ -14,3 +14,5 @@
 - 命理首页按用户确认直接使用英语 `/english/shared-home.html?app=destiny` 运行入口；共享入口实时读取英语正式 index 中实际 DOM、CSS 及标记 `data-goldy-home-shared` 的运行脚本，新增/替换共享首页依赖时必须同步该标记；母版唯一维护，命理不再自行复制引擎或首页视觉。应用品牌、业务导航路由、学习统计及各应用存储键独立。底部导航 CSS 通过 `data-goldy-english-nav-host` / `data-goldy-english-nav` 直接引用同一文件，保留目标应用栏目。版本号不压缩人物场景。
 
 - 20261215-1340 英语首页 Safari 状态栏取色专项修复：根画布与天使场景容器的底层背景色使用当前实际场景对应的1号极浅色（森林 #FDFBFF、海岸 #FAFCFF、城市 #FFFBFD），同步 meta theme-color；已固定满屏的 body 内新人指引遮罩改 absolute 满屏，隐藏时 display:none，避免固定黑色遮罩参与 Safari 状态栏取色。不新增可见色条、不改变品牌透明表头、背景图片、导航或弹窗功能。仅英语接入，真机待验。
+
+- 20261215-1343：1340 状态栏修复经用户手机反馈仍暗，追加 iOS WebKit 专项：html 退出 fixed，body 相对定位，#home-stage 保持原尺寸与 inset:0 但改 absolute，仍由原内部滚动层承载场景；明确 light color-scheme，不添加可见色条，不改导航、弹窗或场景素材。Pages 与真机效果仍需验证。

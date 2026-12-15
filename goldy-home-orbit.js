@@ -84,13 +84,20 @@ if(memory){
  for(const e of ['pointercancel','pointerleave'])orbit.addEventListener(e,()=>{start=null});
  orbit.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);e.preventDefault();if(i!==1)move(i===0?-1:1);else config.open(modes[index][0])},true);
 }else{
- let dragStart=null,lastScroll=0,lastWidth=0;
+ let dragStart=null,lastScroll=0,lastWidth=0,touchDrag=null,ignoreClickUntil=0;
  function sync(){scrollFrame=0;if(!initialized||!track.clientWidth)return;let nearest=active,dist=Infinity;for(let i=0;i<cards.length;i++){const d=Math.abs(pos(i)-track.scrollLeft);if(d<dist){dist=d;nearest=i}}if(nearest!==active)mark(nearest)}
- function settle(){if(!initialized)return;sync();if(active<modes.length||active>=2*modes.length){mark(modes.length+index);scrollToCard(active,false)}}
+ function settle(){if(!initialized||touchDrag?.horizontal||dragStart?.moved)return;sync();if(active<modes.length||active>=2*modes.length){mark(modes.length+index);scrollToCard(active,false)}}
  track.addEventListener('scroll',()=>{lastScroll=Date.now();if(!scrollFrame)scrollFrame=requestAnimationFrame(sync);clearTimeout(settleTimer);settleTimer=setTimeout(settle,150)},{passive:true});
  track.addEventListener('scrollend',()=>{clearTimeout(settleTimer);settle()});
- track.addEventListener('click',e=>{const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);if(Date.now()-lastScroll<180){e.preventDefault();return}if(i!==active){e.preventDefault();scrollToCard(i,true)}else a.href=href(modes[index])},true);
- // Desktop mouse dragging supplements native touch scrolling without intercepting touch.
+ track.addEventListener('click',e=>{const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);if(Date.now()<ignoreClickUntil||Date.now()-lastScroll<180){e.preventDefault();e.stopPropagation();return}if(i!==active){e.preventDefault();scrollToCard(i,true)}else a.href=href(modes[index])},true);
+ // iOS: explicit horizontal touch gesture, independent of the page's vertical scroll.
+ // Keep the starting selection fixed for the entire gesture; no card tap is necessary.
+ track.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];clearTimeout(settleTimer);touchDrag={id:t.identifier,x:t.clientX,y:t.clientY,left:track.scrollLeft,start:active,horizontal:false,dx:0};},{passive:true});
+ track.addEventListener('touchmove',e=>{const g=touchDrag;if(!g)return;if(e.touches.length!==1){finishTouch(e,true);return}const t=Array.from(e.touches).find(t=>t.identifier===g.id);if(!t)return;const dx=t.clientX-g.x,dy=t.clientY-g.y;if(!g.horizontal){if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)){touchDrag=null;return}if(Math.abs(dx)<7||Math.abs(dx)<=Math.abs(dy))return;g.horizontal=true;track.style.scrollSnapType='none';track.style.scrollBehavior='auto';clearTimeout(settleTimer)}if(e.cancelable)e.preventDefault();g.dx=dx;track.scrollLeft=g.left-dx;},{passive:false});
+ function finishTouch(e,cancelled=false){const g=touchDrag;if(!g)return;const t=Array.from(e.changedTouches||[]).find(t=>t.identifier===g.id);if(!cancelled&&!t)return;touchDrag=null;if(!g.horizontal)return;if(e.cancelable)e.preventDefault();ignoreClickUntil=Date.now()+500;lastScroll=Date.now();clearTimeout(settleTimer);const step=Math.max(1,Math.abs(pos(g.start+1)-pos(g.start)));const dx=cancelled?0:(t?t.clientX-g.x:g.dx);const count=Math.abs(dx)>=20?Math.max(1,Math.round(Math.abs(dx)/step)):0;const target=Math.max(1,Math.min(cards.length-2,g.start+(dx<0?count:-count)));track.style.removeProperty('scroll-snap-type');track.style.removeProperty('scroll-behavior');mark(target);scrollToCard(target,true);}
+ track.addEventListener('touchend',e=>finishTouch(e),{passive:false});
+ track.addEventListener('touchcancel',e=>finishTouch(e,true),{passive:false});
+ // Desktop mouse dragging remains available.
  track.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)dragStart={id:e.pointerId,x:e.clientX,left:track.scrollLeft,moved:false}});
  track.addEventListener('pointermove',e=>{if(!dragStart||e.pointerId!==dragStart.id)return;const dx=e.clientX-dragStart.x;if(!dragStart.moved&&Math.abs(dx)>6){dragStart.moved=true;track.setPointerCapture(e.pointerId);track.style.scrollSnapType='none'}if(dragStart.moved){track.scrollLeft=dragStart.left-dx;e.preventDefault()}});
  function finish(e){if(!dragStart||e.pointerId!==dragStart.id)return;const moved=dragStart.moved;dragStart=null;if(moved){track.style.removeProperty('scroll-snap-type');sync();scrollToCard(active,true);lastScroll=Date.now()}}
@@ -102,16 +109,16 @@ orbit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight
 let pending=0,tracked=null;const ro=new ResizeObserver(schedule);ro.observe(home);ro.observe(orbit);ro.observe(lower);if(!memory){const tools=home.querySelector('.side-tools'),stat=home.querySelector('.v48-stats');if(tools)ro.observe(tools);if(stat)ro.observe(stat);}
 const px=(node,k,v)=>{const value=Math.round(v)+'px';if(node.style.getPropertyValue(k)!==value)node.style.setProperty(k,value)};
 function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const img=home.querySelector('#home-companions>.slot-0 img'),hr=home.getBoundingClientRect();if(!hr.height)return;
- let foot=hr.height*.78,center=hr.height*.55;
- if(img&&img.clientHeight&&img.clientWidth){if(img!==tracked){if(tracked)ro.unobserve(tracked);tracked=img;ro.observe(img)}const ip=img.offsetParent,ir=ip?.getBoundingClientRect(),top=(ir?ir.top+ip.clientTop-ip.scrollTop+img.offsetTop:img.getBoundingClientRect().top)-hr.top;const g=window.GoldyCalDress?.geometryFor?.(img.dataset.goldyOutfit);const h=g?.height||1520;const bounds=g?.bounds||[0,28,0,1410];const halo=top+img.clientHeight*bounds[1]/h;foot=top+img.clientHeight*bounds[3]/h;center=halo+(foot-halo)*.57;}
+ let foot=hr.height*.78,center=hr.height*.55,statsShift=30;
+ if(img&&img.clientHeight&&img.clientWidth){if(img!==tracked){if(tracked)ro.unobserve(tracked);tracked=img;ro.observe(img)}const ip=img.offsetParent,ir=ip?.getBoundingClientRect(),top=(ir?ir.top+ip.clientTop-ip.scrollTop+img.offsetTop:img.getBoundingClientRect().top)-hr.top;const g=window.GoldyCalDress?.geometryFor?.(img.dataset.goldyOutfit);const h=g?.height||1520;const bounds=g?.bounds||[0,28,0,1410];const halo=top+img.clientHeight*bounds[1]/h;foot=top+img.clientHeight*bounds[3]/h;center=halo+(foot-halo)*.57;const header=root.querySelector('#goldy-onboarding .goldy-header-languages');if(!memory&&header?.getBoundingClientRect().height){const headerBottom=header.getBoundingClientRect().bottom;statsShift=halo-(headerBottom-hr.top-(scroll?.scrollTop||0)+18);}}
  const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
- const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(firstTop,foot+8);
+ const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(0,Math.max(firstTop,foot+8)-statsShift);
  const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+59;
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop);
  if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
    const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;
-   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-5-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
+   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+Math.max(firstTop,foot+8)-5-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
  }
  const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }

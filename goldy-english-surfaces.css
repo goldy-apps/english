@@ -95,3 +95,6 @@ html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-
 html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc .go-light-ribbon{stroke:#ffefb0;stroke-width:2.1;filter:drop-shadow(0 0 4px #fff4c0);opacity:.9}
 html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc .go-light-arrow{stroke:#fffdf1;stroke-width:2.6;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #eebd65);animation:goldy-orbit-spark 2.8s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-track .go-card,html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] .go-arc *{animation:none;transition:none}}
+
+/* 20261215-1601: the orbit owns horizontal touch gestures; native vertical scrolling remains available. */
+html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit],html body[data-goldy-english-surface="home"] #home-stage #goldy-home-orbit[data-english-orbit] :is(.go-track,.go-slot,.go-card,.go-label,.go-card svg){touch-action:pan-y pinch-zoom!important}

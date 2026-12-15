@@ -51,22 +51,24 @@ html[data-goldy-english-palette] body[data-goldy-common-shell][data-goldy-englis
 /* Reuse the main theme's six pearl-metal stops on the existing title plaque.
    SVG outline, wooden details, rope, leaves and flowers retain their geometry.
    Only the title face uses this gradient, not the level or score plaques. */
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(1) {stop-color:var(--gp-metal,var(--ge-base,#E8A4C0));}
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(2) {stop-color:var(--gp-soft,var(--ge-light,#FFF4F6));}
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(3) {stop-color:var(--gp-pearl,#FFFDFE);}
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(4) {stop-color:var(--gp-mid,var(--ge-base,#E8A4C0));}
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(5) {stop-color:var(--gp-champagne,#FFF1D3);}
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar #wm44-title-pearl stop:nth-child(6) {stop-color:var(--gp-end,var(--ge-edge,#E6B8CD));}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(1) {stop-color:var(--gp-metal,var(--ge-base,#E8A4C0));}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(2) {stop-color:var(--gp-soft,var(--ge-light,#FFF4F6));}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(3) {stop-color:var(--gp-pearl,#FFFDFE);}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(4) {stop-color:var(--gp-mid,var(--ge-base,#E8A4C0));}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(5) {stop-color:var(--gp-champagne,#FFF1D3);}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop:nth-child(6) {stop-color:var(--gp-end,var(--ge-edge,#E6B8CD));}
 html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .game-title strong,
 html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress {
   color:var(--ge-ink,#934C6C)!important;
   text-shadow:none!important;
 }
 
-/* Direct reuse of the shared CSS main theme, not a hand-selected approximation.
-   The original SVG face remains underneath as a fallback. */
-html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar .goldy-match-title-theme{
- width:100%;height:100%;
- background:var(--gp-shine,linear-gradient(transparent,transparent)),var(--gp-flow,linear-gradient(130deg,var(--ge-base),var(--ge-light))),var(--goldy-page-bg,var(--ge-page,#fff));
- box-shadow:none;filter:none;
+
+/* 20261215-2122: native SVG paint, no foreignObject or frosted layer.
+   Every plaque uses the same six canonical main-theme stops at 100% opacity.
+   The SVG glints are local decorative highlights, not blur or shadow. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar :is(#wm44-title-pearl,#wm44-level-pearl,#wm44-score-pearl,#wm44-combo-pearl) stop{stop-opacity:1!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage :is(.score-label,.combo-label)>:is(span,output){
+ color:var(--ge-ink,#934C6C)!important;text-shadow:none!important;
 }
+html[data-goldy-english-palette] body[data-goldy-english-surface="match"] #match-game .match-stage .code-topbar .goldy-solid-plaque{filter:none!important;opacity:1!important}

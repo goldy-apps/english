@@ -73,5 +73,3 @@ html body[data-goldy-english-study="classroom"] .a1-nav>select{font-family:inher
 html body[data-goldy-english-study="classroom"] #root{padding-top:0!important;margin-top:0!important}
 html body[data-goldy-english-study="classroom"] #root>:first-child{margin-top:0!important}
 html body[data-goldy-english-study="classroom"] .a1-nav:has(>a:only-child){grid-template-columns:minmax(0,1fr)}
-/* Keep groups of classroom filter buttons on a single text line; original learning content untouched. */
-html body[data-goldy-english-study="classroom"] .goldy-classroom-filter button{white-space:nowrap!important;min-width:0;overflow-wrap:normal!important;word-break:normal!important;font-size:clamp(9px,2.9vw,13px)}

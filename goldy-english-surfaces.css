@@ -55,3 +55,23 @@ html body[data-goldy-english-study="match"] #match-game .match-stage :is(.home-b
 html body[data-goldy-english-study] #goldy-release-version{position:static!important;inset:auto!important;display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 6px 8px!important;text-align:center}
 html body[data-goldy-english-study="classroom"] .a1-nav{padding-top:12px!important}
 html body[data-goldy-english-study="match"] #match-game{padding-bottom:0!important}
+
+/* 20261215-1531: approved compact course-navigation buttons. Same actual routes and picker. */
+html body[data-goldy-english-study="classroom"] .a1-nav{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:8px!important;
+ padding:8px clamp(1rem,3vw,2rem) 0!important;margin:0 auto 2px!important;box-sizing:border-box;
+}
+html body[data-goldy-english-study="classroom"] .a1-nav>:is(a,select){
+ box-sizing:border-box;min-width:0!important;width:100%!important;max-width:none!important;height:38px!important;min-height:38px!important;
+ border:1px solid var(--goldy-edge)!important;border-radius:12px!important;
+ background:linear-gradient(135deg,#fff,var(--goldy-light),color-mix(in srgb,var(--goldy-edge) 30%,white))!important;
+ color:var(--goldy-deep)!important;font-size:clamp(10px,3.15vw,14px);font-weight:550;line-height:1.1!important;
+ text-decoration:none!important;white-space:nowrap!important;padding:0 6px!important;margin:0!important;
+}
+html body[data-goldy-english-study="classroom"] .a1-nav>a{display:flex!important;align-items:center;justify-content:center;text-align:center}
+html body[data-goldy-english-study="classroom"] .a1-nav>select{font-family:inherit;text-align:center;padding-inline:4px 18px!important}
+html body[data-goldy-english-study="classroom"] #root{padding-top:0!important;margin-top:0!important}
+html body[data-goldy-english-study="classroom"] #root>:first-child{margin-top:0!important}
+html body[data-goldy-english-study="classroom"] .a1-nav:has(>a:only-child){grid-template-columns:minmax(0,1fr)}
+/* Keep groups of classroom filter buttons on a single text line; original learning content untouched. */
+html body[data-goldy-english-study="classroom"] .goldy-classroom-filter button{white-space:nowrap!important;min-width:0;overflow-wrap:normal!important;word-break:normal!important;font-size:clamp(9px,2.9vw,13px)}

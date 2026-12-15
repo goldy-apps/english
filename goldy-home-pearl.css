@@ -1,0 +1,30 @@
+/* 20261215-1626: English homepage pearl-glass finish. Original ledger and period metal-flow stops,
+   adapted to the selected English palette for other colors. No shared app or layout mutation. */
+html body[data-goldy-english-surface="home"]{
+ --gp-metal:color-mix(in srgb,var(--ge-base,#B79AD9) 88%,var(--ge-ink,#654280));
+ --gp-soft:color-mix(in srgb,var(--ge-base,#B79AD9) 43%,white);
+ --gp-pearl:color-mix(in srgb,var(--ge-light,#FAF4FF) 25%,white);
+ --gp-mid:var(--ge-base,#B79AD9);
+ --gp-champagne:#FFF1D3;
+ --gp-end:color-mix(in srgb,var(--ge-base,#B79AD9) 77%,#C99A43);
+ --gp-shine:radial-gradient(circle at 7% 17%,#fff 0 1px,transparent 2px),radial-gradient(circle at 92% 16%,#fff 0 1.5px,transparent 3px),radial-gradient(circle at 83% 78%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 25% 85%,#fff9 0 1px,transparent 2px),radial-gradient(ellipse at 65% 0%,#fff6 0%,transparent 49%);
+ --gp-flow:linear-gradient(130deg,color-mix(in srgb,var(--gp-metal) 70%,transparent) 0%,color-mix(in srgb,var(--gp-soft) 70%,transparent) 20%,color-mix(in srgb,var(--gp-pearl) 70%,transparent) 40%,color-mix(in srgb,var(--gp-mid) 70%,transparent) 57%,color-mix(in srgb,var(--gp-champagne) 70%,transparent) 79%,color-mix(in srgb,var(--gp-end) 70%,transparent) 100%);
+ --gp-selected:linear-gradient(135deg,color-mix(in srgb,var(--gp-soft) 70%,transparent),color-mix(in srgb,var(--gp-pearl) 70%,transparent) 32%,color-mix(in srgb,var(--gp-mid) 70%,transparent) 62%,color-mix(in srgb,var(--gp-champagne) 70%,transparent) 86%,color-mix(in srgb,var(--gp-end) 70%,transparent));
+ --gp-shadow:inset 0 1px 1px #fffe,inset 0 -1px 1px #fff8,0 3px 10px color-mix(in srgb,var(--ge-edge,#CBB1E2) 35%,transparent);
+}
+html[data-goldy-english-palette="gold"] body[data-goldy-english-surface="home"]{--gp-metal:#C99A43;--gp-soft:#F3D78E;--gp-pearl:#FFFDF3;--gp-mid:#EBC46A;--gp-champagne:#FFF1C6;--gp-end:#D0A04A}
+html[data-goldy-english-palette="pink"] body[data-goldy-english-surface="home"]{--gp-metal:#D88CAB;--gp-soft:#F4C6D8;--gp-pearl:#FFFDFE;--gp-mid:#E9A4C1;--gp-champagne:#FCE9E4;--gp-end:#D58BAD}
+html[data-goldy-english-palette="green"] body[data-goldy-english-surface="home"]{--gp-metal:#75B78C;--gp-soft:#C0E5C7;--gp-pearl:#FFFFF5;--gp-mid:#98CFA6;--gp-champagne:#FAEBC2;--gp-end:#72B38A}
+html[data-goldy-english-palette="classic"] body[data-goldy-english-surface="home"]{--gp-metal:#C5C7CD;--gp-soft:#F4F5F7;--gp-pearl:#FFF;--gp-mid:#E0E2E7;--gp-champagne:#F8F8FA;--gp-end:#BFC2CA}
+html body[data-goldy-english-surface="home"] #home-stage #home-view :is(#goldy-home-orbit[data-english-orbit] .go-card,#goldy-home-skills .go-card,.side-tools .v48-tool){
+ background:var(--gp-shine),var(--gp-flow)!important;
+ border-color:color-mix(in srgb,var(--gp-metal) 64%,white)!important;
+ box-shadow:var(--gp-shadow)!important;
+}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-english-orbit] .go-card[aria-current="true"]{
+ background:radial-gradient(ellipse at 82% 9%,#fff9 0%,transparent 38%),var(--gp-shine),var(--gp-selected)!important;
+ border-color:#fff1c1!important;box-shadow:inset 0 0 0 1px #fff3c8,inset 0 1px 3px #fff,0 0 13px #ffedb6b0,0 5px 16px color-mix(in srgb,var(--ge-edge,#CBB1E2) 65%,transparent)!important;
+}
+html body[data-goldy-english-surface="home"] #home-stage #goldy-onboarding .goldy-header-languages button[aria-pressed="true"]{
+ background:var(--gp-shine),var(--gp-selected)!important;
+}

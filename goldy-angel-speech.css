@@ -11,3 +11,5 @@
 @keyframes gas-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes gas-spark{0%,100%{opacity:.4}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#goldy-angel-speech,#goldy-angel-speech .gas-float,#goldy-angel-speech .gas-star{animation:none;transition:none}}
+
+#goldy-angel-speech .gas-tail{background:var(--gp-flow);border-color:var(--gp-metal);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--gp-metal) 35%,transparent)}

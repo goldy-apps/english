@@ -20,3 +20,8 @@
 }
 #home-stage #home-view #goldy-angel-speech .gas-words{font-size:clamp(8px,2.24cqw,9.6px)}
 #home-stage #home-view #goldy-angel-speech[data-en] .gas-words{font-size:clamp(8px,2.04cqw,8.8px)}
+
+/* 20261215-1845: white, borderless welcome cloud and two connector bubbles. */
+#home-stage #home-view #goldy-angel-speech .gas-shape{filter:none!important}
+#home-stage #home-view #goldy-angel-speech .gas-shape>path{fill:#fff!important;fill-opacity:.4!important;stroke:none!important}
+#home-stage #home-view #goldy-angel-speech .gas-tail{background:rgba(255,255,255,.4)!important;border:0!important;box-shadow:none!important}

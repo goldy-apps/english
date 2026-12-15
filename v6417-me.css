@@ -104,3 +104,9 @@ html{background:#efd7bc!important}body{background-color:#efd7bc!important}
 html[data-goldy-english-palette] body[data-goldy-english-me] #app .angel-skills .pte-grid>.pte-card:is(.listening,.speaking,.reading,.writing){
  background:linear-gradient(145deg,#fff,var(--ge-light,var(--me-light,#fff)))!important;
 }
+
+/* 20261215-1845: actual idle motion on the whole angel wrapper; preserve fit/scale. */
+body[data-goldy-english-me] #me-companions>.me-angel{animation:goldy-me-idle-hover 4s ease-in-out infinite;will-change:translate}
+@keyframes goldy-me-idle-hover{0%,100%{translate:-50% -50%}50%{translate:-50% calc(-50% - 5px)}}
+@media(prefers-reduced-motion:reduce){body[data-goldy-english-me] #me-companions>.me-angel{animation:none;will-change:auto}}
+body[data-goldy-english-me] #app .angel-skills>.bilingual-head>h2{transform:translateY(-20px)}

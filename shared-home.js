@@ -12,6 +12,8 @@ try{
  const links=[...source.querySelectorAll('link[rel=stylesheet]')];await Promise.all(links.map(n=>new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=new URL(n.getAttribute('href'),response.url).href;l.onload=resolve;l.onerror=()=>reject(Error('Stylesheet unavailable: '+l.href));document.head.append(l)})));
  const style=document.createElement('style');style.textContent=`
 html,body,#home-stage,#home-stage .v48-scroll,#home-stage .v48-world,#home-stage #home-view,#home-stage .home-platform{background:transparent!important;background-image:none!important}
+html[data-goldy-english-palette]:has(body[data-goldy-shared-home]),html[data-goldy-english-palette] body[data-goldy-shared-home],html[data-goldy-english-palette] body[data-goldy-shared-home] #home-stage,html[data-goldy-english-palette] body[data-goldy-shared-home] #home-stage :is(.v48-scroll,.v48-world,#home-view,.home-platform){background:transparent!important;background-image:none!important;}
+/* The host owns the scene image; prevent the common theme from painting an opaque iframe canvas. */
 body[data-goldy-shared-home] #home-stage{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important}
 body[data-goldy-shared-home] #home-stage .v48-scroll{position:relative!important;inset:auto!important;overflow:visible!important;padding:0!important;scroll-padding:0!important}
 body[data-goldy-shared-home] #home-stage .v48-world{min-height:0!important}

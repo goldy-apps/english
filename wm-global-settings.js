@@ -56,6 +56,7 @@
       : hasGameSettings ? '<button class="gws-more" type="button" data-goldy-game-settings>更多游戏设置 · Game settings</button>' : '';
     dialog.innerHTML = `<header class="gws-head"><h2 id="gws-title">⚙ Settings · 设置</h2><button class="gws-close" type="button" aria-label="关闭设置">×</button></header><hr>${speedControlMarkup()}${advanced}`;
     document.body.append(dialog);
+    window.GoldyEnglishTheme?.mountPicker?.(dialog);
     dialog.querySelector('.gws-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     dialog.querySelector('[data-goldy-more-settings]')?.addEventListener('click', () => {
@@ -72,6 +73,7 @@
   }
   function open() {
     const dialog = ensureDialog();
+    window.GoldyEnglishTheme?.mountPicker?.(dialog);
     updateControls();
     if (!dialog.open) dialog.showModal();
   }

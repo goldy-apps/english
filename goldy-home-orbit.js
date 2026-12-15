@@ -111,10 +111,62 @@ if(memory){
 orbit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
 let pending=0,tracked=null;const ro=new ResizeObserver(schedule);ro.observe(home);ro.observe(orbit);ro.observe(lower);if(!memory){const tools=home.querySelector('.side-tools'),stat=home.querySelector('.v48-stats');if(tools)ro.observe(tools);if(stat)ro.observe(stat);}
 const px=(node,k,v)=>{const value=Math.round(v)+'px';if(node.style.getPropertyValue(k)!==value)node.style.setProperty(k,value)};
+
+/* 20261215-2122: visible sprite geometry; cache the small alpha scan per image source. */
+const eggSpriteCache=new WeakMap();
+function eggSpritePixels(img){
+ if(!img?.naturalWidth||!img.naturalHeight)return null;
+ const key=img.currentSrc||img.src,old=eggSpriteCache.get(img);
+ if(old?.key===key)return old.value;
+ let value=null;
+ try{
+  const k=Math.min(1,256/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*k)),h=Math.max(1,Math.round(img.naturalHeight*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
+  const data=cx.getImageData(0,0,w,h).data;
+  let l=w,r=-1,t=h,b=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>96){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+  if(r>=l&&b>=t){
+   const band=Math.max(t,Math.round(b-(b-t)*.10));let fl=w,fr=-1;
+   for(let y=band;y<=b;y++)for(let x=l;x<=r;x++)if(data[(y*w+x)*4+3]>96){fl=Math.min(fl,x);fr=Math.max(fr,x);}
+   value={left:l/w,right:(r+1)/w,top:t/h,bottom:(b+1)/h,footRight:fr>=fl?(fr+1)/w:(r+1)/w,ankle:band/h};
+  }
+ }catch{}
+ eggSpriteCache.set(img,{key,value});return value;
+}
+function eggImageBox(img){
+ const r=img.getBoundingClientRect(),nw=img.naturalWidth,nh=img.naturalHeight;
+ if(!r.width||!r.height||!nw||!nh)return null;
+ const fit=getComputedStyle(img).objectFit;
+ const k=fit==='cover'?Math.max(r.width/nw,r.height/nh):Math.min(r.width/nw,r.height/nh);
+ const w=fit==='fill'?r.width:nw*k,h=fit==='fill'?r.height:nh*k;
+ return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h};
+}
+function placeHomeEgg(home,img,hr,foot){
+ const egg=home.querySelector('#home-companions .slot-1[data-character="magic_egg"]'),ep=egg?.offsetParent;
+ const ei=egg?.querySelector('img');
+ if(!egg||!ep||!egg.offsetHeight||!egg.offsetWidth)return;
+ const parent=ep.getBoundingClientRect(),er=egg.getBoundingClientRect();
+ const ab=eggImageBox(img),ap=eggSpritePixels(img),eb=ei&&eggImageBox(ei),ev=ei&&eggSpritePixels(ei);
+ // Put the egg to the right of the ankle, measured from the visible foot edge.
+ // Its vertical center sits on the ankle rather than on the A1 panel.
+ const ankleY=ab&&ap?ab.top+ab.height*(ap.ankle+ap.bottom)/2:hr.top+foot-(ab?.height||hr.height*.55)*.045;
+ const footRight=ab&&ap?ab.left+ab.width*ap.footRight:hr.left+hr.width*.53;
+ const el=eb?eb.left-er.left+eb.width*(ev?.left??.12):egg.offsetWidth*.12;
+ const et=eb?eb.top-er.top+eb.height*(ev?.top??.10):egg.offsetHeight*.10;
+ const ew=eb?eb.width*((ev?.right??.88)-(ev?.left??.12)):egg.offsetWidth*.76;
+ const eh=eb?eb.height*((ev?.bottom??.90)-(ev?.top??.10)):egg.offsetHeight*.80;
+ const visualLeft=Math.min(footRight+50,hr.right-8-ew);
+ const left=visualLeft-el-parent.left-ep.clientLeft+ep.scrollLeft;
+ const top=ankleY-eh/2-et-parent.top-ep.clientTop+ep.scrollTop;
+ px(egg,'--goldy-egg-left',left);px(egg,'--goldy-egg-top',top);
+ if(!egg.hasAttribute('data-goldy-egg-aligned'))egg.setAttribute('data-goldy-egg-aligned','');
+}
+
 function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const img=home.querySelector('#home-companions>.slot-0 img'),hr=home.getBoundingClientRect();if(!hr.height)return;
  let foot=hr.height*.78,center=hr.height*.55,statsShift=30;
  if(img&&img.clientHeight&&img.clientWidth){if(img!==tracked){if(tracked)ro.unobserve(tracked);tracked=img;ro.observe(img)}const ip=img.offsetParent,ir=ip?.getBoundingClientRect(),top=(ir?ir.top+ip.clientTop-ip.scrollTop+img.offsetTop:img.getBoundingClientRect().top)-hr.top;const g=window.GoldyCalDress?.geometryFor?.(img.dataset.goldyOutfit);const h=g?.height||1520;const bounds=g?.bounds||[0,28,0,1410];const halo=top+img.clientHeight*bounds[1]/h;foot=top+img.clientHeight*bounds[3]/h;center=halo+(foot-halo)*.57;const header=root.querySelector('#goldy-onboarding .goldy-header-languages');if(!memory&&header?.getBoundingClientRect().height){const headerBottom=header.getBoundingClientRect().bottom;statsShift=halo-(headerBottom-hr.top-(scroll?.scrollTop||0)+18);}}
- if(!memory&&img&&img.clientHeight){const egg=home.querySelector('#home-companions .slot-1[data-character="magic_egg"]'),ep=egg?.offsetParent;if(egg&&ep&&egg.offsetHeight){const er=ep.getBoundingClientRect();const top=hr.top+foot-er.top-ep.clientTop+ep.scrollTop-egg.offsetHeight*.40;px(egg,'--goldy-egg-top',Math.max(0,top));if(!egg.hasAttribute('data-goldy-egg-aligned'))egg.setAttribute('data-goldy-egg-aligned','');}}
+ if(!memory&&img&&img.clientHeight)placeHomeEgg(home,img,hr,foot);
  const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
  // 20261215-1910: use the visible foot as the accessory row anchor, not the A1 panel.
@@ -136,7 +188,8 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(align)}
 new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['hidden']});
-const companion=home.querySelector('#home-companions');if(companion)new MutationObserver(schedule).observe(companion,{childList:true,subtree:true,attributes:true,attributeFilter:['data-goldy-outfit','data-character']});
+const companion=home.querySelector('#home-companions');if(companion)companion.addEventListener('load',schedule,true);
+if(companion)new MutationObserver(schedule).observe(companion,{childList:true,subtree:true,attributes:true,attributeFilter:['data-goldy-outfit','data-character']});
 new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['style']});
 for(const e of ['resize','pageshow','load','wm-companions-change'])window.addEventListener(e,schedule);
 for(const e of ['goldy:languagechange','storage'])window.addEventListener(e,()=>{render();schedule()});

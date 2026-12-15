@@ -36,7 +36,7 @@ const orbit=document.createElement('section');orbit.id='goldy-home-orbit';orbit.
 orbit.innerHTML='<svg class="go-arc" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 Q 160 105 316 10"/><path class="go-shine" d="M4 10 Q 160 105 316 10"/></svg>';
 const lower=document.createElement('section');lower.id='goldy-home-skills';lower.className='go-menu';lower.setAttribute('aria-label','听说读写');
 const extra=document.createElement('div');extra.className='go-overflow';extra.setAttribute('aria-hidden','true');world.after(extra);
-home.append(orbit,lower);if(memory)lower.style.display='none';
+home.append(orbit,lower);if(memory)lower.style.display='none';else orbit.dataset.englishOrbit='1';
 const isEn=()=>{try{return localStorage.getItem(window.GoldyHomeContext?.languageKey||'goldy.english.interface-language')==='en'}catch{return false}};
 function practiceHref(){
  let prior={};try{prior=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}')||{}}catch{}
@@ -69,11 +69,12 @@ const px=(node,k,v)=>{const value=Math.round(v)+'px';if(node.style.getPropertyVa
 function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const img=home.querySelector('#home-companions>.slot-0 img'),hr=home.getBoundingClientRect();if(!hr.height)return;
  let foot=hr.height*.78,center=hr.height*.55;
  if(img&&img.clientHeight&&img.clientWidth){if(img!==tracked){if(tracked)ro.unobserve(tracked);tracked=img;ro.observe(img)}const ip=img.offsetParent,ir=ip?.getBoundingClientRect(),top=(ir?ir.top+ip.clientTop-ip.scrollTop+img.offsetTop:img.getBoundingClientRect().top)-hr.top;const g=window.GoldyCalDress?.geometryFor?.(img.dataset.goldyOutfit);const h=g?.height||1520;const bounds=g?.bounds||[0,28,0,1410];const halo=top+img.clientHeight*bounds[1]/h;foot=top+img.clientHeight*bounds[3]/h;center=halo+(foot-halo)*.57;}
- const orbitTop=Math.max(0,center-orbit.offsetHeight/2),skillTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
+ const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
- const statsTop=Math.max(base,skillTop+lower.offsetHeight+9);
+ const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(firstTop,foot+8);
+ const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+9;
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop);
- const end=stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
+ const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(align)}
 new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['hidden']});

@@ -120,3 +120,36 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
 }
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool .v48-tool-en{font-size:9px!important}
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools>button:is(.v48-tool,#scenes-button,#wardrobe-button,#characters-button):focus-visible{outline:2px solid var(--ge-ink,#654280);outline-offset:2px}
+
+/* 20261215-1921: lower homepage buttons only. Floating orbit, its lighting,
+   angel, and shared card runtime stay exactly as in 1910. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills{
+ --gp-grid-ink:color-mix(in srgb,var(--ge-ink,#654280) 85%,#302332);
+ --gp-grid-border:color-mix(in srgb,var(--ge-base,#B79AD9) 68%,var(--gp-grid-ink));
+ --gp-grid-fill:color-mix(in srgb,var(--ge-base,#B79AD9) 30%,#fff);
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card{
+ background:#fff!important;
+ border:1px solid var(--gp-grid-border)!important;
+ color:var(--gp-grid-ink)!important;
+ box-shadow:0 2px 3px #35213318!important;
+ opacity:1!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ filter:none!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is([data-mode="classroom"],[data-mode="match"],[data-mode="practice"],[data-mode="exam"]){
+ background:var(--gp-grid-fill)!important;
+ border:1px solid var(--gp-grid-border)!important;
+ color:var(--gp-grid-ink)!important;
+ box-shadow:0 2px 3px #35213318!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card svg{
+ stroke:currentColor!important;stroke-width:1.85!important;
+ filter:none!important;shape-rendering:geometricPrecision;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card .go-label{
+ color:var(--gp-grid-ink)!important;text-shadow:none!important;filter:none!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools{
+ margin-top:-10px!important;
+}

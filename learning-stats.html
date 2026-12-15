@@ -14,4 +14,4 @@ function refresh(){
  const now=new Date(),midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
  nextDayTimer=setTimeout(refresh,midnight-now);
  try{const report=S.summaries(now);drawGoals(report);drawStats(report[active])}catch(e){$('status').textContent='Statistics unavailable: '+e.message}}window.addEventListener('pageshow',refresh);window.addEventListener('storage',refresh);window.addEventListener('wm-study-updated',refresh);window.addEventListener('wm-learning-stats-updated',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();
-</script><script src="v6418-ui.js?v=20261213-1048"></script><script src="wm-getting-started.js?v=20261208-0819"></script><script src="wm-interface-language.js?v=20261213-1048"></script><script src="wm-global-settings.js?v=20261209-2141" data-goldy-account-only></script></body></html>
+</script><script src="v6418-ui.js?v=20261215-1531"></script><script src="wm-getting-started.js?v=20261208-0819"></script><script src="wm-interface-language.js?v=20261213-1048"></script><script src="wm-global-settings.js?v=20261215-1531" data-goldy-account-only></script></body></html>

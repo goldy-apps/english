@@ -115,7 +115,7 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
  const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(0,Math.max(firstTop,foot+8)-statsShift);
- const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+59/2;
+ const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+59/2+10;
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop);
  if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
    const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;

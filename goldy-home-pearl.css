@@ -43,3 +43,29 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
  border-color:var(--ge-edge)!important;
  opacity:1!important;
 }
+
+/* 20261215-1830: reference-inspired soft pearl gradient, distinct from the six-stop orbit finish.
+   One color source for both tool groups; only the background alpha differs. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"]{
+ --gp-gentle-cream:#FFFCF6;
+ --gp-gentle-mid:color-mix(in srgb,var(--ge-base) 27%,white);
+ --gp-gentle-cool:color-mix(in srgb,var(--ge-base) 13%,#E9EEF8);
+}
+html[data-goldy-english-palette="pink"] body[data-goldy-english-surface="home"]{
+ --gp-gentle-mid:#F7E0EB;
+ --gp-gentle-cool:#EAE5F5;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools>button:is(.v48-tool,#scenes-button,#wardrobe-button,#characters-button){
+ background:linear-gradient(145deg,var(--gp-gentle-cream) 0%,var(--gp-gentle-mid) 57%,var(--gp-gentle-cool) 100%)!important;
+ border-color:var(--ge-edge)!important;
+ opacity:1!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--gp-gentle-cream) 80%,transparent) 0%,color-mix(in srgb,var(--gp-gentle-mid) 80%,transparent) 57%,color-mix(in srgb,var(--gp-gentle-cool) 80%,transparent) 100%)!important;
+ border-color:var(--ge-edge)!important;
+ opacity:1!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view section.v48-stats{
+ background:color-mix(in srgb,var(--ge-page,var(--goldy-page-bg,#fff)) 50%,transparent)!important;
+ opacity:1!important;
+}

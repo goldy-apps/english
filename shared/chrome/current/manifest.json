@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-1545",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "Complete dependency inventory; source paths checked; browser/device, real authentication and Pages verification pending",
+  "status": "Single loader implemented; source verification only; consumer migration and real-device checks pending",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-1545/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-nav45/goldy-nav.css",
@@ -13,7 +13,8 @@
     "headerCSS": "/english/shared/chrome/current/goldy-header.css",
     "navCSS": "/english/shared/chrome/current/goldy-nav.css",
     "headerJS": "/english/shared/chrome/current/goldy-header.js",
-    "navSpaceJS": "/english/shared/chrome/current/goldy-nav-space.js"
+    "navSpaceJS": "/english/shared/chrome/current/goldy-nav-space.js",
+    "loader": "/english/shared/chrome/current/goldy-loader.js"
   },
   "dependencies": {
     "styles": [
@@ -123,7 +124,8 @@
       "data-modal-targets",
       "data-version",
       "data-local-notice-zh",
-      "data-local-notice-en"
+      "data-local-notice-en",
+      "data-account-mode (local or enabled; required on loader)"
     ]
   },
   "geometry": {
@@ -139,9 +141,9 @@
     "backgroundTransparency": 0.3,
     "headerBackgroundTransparency": 0.3
   },
-  "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten.",
+  "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten. New consumers use the single live.loader; old consumers must migrate once. No per-app edits for subsequent shared dependency changes within this contract.",
   "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged.",
-  "dependencyRevision": "20261215-1716",
+  "dependencyRevision": "20261215-1811",
   "integration": {
     "authoritative": true,
     "documentation": "/english/shared/chrome/current/INTEGRATION.md",
@@ -189,13 +191,15 @@
     ],
     "rules": [
       "Use the full ordered recipe, not only live.headerCSS/live.headerJS/live.navCSS. Do not load the old standalone header or duplicate account/helper modules.",
-      "Use classic deferred scripts in order; header requires document.currentScript and its data attributes. Adapter must exist first. If account is disabled, use an explicitly approved local-only guide variant; omitting the account dependency from the existing guide is not a valid implementation.",
+      "Use classic deferred scripts in order; header requires document.currentScript and its data attributes. Adapter must exist first. If account is disabled, use data-account-mode=local (shared header local-only guide variant); omitting the account dependency from the existing guide is not a valid implementation.",
       "Existing app business CSS before common chrome; scoped compatibility overrides only when needed, not a private duplicate of shared components.",
       "Keep each app's existing brand, logo, palette, language/storage keys, navigation, account policy and business data. No cloud upload or business sync is enabled by this recipe.",
       "For CSP-enabled consumers, verify same-origin assets plus SDK imports and auth endpoints; never loosen policy indiscriminately.",
       "Offline shell cache must include all same-origin transitive CSS/JS/config dependencies, including @import targets. Do not cache authentication requests or credentials. Handle live asset version updates and keep prior working shell until replacement succeeds."
     ],
     "cacheSameOriginPaths": [
+      "/english/shared/chrome/current/goldy-loader.js",
+      "/english/shared/chrome/current/manifest.json",
       "/english/shared/onboarding/20261215-1324/goldy-header.css",
       "/english/shared/onboarding/20261215-1324/goldy-first-guide.css",
       "/english/shared/onboarding/20261215-1324/goldy-account.css",
@@ -218,10 +222,22 @@
       "Test first-use language selection, hint, theme, skip, installation guide, share, account form when enabled; test existing users and navigation/scroll.",
       "Check CSP console, offline shell and service worker upgrade; verify actual Firebase flow only if already enabled.",
       "Source verification does not establish actual Pages deployment or real-device pass."
-    ]
+    ],
+    "entry": {
+      "path": "/english/shared/chrome/current/goldy-loader.js",
+      "manifest": "/english/shared/chrome/current/manifest.json",
+      "accountModes": [
+        "local",
+        "enabled"
+      ],
+      "attributes": "Pass the existing header data attributes on the loader script; data-account-mode is mandatory. Load app adapter first. No other shared scripts or styles in consumer HTML.",
+      "cssPlacement": "Optional data-goldy-local-css on first app-specific override stylesheet; ordered shared styles are inserted before it.",
+      "refresh": "Manifest fetched with no-cache on each page load; revision query on shared assets; publish dependency changes with a new dependencyRevision.",
+      "offline": "Consumer service worker must network-first cache public shared static assets and manifest, not authentication requests. Exact URL fallback only. First online visit required."
+    }
   },
   "security": {
-    "accountMode": "Do not enable unavailable account or business sync without explicit approval. A full account-enabled shell must include its required shared JS and config.",
+    "accountMode": "Explicit local mode does not load Firebase account scripts, does not show account form or auto-open login. Enabled mode only for previously approved accounts. Legacy direct consumers retain previous behavior.",
     "cspReview": {
       "scriptSrc": [
         "'self'",

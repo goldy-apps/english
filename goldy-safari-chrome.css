@@ -1,7 +1,7 @@
 /* Safari status-bar tint: root canvas + edge-touching stage fallback.
    No extra visible bar, no changes to artwork, transparent header, or navigation. */
 html[data-goldy-safari-chrome="english"] {
-  --goldy-safari-tint: #FDFBFF;
+  --goldy-safari-tint: var(--goldy-page-bg, #FDFBFF);
   background-color: var(--goldy-safari-tint) !important;
 }
 html[data-goldy-safari-chrome="english"] body,

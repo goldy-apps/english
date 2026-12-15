@@ -13,3 +13,10 @@
 @media(prefers-reduced-motion:reduce){#goldy-angel-speech,#goldy-angel-speech .gas-float,#goldy-angel-speech .gas-star{animation:none;transition:none}}
 
 #goldy-angel-speech .gas-tail{background:var(--gp-flow);border-color:var(--gp-metal);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--gp-metal) 35%,transparent)}
+
+/* 20261215-1644-speech2: 60% background transparency, cloud and connector dimensions at 80%. */
+#home-stage #home-view #goldy-angel-speech{
+ --gp-bubble:linear-gradient(130deg,color-mix(in srgb,var(--gp-metal) 40%,transparent),color-mix(in srgb,var(--gp-soft) 40%,transparent) 20%,color-mix(in srgb,var(--gp-pearl) 40%,transparent) 40%,color-mix(in srgb,var(--gp-mid) 40%,transparent) 57%,color-mix(in srgb,var(--gp-champagne) 40%,transparent) 79%,color-mix(in srgb,var(--gp-end) 40%,transparent));
+}
+#home-stage #home-view #goldy-angel-speech .gas-words{font-size:clamp(8px,2.24cqw,9.6px)}
+#home-stage #home-view #goldy-angel-speech[data-en] .gas-words{font-size:clamp(8px,2.04cqw,8.8px)}

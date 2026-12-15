@@ -1,0 +1,19 @@
+/* Safari status-bar tint: root canvas + edge-touching stage fallback.
+   No extra visible bar, no changes to artwork, transparent header, or navigation. */
+html[data-goldy-safari-chrome="english"] {
+  --goldy-safari-tint: #FDFBFF;
+  background-color: var(--goldy-safari-tint) !important;
+}
+html[data-goldy-safari-chrome="english"] body,
+html[data-goldy-safari-chrome="english"] body #home-stage {
+  background-color: var(--goldy-safari-tint) !important;
+}
+/* English body is already fixed inset:0; an absolute child covers exactly the
+   same viewport but avoids the fixed scrim being sampled as browser chrome. */
+html[data-goldy-safari-chrome="english"] body > #goldy-guide-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+}
+html[data-goldy-safari-chrome="english"] body > #goldy-guide-backdrop[hidden] {
+  display: none !important;
+}

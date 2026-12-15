@@ -1,6 +1,6 @@
 /* Shared home/game companions. V38 progress and question banks are untouched. */
 (()=>{'use strict';
-const KEY='wm-companions-v39',catalog=[
+const KEY=window.GoldyHomeContext?.companionsKey||'wm-companions-v39',catalog=[
 {id:'cal_angel',name:'Cal 卡乐天使',kind:'baby'},
 {id:'jack_angel',name:'Jack 杰克天使',kind:'baby'},
 {id:'phoenix',name:'Phoenix 小凤凰',kind:'pet'},

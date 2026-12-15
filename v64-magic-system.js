@@ -1,6 +1,6 @@
 /* V64 additive skills and classroom. Does not replace V63.10 Jack animation. */
 (()=>{'use strict';
-const C=window.WMCompanions,KEY='wm-companions-v39',EGG='magic_egg',MIN=2600;
+const C=window.WMCompanions,KEY=window.GoldyHomeContext?.companionsKey||'wm-companions-v39',EGG='magic_egg',MIN=2600;
 const get=(k,f={})=>{try{return JSON.parse(localStorage.getItem(k)||'null')||f}catch{return f}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // New Cal has its own ID. blond_angel is the older Sunny and is never overwritten.
@@ -47,6 +47,7 @@ function setupSlotRules(){if(!C)return;
  window.GoldyCalDress?.installWardrobe(C);
 }
 function setupEgg(){if(!C)return;if(!C.catalog.some(c=>c.id===EGG))C.catalog.push({id:EGG,name:'Magic Golden Egg',kind:'pet'});if(!C.__v64Egg){const prior=C.setImage.bind(C);C.setImage=function(img,id,action){if(id===EGG){img.src='v49-magic-golden-egg.gif';img.style.background='';img.style.visibility='visible';return}return prior(img,id,action)};C.__v64Egg=true;}
+ if(window.GoldyHomeContext)return;
  const saved=get(KEY,{}),slots=Array.isArray(saved.slots)?saved.slots:[];
  // Add the first unlocked second-slot egg without overwriting the user's selected first angel.
  if(localStorage.getItem('wm-v64-egg-initialized')!=='1'){const first=PRIMARY.includes(slots[0])?slots[0]:'jack_angel';saved.slots=[first,EGG];C.save(saved);try{localStorage.setItem('wm-v64-egg-initialized','1')}catch{}}
@@ -168,7 +169,7 @@ function preserveJackRatio(){
  };sprite.src='jack-angel-frames.png?v=63.7';
 }
 function fixUpperHang(){const stage=document.querySelector('#match-game .match-stage');if(!stage)return;if(stage.querySelector('.code-topbar')){for(const selector of ['.level-button','.score-label','.combo-label'])stage.querySelector(selector)?.style.removeProperty('top');return;}const branch=stage.querySelector('.v50-branch');if(branch)branch.style.setProperty('top','15.35%','important');for(const sel of ['.level-button','.score-label','.combo-label']){const n=stage.querySelector(sel);if(n)n.style.setProperty('top','19.55%','important')}}
-function init(){preserveJackRatio();fixUpperHang();setupCal();setupEgg();setupSlotRules();homeNav();matchSkills();eggInGame();suppressOldCheer();classroom()}
+function init(){if(window.GoldyHomeContext){setupEgg();setupCal();window.GoldyCalDress?.installWardrobe(C);window.dispatchEvent(new Event('wm-companions-change'));return}preserveJackRatio();fixUpperHang();setupCal();setupEgg();setupSlotRules();homeNav();matchSkills();eggInGame();suppressOldCheer();classroom()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 

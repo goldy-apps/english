@@ -32,7 +32,7 @@
     me:'<circle cx="20" cy="13" r="7"/><path d="M8 35v-3c0-8 5-13 12-13s12 5 12 13v3"/>'
   };
   const svg=(name)=>'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon[name]+'</svg>';
-  function enOn(){try{const k='goldy.english.interface-language';if(localStorage.getItem(k+'.explicit-choice')==='1'&&['zh','en'].includes(localStorage.getItem(k)))return localStorage.getItem(k)==='en';}catch{}return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
+  function enOn(){if(window.GoldyHomeContext)return localStorage.getItem(window.GoldyHomeContext.languageKey)==='en';try{const k='goldy.english.interface-language';if(localStorage.getItem(k+'.explicit-choice')==='1'&&['zh','en'].includes(localStorage.getItem(k)))return localStorage.getItem(k)==='en';}catch{}return window.WMGettingStarted?.completion?.().englishUnlocked===true;}
   function syncTool(button){if(!button)return;const en=button.querySelector('.v48-tool-en'),zh=button.querySelector('.v48-tool-zh');if(!en||!zh)return;const on=enOn();en.hidden=!on;zh.hidden=on;button.setAttribute('aria-label',on?en.textContent.replace(/\s+/g,' ').trim():zh.textContent);}
   function addTool(button,name,en,zh){if(!button)return;button.replaceChildren();button.classList.add('v48-tool');const txt=document.createElement('span');txt.className='v48-tool-text';const enEl=document.createElement('span');enEl.className='v48-tool-en';enEl.innerHTML=en;const zhEl=document.createElement('small');zhEl.className='v48-tool-zh';zhEl.textContent=zh;txt.append(enEl,zhEl);const icon=document.createElement('span');icon.className='v48-tool-icon';icon.innerHTML=svg(name);button.append(icon,txt);syncTool(button);}
   addTool($('scenes-button'),'scene','Change<br>Scene','切换场景');
@@ -100,6 +100,7 @@
   function sync(){
     const scene=C?.read?.().scene||'forest-stairs';
     world.style.backgroundImage='url("'+C.sceneFile(scene)+'?v=20261214-1713")';
+    if(window.GoldyHomeContext)return;
     const lv=Number(S?.completed?.())||0;
     let score=0;
     try{const saved=JSON.parse(localStorage.getItem(window.WMMatchProgressKey?.()||'wm-wordmatch-v35')||'{}');score=Number(saved.total||0)/10;if(!Number.isFinite(score))score=0;}catch{}

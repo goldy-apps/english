@@ -1,13 +1,13 @@
 /* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
-const V='20261214-1746', ROOT='angel-layers-0822/', KEY='goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
-const JACK_NEW='jack_angel_new', JACK_LOOK='goldy.english.jack.head.v1';
+const V='20261214-1746', ROOT='angel-layers-0822/', KEY=window.GoldyHomeContext?.outfitKey||'goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
+const JACK_NEW='jack_angel_new', JACK_LOOK=window.GoldyHomeContext?.jackKey||'goldy.english.jack.head.v1';
 function jackLook(){try{return localStorage.getItem(JACK_LOOK)===JACK_NEW?JACK_NEW:JACK}catch{return JACK}}
 function displayActor(actor){return actor===JACK?jackLook():actor}
 const ACTORS=[CAL,JACK], OUTFITS=['white','gold','new'], valid=v=>OUTFITS.includes(v)?v:'white';
 function readPrefs(){
  let prefs={},legacy;
- try{prefs=JSON.parse(localStorage.getItem(KEY)||'{}')||{};legacy=localStorage.getItem('goldy.english.cal.outfit.v1')}catch{}
+ try{prefs=JSON.parse(localStorage.getItem(KEY)||'{}')||{};legacy=localStorage.getItem(window.GoldyHomeContext?.legacyOutfitKey||'goldy.english.cal.outfit.v1')}catch{}
  return {[CAL]:valid(prefs[CAL]??(legacy==='ivory'?'new':legacy)),[JACK]:valid(prefs[JACK]??(legacy==='ivory'?'new':'white'))};
 }
 let prefs=readPrefs();const active=()=>window.WMCompanions?.read()?.slots?.[0]===JACK?JACK:CAL;
@@ -128,7 +128,7 @@ function setImage(img,action='idle',actor=CAL){
  }
  s.blinkTimer=setInterval(()=>{if(!alive()||document.hidden)return;if(!path('wing'+s.wing+'-blink',s.mode,actor)){void pathAsync('wing'+s.wing+'-blink',s.mode,actor);return}s.closed=true;draw();s.closeTimer=setTimeout(()=>{s.closed=false;draw()},155)},3500);
 }
-function lang(){try{return localStorage.getItem('goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}}
+function lang(){try{return localStorage.getItem(window.GoldyHomeContext?.languageKey||'goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}}
 // Separate angel, wardrobe and pet selectors. Keep original companion ID and unlock state.
 function installWardrobe(C){
  const home=document.getElementById('home-stage'),entry=document.getElementById('wardrobe-button'),angel=document.getElementById('characters-button'),tools=entry?.parentElement;

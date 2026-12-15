@@ -117,14 +117,22 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  if(!memory&&img&&img.clientHeight){const egg=home.querySelector('#home-companions .slot-1[data-character="magic_egg"]'),ep=egg?.offsetParent;if(egg&&ep&&egg.offsetHeight){const er=ep.getBoundingClientRect();const top=hr.top+foot-er.top-ep.clientTop+ep.scrollTop-egg.offsetHeight*.40;px(egg,'--goldy-egg-top',Math.max(0,top));if(!egg.hasAttribute('data-goldy-egg-aligned'))egg.setAttribute('data-goldy-egg-aligned','');}}
  const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
- const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(0,Math.max(firstTop,foot+8)-statsShift);
+ // 20261215-1910: use the visible foot as the accessory row anchor, not the A1 panel.
+ // The 44px hit box contains a 36px capsule inset by 4px vertically.
+ const homeTools=!memory&&document.body.dataset.goldyEnglishSurface==='home'?home.querySelector('.side-tools'):null;
+ const toolParent=homeTools?.offsetParent;
+ const compactTools=!!(homeTools&&toolParent);
+ const toolTop=firstTop; // visible capsule begins at least 12px below the feet
+ const statsTop=compactTools?toolTop+homeTools.offsetHeight+4:memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(0,Math.max(firstTop,foot+8)-statsShift);
+ const statsNudge=compactTools||memory?0:5; // 8px visible capsule-to-panel clearance
  const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+59/2+10;
- px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop+(memory?0:5));
- if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
-   const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;
-   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
+ px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop+statsNudge);
+ if(compactTools){
+   const pr=toolParent.getBoundingClientRect();
+   const top=hr.top+toolTop-pr.top-toolParent.clientTop+toolParent.scrollTop;
+   px(homeTools,'--goldy-head-tools-top',Math.max(0,top));
  }
- const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+5+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
+ const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+statsNudge+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(align)}
 new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['hidden']});

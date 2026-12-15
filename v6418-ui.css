@@ -16,3 +16,8 @@ html body.goldy-unified #match-game .match-stage > #v62-game-nav{display:none!im
 html body:is(.goldy-unified,[data-goldy-english-nav-host]) :is(#goldy-nav,[data-goldy-english-nav]) small{display:none!important}
 
 
+
+/* Compact focus indicator for all four home pickers; keep the full touch area. */
+#picker #close-picker{position:relative}
+#picker #close-picker:focus-visible,.goldy-cal-wardrobe .goldy-cal-close:focus-visible{outline:none!important}
+#picker #close-picker:focus-visible::after,.goldy-cal-wardrobe .goldy-cal-close:focus-visible::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:24px;height:24px;border:1.5px solid #b178cf;border-radius:4px;pointer-events:none}

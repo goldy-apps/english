@@ -1,0 +1,7 @@
+/* English-only compact controls. */
+#home-stage .side-tools{top:var(--goldy-head-tools-top,30%)!important;right:2.5%!important;width:clamp(44px,11.52cqw,68px)!important;gap:clamp(6px,1.6cqw,10px)!important}
+#home-stage .side-tools .v48-tool{width:100%!important;height:clamp(44px,12.48cqw,74px)!important;min-height:44px!important;scale:1!important;transform:none!important;padding:3px 1px!important;gap:2px!important;box-sizing:border-box!important}
+#home-stage .side-tools .v48-tool-icon{width:clamp(20px,4.48cqw,27px);height:clamp(20px,4.48cqw,27px)}
+#home-stage .side-tools .v48-tool-text{font-size:clamp(9px,1.9cqw,11px)!important;line-height:1.05!important}
+#home-stage .side-tools .v48-tool-text small{font-size:inherit!important;margin:0!important}
+#home-stage .side-tools .v48-tool-en{overflow-wrap:normal;word-break:normal;white-space:normal}

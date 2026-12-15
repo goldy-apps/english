@@ -15,7 +15,7 @@ const selected=(actor=active())=>valid(prefs[actor===JACK_NEW?JACK:actor]);
 const setSelected=(actor,mode)=>{prefs={...readPrefs(),[actor]:valid(mode)};try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}};
 const W=1248,H=1520,OX=64, LOGICAL_W=1086, LOGICAL_H=1448;
 // 2100: original logical pixels; existing half-resolution assets remain unchanged.
-const CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_BODY_DX=20, NEW_SIDE_W=1364, NEW_TOP=48, NEW_SIDE_H=1608;
+const WHITE_BODY_DX=-40, WHITE_SIDE_PAD=20, CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_BODY_DX=20, NEW_SIDE_W=1364, NEW_TOP=48, NEW_SIDE_H=1608;
 function newBodyRect(n,w,h){
  const bw=w+20,bh=h+20,scale=(bw+NEW_BODY_EXTRA_W)/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
@@ -64,7 +64,7 @@ const blank='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 // Existing white source has its own halo; 0259 source has no halo. Use the separately supplied gold halo for gold/new, with no edit to the source layer.
 function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
  const outputScale=actor===JACK_NEW?1:S;
- const c=document.createElement('canvas');c.width=(mode==='new'&&side?NEW_SIDE_W:W)*outputScale;c.height=(mode==='new'?(side?NEW_SIDE_H:H+NEW_TOP):H)*outputScale;const x=c.getContext('2d');x.scale(outputScale,outputScale);x.translate(OX,mode==='new'?NEW_TOP:0);x.imageSmoothingQuality='high';
+ const pad=mode==='white'&&side&&actor===JACK_NEW?WHITE_SIDE_PAD:0;const c=document.createElement('canvas');c.width=(mode==='new'&&side?NEW_SIDE_W:W+2*pad)*outputScale;c.height=(mode==='new'?(side?NEW_SIDE_H:H+NEW_TOP):H)*outputScale;const x=c.getContext('2d');x.scale(outputScale,outputScale);x.translate(OX+pad,mode==='new'?NEW_TOP:0);x.imageSmoothingQuality='high';
  const h=images.get(frameHead(actor,frame)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
  const newSide=actor===JACK_NEW&&side;
@@ -72,7 +72,7 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
  const headY=newSide&&mode==='gold'?-10:actor===CAL?CAL_HEAD_DY:0;
  x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
- if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10-(actor===JACK_NEW?3:0),y0-10,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);x.drawImage(b,r.x,r.y,r.w,r.h)}else{const bw=b.width/S+20,bh=b.height/S+20;x.drawImage(b,-10-(newSide?30:0),-35,bw,bh)}
+ if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10-(actor===JACK_NEW?3:0),y0-10,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);x.drawImage(b,r.x,r.y,r.w,r.h)}else{const bw=b.width/S+20,bh=b.height/S+20;const ox=-10-(newSide?30:0),dx=ox+WHITE_BODY_DX,dy=-35;const sx=130,sy=0,sw=275,sh=108,rx=bw/b.width,ry=bh/b.height;const draw=(a,z,w,h,offset)=>{if(w>0&&h>0)x.drawImage(b,a,z,w,h,offset+a*rx,dy+z*ry,w*rx,h*ry)};draw(0,0,sx,b.height,dx);draw(sx+sw,0,b.width-sx-sw,b.height,dx);draw(sx,sh,sw,b.height-sh,dx);draw(sx,sy,sw,sh,ox)}
  return c;
 }
 // Compose half-resolution independent layers only in memory; all geometry uses the original coordinate system.
@@ -136,7 +136,7 @@ function installWardrobe(C){
  const pet=document.createElement('button');pet.id='goldy-my-pets-button';pet.type='button';pet.className='v48-tool';
  entry.hidden=false;entry.classList.add('v48-tool','goldy-cal-wardrobe-entry');tools.append(entry,pet);
  const style=document.createElement('style');style.textContent=`
- #home-stage #wardrobe-button.goldy-cal-wardrobe-entry,#home-stage #goldy-my-pets-button{display:flex!important;scale:.8;transform-origin:top right}
+ #home-stage #wardrobe-button.goldy-cal-wardrobe-entry,#home-stage #goldy-my-pets-button{display:flex!important;scale:1;transform-origin:top right}
  #home-stage .v48-tool-en[hidden],#home-stage .v48-tool-zh[hidden]{display:none!important}
  .goldy-cal-wardrobe{box-sizing:border-box;width:min(92vw,420px);max-height:85dvh;overflow:auto;border:2px solid var(--v62-edge,#d9a7e9);border-radius:18px;background:var(--v62-light,#fff9f0);color:var(--v62-deep,#795523);padding:14px;font:inherit;box-shadow:0 10px 30px #0003}
  .goldy-cal-wardrobe::backdrop{background:#0006}.goldy-cal-wardrobe header{position:relative;display:flex;justify-content:center;align-items:center;padding:0 30px;margin:0 0 12px}
@@ -165,7 +165,7 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.ax+(1037-r.ax)*r.scale+NEW_BODY_DX,NEW_TOP+r.ay+(197-r.ay)*r.scale]}if(mode==='white')return [OX+982-(displayActor(actor)===JACK_NEW?30:0),171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20-(displayActor(actor)===JACK_NEW?3:0),448+(255-448)*sc]}};
+window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:selected(actor)==='white'&&displayActor(actor)===JACK_NEW?W+2*WHITE_SIDE_PAD:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.ax+(1037-r.ax)*r.scale+NEW_BODY_DX,NEW_TOP+r.ay+(197-r.ay)*r.scale]}if(mode==='white')return [OX+982+WHITE_BODY_DX+(displayActor(actor)===JACK_NEW?WHITE_SIDE_PAD-30:0),171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20-(displayActor(actor)===JACK_NEW?3:0),448+(255-448)*sc]}};
 window.addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==JACK_LOOK)return;prefs=readPrefs();window.dispatchEvent(new Event('wm-companions-change'))});
 // Ensure both actors use the same outfit engine, even on pages without the v64 loader.
 const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress;delete img.dataset.goldyOutfit}return prior(img,id,action)}}

@@ -1,4 +1,4 @@
-@import url("/english/shared/chrome/current/goldy-header.css");
+@import url("/english/shared/chrome/current/goldy-header.css?v=20261215-1545");
 /* 20261215-1443: same header component, same theme surface as the 1436 bottom navigation.
    No changes to the bottom bar, angel, stats or route behavior. */
 body[data-goldy-english-me]>[data-goldy-header-anchor]{width:100%;max-width:710px;box-sizing:border-box;margin:0 auto;padding:0;position:relative;z-index:5}

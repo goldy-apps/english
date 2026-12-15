@@ -32,7 +32,7 @@
      const oldLift=read(root,'--goldy-angel-lift');
      const naturalHalo=imageTop(img)+oldLift+(scroll?.scrollTop||0)+img.clientHeight*halo/height;
      const headerBottom=header?.getBoundingClientRect().height?header.getBoundingClientRect().bottom:root.getBoundingClientRect().top;
-     const lift=Math.max(0,naturalHalo-(headerBottom+8))-(document.body.dataset.goldyEnglishSurface==='home'?10:0);
+     const lift=document.body.dataset.goldyEnglishSurface==='home'?naturalHalo-(headerBottom+18):Math.max(0,naturalHalo-(headerBottom+8));
      const previous=read(root,'--goldy-angel-lift');set(root,'--goldy-angel-lift',lift);
      if(window.GoldyHomeContext&&Math.abs(previous-lift)>.01)window.dispatchEvent(new Event('goldy:home-geometry'));
    }

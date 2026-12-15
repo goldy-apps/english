@@ -64,7 +64,7 @@ orbit.addEventListener('pointercancel',()=>{start=null});
 orbit.addEventListener('pointerleave',()=>{start=null});
 orbit.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();return}const a=e.target.closest('.go-card');if(!a)return;const i=cards.indexOf(a);if(i!==1){e.preventDefault();move(i===0?-1:1)}else if(memory){e.preventDefault();config.open(modes[index][0])}else a.href=href(modes[index])},true);
 orbit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});
-let pending=0,tracked=null;const ro=new ResizeObserver(schedule);ro.observe(home);ro.observe(orbit);ro.observe(lower);
+let pending=0,tracked=null;const ro=new ResizeObserver(schedule);ro.observe(home);ro.observe(orbit);ro.observe(lower);if(!memory){const tools=home.querySelector('.side-tools'),stat=home.querySelector('.v48-stats');if(tools)ro.observe(tools);if(stat)ro.observe(stat);}
 const px=(node,k,v)=>{const value=Math.round(v)+'px';if(node.style.getPropertyValue(k)!==value)node.style.setProperty(k,value)};
 function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const img=home.querySelector('#home-companions>.slot-0 img'),hr=home.getBoundingClientRect();if(!hr.height)return;
  let foot=hr.height*.78,center=hr.height*.55;
@@ -74,6 +74,10 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  const statsTop=memory?Math.max(base,firstTop+lower.offsetHeight+9):Math.max(firstTop,foot+8);
  const skillTop=memory?firstTop:statsTop+(stat?.offsetHeight||0)+9;
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop);
+ if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
+   const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;
+   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-5-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
+ }
  const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(align)}

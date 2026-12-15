@@ -198,3 +198,12 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
  left:var(--goldy-egg-left,58%)!important;right:auto!important;
  top:var(--goldy-egg-top)!important;bottom:auto!important;
 }
+
+/* 20261215-2135: the same approved three-column component for any number of app shortcuts.
+   Alternate every three cards, and keep incomplete rows left-aligned. */
+html[data-goldy-english-palette] body[data-goldy-shared-home][data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is(:nth-child(6n+4),:nth-child(6n+5),:nth-child(6n+6)){
+ background:var(--goldy-page-bg,var(--ge-page,#fff))!important;
+}
+html[data-goldy-english-palette] body[data-goldy-shared-home][data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is(:nth-child(6n+1),:nth-child(6n+2),:nth-child(6n+3)){
+ background:var(--gp-shine),var(--gp-flow),var(--goldy-page-bg,var(--ge-page,#fff))!important;
+}

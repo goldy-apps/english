@@ -15,3 +15,14 @@
    and the existing three-column progress card just beneath them. */
 html[data-goldy-safari-chrome="english"] #home-stage #home-companions[data-count="2"]>.slot-1[data-character="ice_cat"]{bottom:var(--goldy-cat-lift,0px)!important}
 html[data-goldy-safari-chrome="english"] #home-stage .v48-stats{top:var(--goldy-stats-top,79.3%)!important}
+
+/* 20261215-1902: English homepage tools, one horizontal row 5px above actual A1 panel. */
+html body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;left:9%!important;right:auto!important;width:82%!important;top:var(--goldy-head-tools-top,65%)!important;gap:clamp(4px,1.5cqw,8px)!important;
+}
+html body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool{
+ width:100%!important;height:clamp(44px,12.48cqw,54px)!important;min-width:0!important;border-radius:clamp(10px,3cqw,15px)!important;gap:2px!important;
+}
+html body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool-icon{transform:none!important}
+html body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool-text{font-size:clamp(9px,2.5cqw,11px)!important}
+html body[data-goldy-english-surface="home"] #home-stage #home-view .side-tools .v48-tool-en br{display:none}

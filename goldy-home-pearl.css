@@ -75,3 +75,6 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
  background:#fff!important;opacity:1!important;color:var(--ge-ink)!important;border-color:var(--ge-edge)!important;
 }
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills{grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:auto}
+
+/* 20261215-1902: regular labels for Practice and Exam only. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is([data-mode="practice"],[data-mode="exam"]) .go-label{font-weight:400!important}

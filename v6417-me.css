@@ -109,7 +109,7 @@ html[data-goldy-english-palette] body[data-goldy-english-me] #app .angel-skills 
 body[data-goldy-english-me] #me-companions>.me-angel{animation:goldy-me-idle-hover 4s ease-in-out infinite;will-change:translate}
 @keyframes goldy-me-idle-hover{0%,100%{translate:-50% -50%}50%{translate:-50% calc(-50% - 5px)}}
 @media(prefers-reduced-motion:reduce){body[data-goldy-english-me] #me-companions>.me-angel{animation:none;will-change:auto}}
-body[data-goldy-english-me] #app .angel-skills>.bilingual-head>h2{transform:translateY(-20px)}
+body[data-goldy-english-me] #app .angel-skills>.bilingual-head>h2{transform:translateY(-30px)}
 
 /* 20261215-1855: reduce the space between the skill heading and the four cards by 10px. */
-body[data-goldy-english-me] #app .angel-skills>.pte-grid{margin-top:-10px}
+body[data-goldy-english-me] #app .angel-skills>.pte-grid{margin-top:-20px}

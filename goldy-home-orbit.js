@@ -122,7 +122,7 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop+(memory?0:5));
  if(!memory&&document.body.dataset.goldyEnglishSurface==='home'){
    const tools=home.querySelector('.side-tools'),parent=tools?.offsetParent;
-   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-5-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
+   if(tools&&parent){const pr=parent.getBoundingClientRect(),height=tools.getBoundingClientRect().height;const top=hr.top+statsTop-height-pr.top-parent.clientTop+parent.scrollTop;px(tools,'--goldy-head-tools-top',Math.max(0,top));}
  }
  const end=memory?(stat?statsTop+stat.offsetHeight+12:skillTop+lower.offsetHeight+12):Math.max(statsTop+5+(stat?.offsetHeight||0),skillTop+lower.offsetHeight)+12;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';
 }

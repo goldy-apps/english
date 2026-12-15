@@ -111,7 +111,7 @@ html[data-goldy-english-palette] body.a1-classroom[data-goldy-english-study="cla
  --gwc-end:color-mix(in srgb,var(--ge-base,#B79AD9) 23%,white);
  --gwc-edge:color-mix(in srgb,var(--ge-edge,#CBB1E2) 84%,white);
  --gwc-ink:var(--ge-ink,#654280);
- --gwc-zh:#77717B;
+ --gwc-zh:#000000; /* 20261215-2013: Chinese vocabulary text is pure black across themes. */
  --gwc-fill:linear-gradient(135deg,var(--gwc-light),var(--gwc-end));
 }
 html[data-goldy-english-palette="pink"] body.a1-classroom[data-goldy-english-study="classroom"]{--gwc-light:#FFF7FA;--gwc-end:#F8E3ED;--gwc-edge:#E8BFD1}

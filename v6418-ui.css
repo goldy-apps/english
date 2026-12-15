@@ -22,11 +22,16 @@ html body:is(.goldy-unified,[data-goldy-english-nav-host]) :is(#goldy-nav,[data-
 #picker #close-picker:focus-visible,.goldy-cal-wardrobe .goldy-cal-close:focus-visible{outline:none!important}
 #picker #close-picker:focus-visible::after,.goldy-cal-wardrobe .goldy-cal-close:focus-visible::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:24px;height:24px;border:1.5px solid #b178cf;border-radius:4px;pointer-events:none}
 
-/* 20261215-1428: preserve the 35px translucent bar; enlarge current icon and text 200%.
-   Align larger button contents at the bottom so overflow extends upward, not into the safe area.
-   Inset both sides to protect the outer items from curved phone corners. */
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav{box-sizing:border-box!important;height:calc(35px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;padding:1px max(clamp(12px,5vw,39px),env(safe-area-inset-right,0px)) calc(2px + env(safe-area-inset-bottom,0px)) max(clamp(12px,5vw,39px),env(safe-area-inset-left,0px))!important;align-items:flex-end!important;overflow:visible!important;border-top-width:1px!important;background:rgba(255,255,255,.7)!important;background:color-mix(in srgb,var(--goldy-light,var(--ga-white,#fff)) 70%,transparent 30%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a){min-height:0!important;height:61px!important;padding:0!important;gap:1px!important;grid-template-rows:36px 24px!important;font:400 22px/24px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;overflow:visible!important}
+/* 20261215-1432: English navigation, based on Marketing's actual 23px/12px
+   proportions. Fit all content within the bar (no 35px overflow).
+   Compact browser padding; standalone uses Marketing padding and the safe area
+   without adding extra bottom padding twice. Existing English routes and width stay. */
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav{--en-nav-side:clamp(12px,5vw,39px);box-sizing:border-box!important;height:auto!important;min-height:0!important;padding:3px max(var(--en-nav-side),env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(var(--en-nav-side),env(safe-area-inset-left,0px))!important;align-items:stretch!important;overflow:visible!important;border-top-width:1px!important;background:rgba(255,255,255,.7)!important;background:color-mix(in srgb,var(--goldy-light,var(--ga-white,#fff)) 70%,transparent 30%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a){box-sizing:border-box!important;min-height:44px!important;height:auto!important;padding:2px 0!important;gap:2px!important;grid-template-rows:23px auto!important;align-content:center!important;justify-items:center!important;font:400 12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
 html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a):is(.active,[aria-current="page"]){font-weight:700!important}
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav svg{width:36px!important;height:36px!important}
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav :is([data-goldy-nav-label],span:not([data-goldy-nav-icon])){font-size:22px!important;line-height:24px!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav svg{width:23px!important;height:23px!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav :is([data-goldy-nav-label],span:not([data-goldy-nav-icon])){font-size:12px!important;line-height:1.45!important}
+@media (display-mode:standalone),(display-mode:fullscreen){
+ html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav{padding-top:5px!important;padding-bottom:max(6px,env(safe-area-inset-bottom,0px))!important}
+ html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a){padding:5px 0!important}
+}

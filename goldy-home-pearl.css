@@ -192,3 +192,9 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
  color:var(--ge-ink)!important;
 }
 html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card .go-label{color:var(--ge-ink)!important}
+
+/* 20261215-2122: only the magic egg, not other pets or the angel. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #home-companions .slot-1[data-character="magic_egg"][data-goldy-egg-aligned]{
+ left:var(--goldy-egg-left,58%)!important;right:auto!important;
+ top:var(--goldy-egg-top)!important;bottom:auto!important;
+}

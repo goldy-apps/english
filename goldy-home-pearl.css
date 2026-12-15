@@ -177,3 +177,18 @@ html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-s
 #goldy-custom-shortcut-dialog .goldy-shortcut-close{border:0;background:none;color:#c93446;font-size:28px;line-height:1;padding:0 6px}
 #goldy-custom-shortcut-dialog .goldy-shortcut-save{border:0;border-radius:12px;background:var(--ge-ink,#654280);color:#fff;min-height:44px}
 #goldy-custom-shortcut-dialog .goldy-shortcut-clear{border:0;background:none;color:#b33646;min-height:36px}
+
+/* 20261215-1944: approved theme / I-level auxiliary / theme rows.
+   Reuse the classroom navigation's existing pearl-metal flow and glints,
+   with the official opaque auxiliary color beneath the translucent gradient.
+   No border, bold labels, additional shadows, layout or orbit changes. */
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:nth-child(-n+3),
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:nth-child(n+7){
+ background:var(--gp-shine),var(--gp-flow),var(--goldy-page-bg,var(--ge-page,#fff))!important;
+ color:var(--ge-ink)!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:nth-child(n+4):nth-child(-n+6){
+ background:var(--goldy-page-bg,var(--ge-page,#fff))!important;
+ color:var(--ge-ink)!important;
+}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card .go-label{color:var(--ge-ink)!important}

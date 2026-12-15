@@ -48,12 +48,14 @@ const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(config?.icons?.[k]|
 const skills=shared?[]:[['listening','听力','Listening','listening.html'],['speaking','口语','Speaking','speaking.html'],['reading','阅读','Reading','reading.html'],['writing','写作','Writing','writing.html']];
 const shortcuts=shared?(config.lowerRows||config.rows):[['classroom','魔法课堂','Magic Class','sentence-game.html'],['match','魔法配对','Magic Match','word-match.html'],['practice','练习','Practice',''],['exam','考试','Exam','assessment.html'],...skills];
 paths.exam='<path d="M7 3h10l4 4v14H3V3h4zM17 3v5h4M7 11h10M7 15h6M7 19l2-2 2 2 4-4"/>';
-const modes=shared?config.rows:[['match','魔法配对','Magic Match','word-match.html'],['classroom','魔法课堂','Magic Class','sentence-game.html'],['practice','练习','Practice',''],...skills];
+const modes=shared?config.rows:[skills[0],['match','魔法配对','Magic Match','word-match.html'],['classroom','魔法课堂','Magic Class','sentence-game.html'],['practice','练习','Practice',''],...skills.slice(1)];
+const fiveOrbit=modes.length>=5;
 const orbit=document.createElement('section');orbit.id='goldy-home-orbit';orbit.className='go-menu';orbit.setAttribute('aria-label','学习菜单');
 orbit.innerHTML='<svg class="go-arc" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 Q 160 105 316 10"/><path class="go-shine" d="M4 10 Q 160 105 316 10"/></svg>';
 const lower=document.createElement('section');lower.id='goldy-home-skills';lower.className='go-menu goldy-home-skill-cards';lower.setAttribute('aria-label','听说读写');
 const extra=document.createElement('div');extra.className='go-overflow';extra.setAttribute('aria-hidden','true');world.after(extra);
 home.append(orbit,lower);{orbit.dataset.englishOrbit='1';orbit.querySelector('.go-arc').innerHTML='<path class="go-light-ribbon" d="M8 8 Q160 90 312 8"/><path class="go-shine" d="M8 14 Q160 96 312 14"/><path class="go-light-ribbon" d="M36 18 Q65 42 101 35 M219 35 Q255 42 284 18"/><path class="go-light-arrow" d="M56 17 L43 21 L51 34 M68 22 L55 27 L63 39 M264 17 L277 21 L269 34 M252 22 L265 27 L257 39"/><path class="go-light-ribbon" d="M104 39 Q160 59 216 39"/><circle class="go-spark" cx="160" cy="49" r="2.4"/>';}
+if(fiveOrbit){orbit.dataset.fiveOrbit='1';orbit.querySelector('.go-arc').innerHTML='<path class="go-light-ribbon" d="M12 9 Q-2 25 30 31 Q160 65 290 31 Q322 25 308 9"/><path class="go-shine" d="M9 15 Q10 31 38 37 Q160 69 282 37 Q310 31 311 15"/><path class="go-light-arrow" d="M53 29 L40 30 L50 40 M64 32 L52 33 L62 43 M267 29 L280 30 L270 40 M256 32 L268 33 L258 43"/><circle class="go-spark" cx="160" cy="48" r="2.4"/>';}
 const isEn=()=>{try{return localStorage.getItem(window.GoldyHomeContext?.languageKey||'goldy.english.interface-language')==='en'}catch{return false}};
 function practiceHref(){
  let prior={};try{prior=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}')||{}}catch{}
@@ -65,7 +67,7 @@ function practiceHref(){
 }
 function classroomHref(){try{const p=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}');if(Number(p?.level)===1002)return 'course-guide.html?level=1002'}catch{}return 'sentence-game.html'}
 function href(row){if(shared)return '#';return row[0]==='practice'?practiceHref():row[0]==='classroom'?classroomHref():row[3]}
-const selectionKey=shared?'goldy.'+shared+'.orbit.selection':'goldy-home-orbit-selection-v1';let index=1;try{const saved=sessionStorage.getItem(selectionKey);const n=modes.findIndex(r=>r[0]===saved);if(n>=0)index=n}catch{}
+const selectionKey=shared?'goldy.'+shared+'.orbit.selection':'goldy-home-orbit-selection-v1';let index=shared?1:2;try{const saved=sessionStorage.getItem(selectionKey);const n=modes.findIndex(r=>r[0]===saved);if(n>=0)index=n}catch{}
 const track=document.createElement('div');track.className='go-track';track.setAttribute('aria-label','Swipe horizontally');orbit.append(track);
 const cards=Array.from({length:modes.length*3},(_,i)=>{const a=window.GoldyHomeCards.create('a');a.draggable=false;const slot=document.createElement('div');slot.className='go-slot';slot.append(a);track.append(slot);return a});
 const skillCards=shortcuts.map(row=>{const a=window.GoldyHomeCards.create('a');a.href=href(row);lower.append(a);return a});
@@ -73,7 +75,7 @@ lower.addEventListener('click',e=>{const a=e.target.closest('a.go-card');const r
 function setCard(a,row,selected){window.GoldyHomeCards.set(a,{id:row[0],label:isEn()?row[2]:row[1],icon:config?.icons?.[row[0]]||paths[row[0]]||paths.practice,href:href(row),selected})}
 let active=modes.length+index,settleTimer=0,scrollFrame=0,initialized=false;
 const pos=i=>{const slot=cards[i]?.parentElement;return slot?slot.offsetLeft+(slot.offsetWidth-track.clientWidth)/2:0};
-function mark(i){active=i;index=i%modes.length;cards.forEach((a,n)=>{if(n===i)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');if(n===i-1)a.dataset.orbitSide='left';else if(n===i+1)a.dataset.orbitSide='right';else delete a.dataset.orbitSide;a.tabIndex=n===i?0:-1});try{sessionStorage.setItem(selectionKey,modes[index][0])}catch{}}
+function mark(i){active=i;index=i%modes.length;cards.forEach((a,n)=>{if(n===i)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');if(n===i-1)a.dataset.orbitSide='left';else if(n===i+1)a.dataset.orbitSide='right';else if(fiveOrbit&&n===i-2)a.dataset.orbitSide='far-left';else if(fiveOrbit&&n===i+2)a.dataset.orbitSide='far-right';else delete a.dataset.orbitSide;a.tabIndex=n===i?0:-1});try{sessionStorage.setItem(selectionKey,modes[index][0])}catch{}}
 function scrollToCard(i,smooth){if(!track||!cards[i])return;track.scrollTo({left:pos(i),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})}
 function render(){const en=isEn();orbit.toggleAttribute('data-go-en',en);lower.toggleAttribute('data-go-en',en);orbit.setAttribute('aria-label',en?'Shortcuts, swipe left or right':'功能菜单，左右滑动选择');lower.setAttribute('aria-label',en?'Shortcuts':'快捷入口');cards.forEach((a,i)=>setCard(a,modes[i%modes.length],i===active));mark(active);shortcuts.forEach((r,i)=>setCard(skillCards[i],r,false))}
 function move(delta){scrollToCard(active+delta,true)}

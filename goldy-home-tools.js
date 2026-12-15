@@ -37,9 +37,22 @@
    const pr=parent.getBoundingClientRect();
    const target=imageTop(img)+img.clientHeight*head/height-pr.top-parent.clientTop+parent.scrollTop;
    set(tools,'--goldy-head-tools-top',Math.max(0,target));
+   if(document.documentElement.dataset.goldySafariChrome==='english'&&img.dataset.goldyCalDress==='1'&&geo?.bounds){
+     const foot=imageTop(img)+img.clientHeight*geo.bounds[3]/height;
+     const cat=root.querySelector('#home-companions>.slot-1[data-character="ice_cat"]');
+     if(cat&&cat.offsetParent&&cat.offsetHeight){
+       const old=read(root,'--goldy-cat-lift');
+       const cp=cat.offsetParent,cr=cp.getBoundingClientRect();
+       const bottom=cr.top+cp.clientTop-cp.scrollTop+cat.offsetTop+cat.offsetHeight;
+       // Align the pet's unchanged box bottom with the angel's visible feet.
+       set(root,'--goldy-cat-lift',Math.max(0,old+bottom-foot));
+     }
+     const stats=root.querySelector('.v48-stats'),sp=stats?.offsetParent;
+     if(sp){const sr=sp.getBoundingClientRect();set(root,'--goldy-stats-top',Math.max(0,foot+8-sr.top-sp.clientTop+sp.scrollTop));}
+   }
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(align)}
  new MutationObserver(schedule).observe(root.querySelector('#home-companions')||root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-goldy-outfit','data-character']});
- for(const e of ['resize','pageshow','wm-companions-change','goldy:languagechange'])window.addEventListener(e,schedule);
+ for(const e of ['resize','pageshow','wm-companions-change','goldy:languagechange','load'])window.addEventListener(e,schedule);
  schedule();
 })();

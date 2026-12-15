@@ -10,3 +10,8 @@
    Icon lift is half the original free space above the icon, measured in JS. */
 #home-stage #home-companions>.wm-companion.slot-0{bottom:var(--goldy-angel-lift,0px)!important}
 #home-stage .side-tools .v48-tool-icon{flex:none;transform:translateY(calc(-1 * var(--goldy-tool-icon-lift,0px)))!important}
+
+/* English home only: keep the summoned cat beside the actual angel feet,
+   and the existing three-column progress card just beneath them. */
+html[data-goldy-safari-chrome="english"] #home-stage #home-companions[data-count="2"]>.slot-1[data-character="ice_cat"]{bottom:var(--goldy-cat-lift,0px)!important}
+html[data-goldy-safari-chrome="english"] #home-stage .v48-stats{top:var(--goldy-stats-top,79.3%)!important}

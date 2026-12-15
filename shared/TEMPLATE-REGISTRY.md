@@ -5,7 +5,7 @@
 | 组件 | 归属及正式引用 | 状态 |
 |---|---|---|
 | 天使场景、动作、换装、首页按钮 | /english/shared-home.html 与正式 index 的标记依赖 | 现有共享入口 |
-| 通用底部导航尺寸（营销母版） | /english/shared/navigation/20261215-1401/goldy-nav.css | 英语接入候选，其他 App 按同一地址引用 |
+| 通用底部导航尺寸（云盘母版） | /english/shared/navigation/20261215-1410/goldy-nav.css | 英语接入候选，其他 App 按同一地址引用 |
 | 新人指引、安装、分享、账号、注册、语言锁定 | /english/shared/onboarding/20261215-1332/manifest.json | 英语已接入，候选待真实服务/真机验收 |
 | 其他通用模块 | 中央规则本/代码本登记的唯一当前母版；归属迁移另行确认 | 保持现行引用 |
 

@@ -207,3 +207,15 @@ html[data-goldy-english-palette] body[data-goldy-shared-home][data-goldy-english
 html[data-goldy-english-palette] body[data-goldy-shared-home][data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-skills .go-card:is(:nth-child(6n+1),:nth-child(6n+2),:nth-child(6n+3)){
  background:var(--gp-shine),var(--gp-flow),var(--goldy-page-bg,var(--ge-page,#fff))!important;
 }
+
+/* 20261215-2316: five visible orbit cards, only when there are five distinct modes. */
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit]{width:min(96%,420px)!important}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track{gap:5px}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track>.go-slot{flex:0 0 calc((100% - 20px)/5);overflow:visible}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card{box-sizing:border-box;min-height:0;z-index:1}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card[aria-current="true"]{width:118%;height:94%;transform:none;z-index:3}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card:is([data-orbit-side="left"],[data-orbit-side="right"]){width:86%;height:69%;transform:translateY(-3px);z-index:2}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card:is([data-orbit-side="far-left"],[data-orbit-side="far-right"]){width:61%;height:51%;transform:translateY(-8px);gap:2px;border-radius:clamp(7px,2.2cqw,11px);font-size:clamp(8px,1.9cqw,9px);padding:2px 1px}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card:is([data-orbit-side="far-left"],[data-orbit-side="far-right"]) svg{width:clamp(12px,3.4cqw,16px);height:clamp(12px,3.4cqw,16px)}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-track .go-card:is([data-orbit-side="far-left"],[data-orbit-side="far-right"]) .go-label{font-size:inherit;white-space:normal;overflow-wrap:anywhere;line-height:1.05}
+html body[data-goldy-english-surface="home"] #home-stage #home-view #goldy-home-orbit[data-five-orbit] .go-arc{inset:auto 0 -10px;width:100%;height:57%}

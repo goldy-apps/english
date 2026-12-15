@@ -22,11 +22,10 @@ html body:is(.goldy-unified,[data-goldy-english-nav-host]) :is(#goldy-nav,[data-
 #picker #close-picker:focus-visible,.goldy-cal-wardrobe .goldy-cal-close:focus-visible{outline:none!important}
 #picker #close-picker:focus-visible::after,.goldy-cal-wardrobe .goldy-cal-close:focus-visible::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:24px;height:24px;border:1.5px solid #b178cf;border-radius:4px;pointer-events:none}
 
-/* 20261215-1421: English only. Copy Marketing's live vertical nav geometry
-   (goldy-apps/marketing@884d711b102c6fa7d00dc0d6b7cf72ec9a752ef0,
-   goldy-header-time-navigation.css). Keep the existing 780px horizontal cap.
-   30% transparent background, never reduce child/icon/text opacity. */
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav{height:auto!important;min-height:0!important;padding:5px 5px calc(6px + env(safe-area-inset-bottom,0px))!important;border-top-width:1px!important;background:rgba(255,255,255,.7)!important;background:color-mix(in srgb,var(--goldy-light,var(--ga-white,#fff)) 70%,transparent 30%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a){min-height:44px!important;height:auto!important;padding:5px!important;gap:2px!important;font:400 12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+/* 20261215-1425: English only, exact 35px content height; safe area is additional.
+   Retain existing horizontal width and 30% transparent theme background. */
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav{box-sizing:border-box!important;height:calc(35px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;padding:1px 5px calc(2px + env(safe-area-inset-bottom,0px))!important;border-top-width:1px!important;background:rgba(255,255,255,.7)!important;background:color-mix(in srgb,var(--goldy-light,var(--ga-white,#fff)) 70%,transparent 30%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a){min-height:0!important;height:31px!important;padding:0!important;gap:1px!important;grid-template-rows:18px 12px!important;font:400 11px/12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
 html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav>:is(button,a):is(.active,[aria-current="page"]){font-weight:700!important}
-html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav svg{width:23px!important;height:23px!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav svg{width:18px!important;height:18px!important}
+html body.goldy-unified:not([data-goldy-shared-home]):not([data-goldy-english-nav-host]) #goldy-nav :is([data-goldy-nav-label],span:not([data-goldy-nav-icon])){font-size:11px!important;line-height:12px!important}

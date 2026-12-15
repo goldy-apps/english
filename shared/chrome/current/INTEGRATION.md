@@ -1,0 +1,56 @@
+# Goldy Apps 公共表头、使用指引和主导航接入规范
+
+依赖清单修订：20261215-1716。唯一正式清单：[manifest.json](./manifest.json)。适用于新接入或迁移的 Goldy Apps 消费方。原公共视觉母版版本及固定历史备份不改。
+
+## 完整引用（已开放统一账号的应用）
+
+应用自身业务 CSS 在前，以下公共 CSS 按顺序加载，必要的业务兼容样式不得覆盖公共指引的布局。
+
+```html
+<link rel="stylesheet" href="/english/shared/onboarding/20261215-1324/goldy-header.css">
+<link rel="stylesheet" href="/english/shared/onboarding/20261215-1324/goldy-first-guide.css">
+<link rel="stylesheet" href="/english/shared/onboarding/20261215-1324/goldy-account.css">
+<link rel="stylesheet" href="/english/shared/onboarding/20261215-1324/goldy-share-menu.css">
+<link rel="stylesheet" href="/common-code/backup/GA-HEADER/20261215-1217/goldy-header-time-navigation.css">
+<link rel="stylesheet" href="/english/shared/chrome/current/goldy-header.css">
+<link rel="stylesheet" href="/english/shared/chrome/current/goldy-nav.css">
+```
+
+以下脚本按顺序使用经典 defer，不用 async，不重复加载旧 header。替换示例参数为应用自身真实值，保留原有身份、语言与主题存储键。
+
+```html
+<script defer src="APP_ADAPTER.js"></script>
+<script defer src="/english/shared/onboarding/20261215-1332/goldy-account.js"></script>
+<script defer src="/english/shared/chrome/current/goldy-header.js"
+  data-app="APP_ID" data-brand="APP_ENGLISH_NAME"
+  data-brand-zh="APP_CHINESE_NAME" data-logo="APP_REAL_LOGO"
+  data-theme="APP_THEME" data-default-theme="APP_DEFAULT_THEME"
+  data-language-key="APP_EXISTING_LANGUAGE_KEY"
+  data-content-root="#app" data-modal-targets="header,#app,#nav"
+  data-version="APP_RELEASE_VERSION"></script>
+<script defer src="/english/shared/onboarding/20261215-1324/goldy-language-hint.js"></script>
+<script defer src="/common-code/header-time-navigation/goldy-header-time-navigation.js"></script>
+<script defer src="/english/shared/chrome/current/goldy-nav-space.js"></script>
+```
+
+body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh、data-title-en；原表头内放 data-goldy-header-anchor；真实主导航加 data-goldy-main-nav，选中项 aria-current="page"；实际滚动容器消费 --goldy-nav-space，保证最后内容可见。不要生成额外导航。
+
+## 本次遗漏的修复
+
+- GA-FIRST / GA-INSTALL 表头示意图修复 CSS：/common-code/backup/GA-HEADER/20261215-1217/goldy-header-time-navigation.css。必须加载，它负责克隆表头 grid、图标独立列、标题避免重叠。
+- 标题自适应 JS：/common-code/header-time-navigation/goldy-header-time-navigation.js。包含 GA-TIME 但即使无时间选择器也不能省略；其表头适配和指引标题自适应仍必要。同一文件不要与 manifest 中已验证等价的固定 CDN 地址一起加载。
+- GA-ACCOUNT：共享账号 JS 必须先于 header 执行；它动态导入 Firebase app/auth SDK 和共享 firebase-config.js。账号 CSS 不能替代 JS。
+- GA-FIRST-LANGUAGE-HINT：在 header 后执行。
+- GA-NAV：保留当前已登记的共享样式及实际导航高度测量 JS。
+
+## 账号、安全与离线
+
+已有账号功能按其实际授权状态保留。尚未开放账号的应用不得擅自启用账号或业务同步，应先使用经确认的本地专用指引入口；不能通过遗漏账号 JS 来假装关闭账号。使用完整账号指引时必须包含该模块。此接入不授权照片上传、网盘绑定或其他业务写入。
+
+若采用 CSP，参考 manifest 的 security.cspReview 与实际 Firebase 请求核对 script-src、connect-src、frame-src；保留现有业务所需限制，禁止无依据放宽全站策略。Service Worker 的离线清单必须覆盖 manifest.integration.cacheSameOriginPaths（包括 CSS @import 的目标）；不缓存身份验证请求或凭证。旧缓存不能代替完整依赖。
+
+## 发布前检查
+
+逐一验证资源路径及 MIME、只加载一次、依赖顺序、控制台错误、320/375/390/430px 中英文、首次语言及主题选择、注册或跳过、示意表头图文互不重叠、安装指引、分享、固定导航和安全区、已有数据及离线更新。账号真实流程与设备实际渲染单独验收，不用源码检查冒充真机通过。
+
+本清单修订不会自动修改现有应用页面，也不宣称各应用已接入成功。未来公共组件发布必须同步维护此清单和真实引用入口，不能仅更新其中一个 CSS 或 JS。

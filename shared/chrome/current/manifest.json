@@ -6,7 +6,7 @@
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-nav45/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-nav45/goldy-nav.css",
-    "headerJS": "/english/shared/onboarding/20261215-1443/goldy-header.js",
+    "headerJS": "/english/shared/chrome/20261215-live-consumers/goldy-header.js",
     "navSpaceJS": "/english/shared/chrome/20261215-nav45/goldy-nav-space.js"
   },
   "live": {
@@ -103,5 +103,6 @@
     "sideInset": "clamp(12px,5vw,39px), horizontal safe area max",
     "backgroundTransparency": 0.3
   },
-  "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated."
+  "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated.",
+  "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged."
 }

@@ -1,0 +1,2 @@
+# Personal centre candidate 20261217-0621
+English owns the single component. Load CSS and JS in manifest.json; mount in each existing Me page with app-scoped real callbacks. No duplicated UI. Only explicitly designated disposable caches are eligible, not business records, shared caches or offline shell. Existing official learning sync is unchanged. Preferences are not permission or real cloud backups. No eligible app caches means 0 MB, not total browser cache. Native HTTP cache inaccessible. No other application changes until acceptance. Actual runtime and iPhone not tested.

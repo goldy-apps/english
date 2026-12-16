@@ -17,17 +17,17 @@ const W=1248,H=1520,OX=64, LOGICAL_W=1086, LOGICAL_H=1448;
 const WHITE_BODY_DX=-40, CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_BODY_DX=20, NEW_SIDE_W=1364, NEW_TOP=48, NEW_SIDE_H=1608;
 function newBodyRect(n,w,h){
  const side=n===3;
- const bw=w+20,bh=h+20,scale=(bw+(side?70:NEW_BODY_EXTRA_W))/bw;
+ const bw=w+20,bh=h+20,scale=(bw+(side?0:NEW_BODY_EXTRA_W))/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
  const ax=n===3?614:543,ay=n===3?435:n===2?450:420;
  return {x:ax+(-10-ax)*scale+NEW_BODY_DX-(side?30:0),y:ay+(-35-ay)*scale-(side?20:0),w:bw*scale,h:bh*scale};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
-const file=(n)=>ROOT+n+'?v='+(n==='new-body-side.webp'?'20261216-1642':n.startsWith('cal-head')?'20261214-neck1':V);
+const file=(n)=>ROOT+n+'?v='+(n==='new-body-side.webp'?'20261216-1719':n.startsWith('cal-head')?'20261214-neck1':V);
 const frameNumber=f=>f==='side'?3:f.startsWith('wing2')?2:1;
 const headNumber=f=>f==='side'?3:f.endsWith('-blink')?2:1;
 // Each entry retains the 0808 transparent canvas and its source rectangle in the atlas.
-const sprites={"cal-head-1":["cal-head",543,724,0,207,230,164,44,null],"cal-head-2":["cal-head",543,724,230,69,27,231,123,"cal-head-1"],"cal-head-3":["cal-head-side",543,724,0,179,218,157,35,null],"jack-head-1":["jack-head",543,724,0,147,212,194,54,null],"jack-head-2":["jack-head",543,724,212,156,223,192,54,"jack-head-1"],"jack-head-3":["jack-head-side",543,724,0,155,214,196,55,null],"gold-body-1":["gold-body",338,450,0,329,431,0,16,null],"gold-body-2":["gold-body",338,450,431,333,419,0,16,"gold-body-1"],"gold-body-3":["gold-body-side",543,724,0,513,631,15,72,null],"new-body-1":["new-body",543,724,0,486,531,28,124,null],"new-body-2":["new-body",543,724,531,491,623,23,32,"new-body-1"],"new-body-3":["new-body-side",592,724,0,592,724,0,0,null],"new-side-halo":["new-body-side",592,724,724,592,724,0,0,null],"white-body-1":["white-body",543,724,0,543,713,0,10,null],"white-body-2":["white-body",543,724,713,543,713,0,10,"white-body-1"],"white-body-3":["white-body-side",543,724,0,543,724,0,0,null],"gold-halo":["halo",273,95,0,238,91,15,0,null],"white-thumb":["wardrobe-thumbs",543,724,0,524,493,0,47,null],"gold-thumb":["wardrobe-thumbs",543,724,493,538,666,0,4,null]};
+const sprites={"cal-head-1":["cal-head",543,724,0,207,230,164,44,null],"cal-head-2":["cal-head",543,724,230,69,27,231,123,"cal-head-1"],"cal-head-3":["cal-head-side",543,724,0,179,218,157,35,null],"jack-head-1":["jack-head",543,724,0,147,212,194,54,null],"jack-head-2":["jack-head",543,724,212,156,223,192,54,"jack-head-1"],"jack-head-3":["jack-head-side",543,724,0,155,214,196,55,null],"gold-body-1":["gold-body",338,450,0,329,431,0,16,null],"gold-body-2":["gold-body",338,450,431,333,419,0,16,"gold-body-1"],"gold-body-3":["gold-body-side",543,724,0,513,631,15,72,null],"new-body-1":["new-body",543,724,0,486,531,28,124,null],"new-body-2":["new-body",543,724,531,491,623,23,32,"new-body-1"],"new-body-3":["new-body-side",592,724,0,296,362,0,0,null,592,724],"new-side-halo":["new-body-side",592,724,362,200,80,113,38,null],"white-body-1":["white-body",543,724,0,543,713,0,10,null],"white-body-2":["white-body",543,724,713,543,713,0,10,"white-body-1"],"white-body-3":["white-body-side",543,724,0,543,724,0,0,null],"gold-halo":["halo",273,95,0,238,91,15,0,null],"white-thumb":["wardrobe-thumbs",543,724,0,524,493,0,47,null],"gold-thumb":["wardrobe-thumbs",543,724,493,538,666,0,4,null]};
 const atlases=new Map();
 function atlas(name){
  if(!atlases.has(name)){
@@ -39,12 +39,12 @@ function atlas(name){
 async function load(name){
  if(images.has(name))return images.get(name);
  if(!loading.has(name)){
-  const [sheet,w,h,sy,sw,sh,dx,dy,base]=sprites[name];
+  const [sheet,w,h,sy,sw,sh,dx,dy,base,dw=sw,dh=sh]=sprites[name];
   const promise=Promise.all([atlas(sheet),base?load(base):null]).then(async ([source,prior])=>{
    const layer=document.createElement('canvas');layer.width=w;layer.height=h;
    const ctx=layer.getContext('2d');
    if(prior){ctx.drawImage(prior,0,0);ctx.clearRect(dx,dy,sw,sh)}
-   ctx.drawImage(source,0,sy,sw,sh,dx,dy,sw,sh);const sprite=new Image();sprite.src=layer.toDataURL();await sprite.decode();images.set(name,sprite);return sprite;
+   ctx.drawImage(source,0,sy,sw,sh,dx,dy,dw,dh);const sprite=new Image();sprite.src=layer.toDataURL();await sprite.decode();images.set(name,sprite);return sprite;
   }).catch(error=>{loading.delete(name);throw error});
   loading.set(name,promise);
  }

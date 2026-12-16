@@ -103,3 +103,7 @@ body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh�
 ## GA-INSTALL 双语名称候选（2026-12-16）
 
 仅母版英语候选分支：英语首页及“我的”页均启用两语言 manifest 和实际安装图标。公共脚本统一更新 title、Apple/application-name、og:title 和 manifest；未明确选择保留默认，恢复前台时重新核对。保留原 start_url、scope、display、隐式 manifest ID、图标、账号及存储。原静态入口英文分享完整品牌 Goldy Magic English，桌面简称 Goldy English。2026-12-16 用户明确区分两者：分享使用完整中英文品牌（title/og:title），桌面使用获准简称（Apple/application-name、manifest name/short_name、安装确认示意）；原生界面仍须分别验收。Apple 富链接生成可能不执行 JS（https://developer.apple.com/videos/play/tech-talks/205/）；原生分享预览与桌面安装确认分别实测。若系统仍读取静态 HTML 或旧缓存，需另行验证本地化静态入口方案；不承诺原生窗口名称即时变化，不新增界面文案。用户已明确授权未验测试发布 current；原生分享、安装及真机回归仍未验，不作为正式验收。
+
+## GA-NAV 唯一实际母版（2026-12-16）
+
+英语 v6418-ui.css 移除旧 65px 导航 import，仅加载 current/goldy-nav.css；current 文件直接持有已确认 50px 实际规则，不再跳转历史文件。合并原层叠中重复的 auto-height/旧边距声明，保留实际最终值、选中态、图标、字号、主题和横向安全区。根节点提供共享高度和默认滚动占位，实际测量仍优先。固定历史文件仅保留回滚及潜在固定消费者兼容，不作为当前运行依赖。共享组合表头依赖不变；同一导航最终几何由 current 文件控制。未做真机验收，不宣称线上修复完成。

@@ -16,17 +16,18 @@ const W=1248,H=1520,OX=64, LOGICAL_W=1086, LOGICAL_H=1448;
 // 2100: original logical pixels; existing half-resolution assets remain unchanged.
 const WHITE_BODY_DX=-40, CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_BODY_DX=20, NEW_SIDE_W=1364, NEW_TOP=48, NEW_SIDE_H=1608;
 function newBodyRect(n,w,h){
- const bw=w+20,bh=h+20,scale=(bw+NEW_BODY_EXTRA_W)/bw;
+ const side=n===3;
+ const bw=w+20,bh=h+20,scale=(bw+NEW_BODY_EXTRA_W-(side?30:0))/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
  const ax=n===3?614:543,ay=n===3?435:n===2?450:420;
- return {x:ax+(-10-ax)*scale+NEW_BODY_DX,y:ay+(-35-ay)*scale,w:bw*scale,h:bh*scale,scale,ax,ay};
+ return {x:ax+(-10-ax)*scale+NEW_BODY_DX-(side?30:0),y:ay+(-35-ay)*scale-(side?20:0),w:bw*scale,h:bh*scale};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
-const file=(n)=>ROOT+n+'?v='+(n.startsWith('cal-head')?'20261214-neck1':V);
+const file=(n)=>ROOT+n+'?v='+(n==='new-body-side.webp'?'20261216-1642':n.startsWith('cal-head')?'20261214-neck1':V);
 const frameNumber=f=>f==='side'?3:f.startsWith('wing2')?2:1;
 const headNumber=f=>f==='side'?3:f.endsWith('-blink')?2:1;
 // Each entry retains the 0808 transparent canvas and its source rectangle in the atlas.
-const sprites={"cal-head-1":["cal-head",543,724,0,207,230,164,44,null],"cal-head-2":["cal-head",543,724,230,69,27,231,123,"cal-head-1"],"cal-head-3":["cal-head-side",543,724,0,179,218,157,35,null],"jack-head-1":["jack-head",543,724,0,147,212,194,54,null],"jack-head-2":["jack-head",543,724,212,156,223,192,54,"jack-head-1"],"jack-head-3":["jack-head-side",543,724,0,155,214,196,55,null],"gold-body-1":["gold-body",338,450,0,329,431,0,16,null],"gold-body-2":["gold-body",338,450,431,333,419,0,16,"gold-body-1"],"gold-body-3":["gold-body-side",543,724,0,513,631,15,72,null],"new-body-1":["new-body",543,724,0,486,531,28,124,null],"new-body-2":["new-body",543,724,531,491,623,23,32,"new-body-1"],"new-body-3":["new-body-side-integral-halo",592,724,0,592,724,0,0,null],"white-body-1":["white-body",543,724,0,543,713,0,10,null],"white-body-2":["white-body",543,724,713,543,713,0,10,"white-body-1"],"white-body-3":["white-body-side",543,724,0,543,724,0,0,null],"gold-halo":["halo",273,95,0,238,91,15,0,null],"white-thumb":["wardrobe-thumbs",543,724,0,524,493,0,47,null],"gold-thumb":["wardrobe-thumbs",543,724,493,538,666,0,4,null],"new-thumb":["new-wardrobe-thumb-restored",543,724,0,543,660,0,0,null]};
+const sprites={"cal-head-1":["cal-head",543,724,0,207,230,164,44,null],"cal-head-2":["cal-head",543,724,230,69,27,231,123,"cal-head-1"],"cal-head-3":["cal-head-side",543,724,0,179,218,157,35,null],"jack-head-1":["jack-head",543,724,0,147,212,194,54,null],"jack-head-2":["jack-head",543,724,212,156,223,192,54,"jack-head-1"],"jack-head-3":["jack-head-side",543,724,0,155,214,196,55,null],"gold-body-1":["gold-body",338,450,0,329,431,0,16,null],"gold-body-2":["gold-body",338,450,431,333,419,0,16,"gold-body-1"],"gold-body-3":["gold-body-side",543,724,0,513,631,15,72,null],"new-body-1":["new-body",543,724,0,486,531,28,124,null],"new-body-2":["new-body",543,724,531,491,623,23,32,"new-body-1"],"new-body-3":["new-body-side",592,724,0,592,724,0,0,null],"new-side-halo":["new-body-side",592,724,724,592,724,0,0,null],"white-body-1":["white-body",543,724,0,543,713,0,10,null],"white-body-2":["white-body",543,724,713,543,713,0,10,"white-body-1"],"white-body-3":["white-body-side",543,724,0,543,724,0,0,null],"gold-halo":["halo",273,95,0,238,91,15,0,null],"white-thumb":["wardrobe-thumbs",543,724,0,524,493,0,47,null],"gold-thumb":["wardrobe-thumbs",543,724,493,538,666,0,4,null],"new-thumb":["new-wardrobe-thumb-restored",543,724,0,543,660,0,0,null]};
 const atlases=new Map();
 function atlas(name){
  if(!atlases.has(name)){
@@ -73,11 +74,16 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
   x.restore();
  }else{x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);}
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
- if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0-10,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);x.drawImage(b,r.x-(side?30:0),r.y,r.w,r.h)}else{const bw=b.width/S+20,bh=b.height/S+20;const ox=-10,dy=-35;if(!side){x.drawImage(b,ox,dy,bw,bh)}else{const dx=ox+WHITE_BODY_DX;const sx=130,sy=0,sw=275,sh=108,rx=bw/b.width,ry=bh/b.height;const draw=(a,z,w,h,offset)=>{if(w>0&&h>0)x.drawImage(b,a,z,w,h,offset+a*rx,dy+z*ry,w*rx,h*ry)};draw(0,0,sx,b.height,dx);draw(sx+sw,0,b.width-sx-sw,b.height,dx);draw(sx,sh,sw,b.height-sh,dx);draw(sx,sy,sw,sh,ox)}}
+ if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0-10,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);if(side){
+   // Keep the original halo placement while the replacement body moves.
+   const originalScale=(1184+20+NEW_BODY_EXTRA_W)/(1184+20);
+   x.drawImage(images.get('new-side-halo'),614+(-10-614)*originalScale+NEW_BODY_DX-30,435+(-35-435)*originalScale,1204*originalScale,1468*originalScale);
+  }
+  x.drawImage(b,r.x,r.y,r.w,r.h)}else{const bw=b.width/S+20,bh=b.height/S+20;const ox=-10,dy=-35;if(!side){x.drawImage(b,ox,dy,bw,bh)}else{const dx=ox+WHITE_BODY_DX;const sx=130,sy=0,sw=275,sh=108,rx=bw/b.width,ry=bh/b.height;const draw=(a,z,w,h,offset)=>{if(w>0&&h>0)x.drawImage(b,a,z,w,h,offset+a*rx,dy+z*ry,w*rx,h*ry)};draw(0,0,sx,b.height,dx);draw(sx+sw,0,b.width-sx-sw,b.height,dx);draw(sx,sh,sw,b.height-sh,dx);draw(sx,sy,sw,sh,ox)}}
  return c;
 }
 // Compose half-resolution independent layers only in memory; all geometry uses the original coordinate system.
-const layers=(f,o,a)=>[frameHead(a,f),bodyName(o,frameNumber(f)),...(o==='white'||(o==='new'&&f==='side')?[]:['gold-halo'])];
+const layers=(f,o,a)=>[frameHead(a,f),bodyName(o,frameNumber(f)),...(o==='white'?[]:[o==='new'&&f==='side'?'new-side-halo':'gold-halo'])];
 function path(frame,mode=selected(),actor=active()){
  mode=valid(mode);if(frame==='thumb')return rendered.get(mode+'-thumb')||'';
  const key=actor+'|'+mode+'|'+frame;
@@ -147,7 +153,7 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.ax+(1033-r.ax)*r.scale+NEW_BODY_DX-30,NEW_TOP+r.ay+(188-r.ay)*r.scale]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
+window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.x+1072*r.w/1184,NEW_TOP+r.y+216*r.h/1448]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;prefs=readPrefs();window.dispatchEvent(new Event('wm-companions-change'))});
 // Ensure both actors use the same outfit engine, even on pages without the v64 loader.
 const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress;delete img.dataset.goldyOutfit}return prior(img,id,action)}}

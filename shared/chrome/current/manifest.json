@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-2231",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "Candidate GA-INSTALL locale metadata; source checks only, native share/install and device regression pending.",
+  "status": "User-authorized test release: GA-INSTALL locale metadata and full share brand; source checks passed, native share/install and device regression unverified.",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-2231/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-2231/goldy-nav.css",

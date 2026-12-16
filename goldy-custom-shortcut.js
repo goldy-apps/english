@@ -1,4 +1,4 @@
-/* 20261216-1426 — English homepage shortcuts: original manager, direct minus controls. */
+/* 20261216-1452 — English homepage native-style editor and folders. */
 (()=>{'use strict';
 const grid=document.getElementById('goldy-home-skills'),cards=window.GoldyHomeCards;
 if(!grid||!cards||window.GoldyHomeContext?.app==='memory'||document.body.dataset.goldyEnglishSurface!=='home')return;
@@ -17,7 +17,7 @@ const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{r
 const moduleIds=new Set(modules.map(m=>m[0]));
 const hiddenIds=()=>new Set((Array.isArray(read()?.hiddenModules)?read().hiddenModules:[]).filter(id=>moduleIds.has(id)));
 const moduleCard=id=>grid.querySelector('a.go-card[data-mode="'+id+'"]');
-function syncVisibility(){const hidden=hiddenIds();for(const [id] of modules){const a=moduleCard(id);if(a)a.hidden=hidden.has(id)}}
+function syncVisibility(){renderLayout()}
 const lessons=(nav?.entries?.(window.WMClassroomCatalog?.lessons||[])||[]).filter(e=>e.number===1001||e.number===1002||e.number===201||e.number>=1&&e.number<=6);
 const lessonKey=e=>nav.key(e.number,e.part);
 const lessonLabel=e=>en()?'Lesson '+e.displayNumber:nav.shortTitle(e);
@@ -87,7 +87,7 @@ function persist(choice){if(saveState({choice}))dialog.close()}
 function changeHidden(id,hide){
  if(!moduleIds.has(id))return false;
  const hidden=hiddenIds();if(hide)hidden.add(id);else hidden.delete(id);
- return saveState({hiddenModules:[...hidden]});
+ return saveState({hiddenModules:[...hidden],homeLayout:normaliseLayout(read()?.homeLayout,hidden)});
 }
 function moduleManager(form,header,custom){
  const tabs=make('div');tabs.className='goldy-module-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label',tr('模块分类','Module categories'));
@@ -113,44 +113,138 @@ function moduleManager(form,header,custom){
  form.append(header,tabs,list,custom);select('shown');
  form.addEventListener('submit',e=>{if(current!=='custom'){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-/* Replace the former long-press modal path only. The original manager,
-   storage key, choice handling, and re-add actions remain untouched. */
+/* English-only Apple-style editing. Existing routes and hiddenModules remain
+   authoritative. homeLayout stores only order, folder IDs, names and members. */
 const stage=document.getElementById('home-stage'),removeLayer=make('div');
 removeLayer.id='goldy-home-remove-layer';removeLayer.hidden=true;stage.append(removeLayer);
-let editing=false,hold=null,blockClick=null,layoutFrame=0;
-const removeButtons=new Map();
-for(const [id,zh,english] of modules){
- const minus=make('button');minus.type='button';minus.dataset.removeId=id;
- minus.setAttribute('aria-label',tr('从首页移除'+zh,'Remove '+english+' from Home'));
- minus.onclick=e=>{e.preventDefault();e.stopPropagation();if(!editing)return;if(changeHidden(id,true))scheduleRemoveLayout();};
- minus.hidden=true;removeButtons.set(id,minus);removeLayer.append(minus);
+const done=make('button',tr('✓ 完成','✓ Done'));done.type='button';done.className='goldy-edit-done';done.onclick=()=>exitRemoveMode();removeLayer.append(done);
+const folderDialog=make('dialog');folderDialog.id='goldy-home-folder-dialog';document.body.append(folderDialog);
+let editing=false,hold=null,drag=null,layoutFrame=0,suppressUntil=0,folderOpen=null,folderDrag=null,folderClickUntil=0;
+const removeButtons=new Map(),folderTiles=new Map();
+const asModule=id=>({id});
+function normaliseLayout(raw,hidden){
+ const used=new Set(),folderIds=new Set(),out=[];
+ const valid=id=>moduleIds.has(id)&&!hidden.has(id)&&!used.has(id);
+ for(const item of Array.isArray(raw)?raw:[]){
+  if(!item||typeof item!=='object')continue;
+  if(moduleIds.has(item.id)){if(valid(item.id)){used.add(item.id);out.push(asModule(item.id));}continue;}
+  if(typeof item.id!=='string'||!/^folder-[a-z0-9-]{1,60}$/i.test(item.id)||folderIds.has(item.id)||!Array.isArray(item.members))continue;
+  const members=[];for(const id of item.members){if(valid(id)){used.add(id);members.push(id);}}
+  if(members.length===1)out.push(asModule(members[0]));
+  else if(members.length>1){folderIds.add(item.id);out.push({id:item.id,name:String(item.name||'').trim().slice(0,40),members});}
+ }
+ for(const [id] of modules)if(valid(id)){used.add(id);out.push(asModule(id));}
+ return out;
+}
+const getLayout=()=>normaliseLayout(read()?.homeLayout,hiddenIds());
+const folderName=f=>f.name||tr('文件夹','Folder');
+const tileFor=id=>moduleCard(id)||folderTiles.get(id);
+function syncFolderTile(f){
+ let tile=folderTiles.get(f.id);if(!tile){tile=cards.create('button');tile.type='button';tile.classList.add('goldy-home-folder');tile.dataset.folderId=f.id;tile.addEventListener('click',()=>{if(Date.now()>suppressUntil)showFolder(f.id)});folderTiles.set(f.id,tile);}
+ const preview=make('span');preview.className='goldy-home-folder-preview';for(const id of f.members.slice(0,9)){const svg=moduleCard(id)?.querySelector('svg')?.cloneNode(true);if(svg){svg.removeAttribute('id');svg.setAttribute('aria-hidden','true');preview.append(svg);}}
+ const label=make('span',folderName(f));label.className='go-label';tile.replaceChildren(preview,label);tile.setAttribute('aria-label',folderName(f));return tile;
+}
+function renderLayout(){
+ const layout=getLayout(),shown=new Set(layout.filter(x=>!x.members).map(x=>x.id)),wanted=new Set(layout.filter(x=>x.members).map(x=>x.id));
+ for(const [id,tile] of folderTiles)if(!wanted.has(id)){tile.remove();folderTiles.delete(id);}
+ for(const [id] of modules){const tile=moduleCard(id);if(tile)tile.hidden=!shown.has(id);}
+ // Move the original nodes, never clone or replace their original listeners.
+ for(const item of layout){const tile=item.members?syncFolderTile(item):moduleCard(item.id);if(tile){tile.hidden=false;grid.append(tile);}}
+ grid.append(button);
+ // Hidden source nodes retain their existing route/icon state, but not grid cells.
+ for(const [id] of modules){const tile=moduleCard(id);if(tile?.hidden)grid.append(tile);}
+ if(editing)scheduleRemoveLayout();
+}
+function persistLayout(layout){return saveState({homeLayout:normaliseLayout(layout,hiddenIds())});}
+function removeFolder(id){const layout=getLayout();const index=layout.findIndex(x=>x.id===id&&x.members);if(index<0)return;layout.splice(index,1,...layout[index].members.map(asModule));persistLayout(layout);}
+function removeEntry(id){if(moduleIds.has(id))changeHidden(id,true);else removeFolder(id);}
+function ensureMinus(id){
+ if(removeButtons.has(id))return removeButtons.get(id);
+ const minus=make('button');minus.type='button';minus.dataset.removeId=id;minus.onclick=e=>{e.preventDefault();e.stopPropagation();if(editing)removeEntry(id);};
+ removeLayer.append(minus);removeButtons.set(id,minus);return minus;
 }
 function layoutRemoveButtons(){layoutFrame=0;if(!editing)return;
  const sr=stage.getBoundingClientRect(),hr=stage.querySelector(':scope > [data-goldy-header-anchor]')?.getBoundingClientRect(),navRect=document.getElementById('goldy-nav')?.getBoundingClientRect();
  const top=Math.max(sr.top,hr?.bottom||sr.top),bottom=Math.min(sr.bottom,navRect?.top||sr.bottom);
- for(const [id,minus] of removeButtons){const card=moduleCard(id);const r=card?.getBoundingClientRect();
-  minus.hidden=!card||card.hidden||!r||!r.width||r.top<top||r.top+28>bottom||r.right<=sr.left||r.left>=sr.right;
-  if(!minus.hidden){minus.style.left=(r.left-sr.left+1)+'px';minus.style.top=(r.top-sr.top+1)+'px';}
+ const ids=new Set(getLayout().map(x=>x.id));
+ for(const [id,minus] of removeButtons)if(!ids.has(id)){minus.remove();removeButtons.delete(id);}
+ for(const item of getLayout()){
+  const id=item.id,minus=ensureMinus(id),tile=tileFor(id),r=tile?.getBoundingClientRect();
+  minus.setAttribute('aria-label',item.members?tr('解散 '+folderName(item),'Dissolve '+folderName(item)):tr('移除 '+modules.find(m=>m[0]===id)[1],'Remove '+modules.find(m=>m[0]===id)[2]));
+  minus.hidden=!tile||tile.hidden||!r||!r.width||r.top<top-2||r.top+14>bottom||r.right<=sr.left||r.left>=sr.right||drag?.id===id;
+  if(!minus.hidden){minus.style.left=Math.max(0,r.left-sr.left-9)+'px';minus.style.top=Math.max(0,r.top-sr.top-9)+'px';}
  }
+ done.style.right='8px';done.style.top=Math.max(4,top-sr.top+3)+'px';
+ if(editing)layoutFrame=requestAnimationFrame(layoutRemoveButtons);
 }
 function scheduleRemoveLayout(){if(editing&&!layoutFrame)layoutFrame=requestAnimationFrame(layoutRemoveButtons);}
-function exitRemoveMode(){editing=false;removeLayer.hidden=true;for(const minus of removeButtons.values())minus.hidden=true;}
-function removeMenu(id){if(!moduleIds.has(id)||hiddenIds().has(id)||dialog.open)return;editing=true;removeLayer.hidden=false;scheduleRemoveLayout();}
-function cancelHold(){if(hold)clearTimeout(hold.timer);hold=null}
-function holdCard(e){const a=e.target.closest?.('a.go-card[data-mode]');return a&&grid.contains(a)&&moduleIds.has(a.dataset.mode)?a:null}
-function invokeHold(a){cancelHold();blockClick={id:a.dataset.mode,until:Date.now()+1200};removeMenu(a.dataset.mode)}
-grid.addEventListener('pointerdown',e=>{const a=holdCard(e);if(!a||e.button!==0||!e.isPrimary)return;cancelHold();blockClick=null;hold={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>invokeHold(a),550)}},true);
-grid.addEventListener('pointermove',e=>{if(hold&&hold.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold()},true);
-for(const event of ['pointerup','pointercancel'])grid.addEventListener(event,e=>{if(hold&&hold.id===e.pointerId)cancelHold()},true);
-grid.addEventListener('pointerleave',e=>{if(e.target===grid)cancelHold()});
-grid.addEventListener('click',e=>{const a=holdCard(e);if(a&&(editing||(blockClick?.id===a.dataset.mode&&Date.now()<blockClick.until))){e.preventDefault();e.stopImmediatePropagation();blockClick=null}},true);
-grid.addEventListener('contextmenu',e=>{const a=holdCard(e);if(a){e.preventDefault();invokeHold(a)}},true);
-grid.addEventListener('keydown',e=>{const a=holdCard(e);if(a&&(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey)){e.preventDefault();invokeHold(a)}},true);
-document.addEventListener('pointerdown',e=>{if(editing&&!removeLayer.contains(e.target)&&!holdCard(e))exitRemoveMode();},true);
-document.addEventListener('keydown',e=>{if(editing&&e.key==='Escape'){e.preventDefault();exitRemoveMode();}},true);
-stage.addEventListener('scroll',scheduleRemoveLayout,true);window.addEventListener('resize',scheduleRemoveLayout);window.addEventListener('pagehide',exitRemoveMode);
-new ResizeObserver(scheduleRemoveLayout).observe(grid);
-new MutationObserver(scheduleRemoveLayout).observe(grid,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+function exitRemoveMode(){cancelHold();cancelDrag();editing=false;grid.removeAttribute('data-goldy-editing');removeLayer.hidden=true;for(const minus of removeButtons.values())minus.hidden=true;if(layoutFrame)cancelAnimationFrame(layoutFrame);layoutFrame=0;if(folderDialog.open)showFolder(folderOpen);}
+function enterRemoveMode(){if(dialog.open)return;editing=true;grid.dataset.goldyEditing='1';removeLayer.hidden=false;done.textContent=tr('✓ 完成','✓ Done');scheduleRemoveLayout();}
+function cancelHold(){if(hold)clearTimeout(hold.timer);hold=null;}
+function entryOf(el){const tile=el?.closest?.('.go-card');if(!tile||tile.parentElement!==grid||tile.hidden||tile===button)return null;const id=tile.dataset.folderId||tile.dataset.mode;return getLayout().some(x=>x.id===id)?{tile,id}:null;}
+function makeGhost(tile,host=document.body){const rect=tile.getBoundingClientRect(),ghost=tile.cloneNode(true);ghost.removeAttribute('id');ghost.removeAttribute('data-goldy-drag-source');ghost.removeAttribute('data-goldy-drop');ghost.className='goldy-home-drag-ghost';ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';ghost.style.left=rect.left+'px';ghost.style.top=rect.top+'px';const st=getComputedStyle(tile);ghost.style.background=st.background;ghost.style.color=st.color;ghost.style.borderRadius=st.borderRadius;host.append(ghost);return{ghost,rect};}
+function clearTarget(){for(const x of grid.querySelectorAll('[data-goldy-drop]'))x.removeAttribute('data-goldy-drop');}
+function startDrag(id,tile,x,y,pointerId){if(drag)return;const {ghost,rect}=makeGhost(tile);tile.dataset.goldyDragSource='1';drag={id,tile,ghost,pointerId,dx:x-rect.left,dy:y-rect.top,target:null,centerAt:0,merge:false,after:false};try{grid.setPointerCapture(pointerId)}catch{}scheduleRemoveLayout();}
+function cancelDrag(){if(!drag)return;drag.tile.removeAttribute('data-goldy-drag-source');drag.ghost.remove();clearTarget();drag=null;}
+function hit(x,y,id){for(const item of getLayout()){if(item.id===id)continue;const tile=tileFor(item.id),r=tile?.getBoundingClientRect();if(r&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return {item,tile,r};}return null;}
+function moveDrag(x,y){const d=drag;if(!d)return;d.ghost.style.left=x-d.dx+'px';d.ghost.style.top=y-d.dy+'px';const h=hit(x,y,d.id);
+ clearTarget();if(!h){d.target=null;d.centerAt=0;d.merge=false;return;}
+ const from=getLayout().find(x=>x.id===d.id);const center=!from?.members&&x>h.r.left+h.r.width*.22&&x<h.r.right-h.r.width*.22&&y>h.r.top+h.r.height*.20&&y<h.r.bottom-h.r.height*.20;
+ if(d.target!==h.item.id||!center){d.centerAt=center?Date.now():0;d.merge=false;}else if(center&&!d.centerAt)d.centerAt=Date.now();
+ d.target=h.item.id;d.after=x>h.r.left+h.r.width/2;d.merge=center&&Date.now()-d.centerAt>=420;h.tile.dataset.goldyDrop=center?'merge':'sort';
+ // Scroll the existing home scroller if a drag reaches its usable edge.
+ const sc=stage.querySelector('.v48-scroll'),nav=document.getElementById('goldy-nav')?.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ if(sc){if(y>Math.min(sr.bottom,nav?.top||sr.bottom)-40)sc.scrollTop+=8;else if(y<sr.top+110)sc.scrollTop-=8;}
+}
+function finishDrag(x,y){if(!drag)return;moveDrag(x,y);const d=drag,layout=getLayout(),from=layout.find(x=>x.id===d.id),to=layout.find(x=>x.id===d.target);cancelDrag();suppressUntil=Date.now()+450;
+ if(!from||!to)return;
+ if(d.merge&&!from.members){
+  const index=layout.indexOf(to),newId='folder-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+  if(to.members)to.members.push(from.id);else layout[index]={id:newId,name:'',members:[to.id,from.id]};
+  layout.splice(layout.indexOf(from),1);
+ }else{layout.splice(layout.indexOf(from),1);const pos=layout.indexOf(to);layout.splice(pos+(d.after?1:0),0,from);}
+ persistLayout(layout);
+}
+grid.addEventListener('pointerdown',e=>{const item=entryOf(e.target);if(!item||e.button!==0||!e.isPrimary)return;cancelHold();if(editing){hold={id:e.pointerId,x:e.clientX,y:e.clientY,item,ready:true};return;}
+ const p={id:e.pointerId,x:e.clientX,y:e.clientY,item};p.timer=setTimeout(()=>{if(hold!==p)return;enterRemoveMode();suppressUntil=Date.now()+900;p.ready=true;},500);hold=p;},true);
+document.addEventListener('pointermove',e=>{if(drag?.pointerId===e.pointerId){e.preventDefault();moveDrag(e.clientX,e.clientY);}else if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9){const p=hold;cancelHold();if(p.ready&&editing){e.preventDefault();startDrag(p.item.id,p.item.tile,p.x,p.y,p.id);moveDrag(e.clientX,e.clientY);}}},{capture:true,passive:false});
+document.addEventListener('pointerup',e=>{if(hold?.id===e.pointerId)cancelHold();if(drag?.pointerId===e.pointerId)finishDrag(e.clientX,e.clientY);},true);
+document.addEventListener('pointercancel',e=>{if(hold?.id===e.pointerId)cancelHold();if(drag?.pointerId===e.pointerId){cancelDrag();suppressUntil=Date.now()+450;}},true);
+grid.addEventListener('touchmove',e=>{if(editing&&(drag||hold?.ready))e.preventDefault();},{passive:false});
+grid.addEventListener('click',e=>{const item=entryOf(e.target);if(item&&(Date.now()<suppressUntil||(editing&&moduleIds.has(item.id)))){e.preventDefault();e.stopImmediatePropagation();}},true);
+grid.addEventListener('contextmenu',e=>{if(entryOf(e.target)){e.preventDefault();cancelHold();enterRemoveMode();suppressUntil=Date.now()+450;}},true);
+grid.addEventListener('keydown',e=>{if(entryOf(e.target)&&(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey)){e.preventDefault();enterRemoveMode();}},true);
+document.addEventListener('pointerdown',e=>{if(editing&&!folderDialog.open&&!removeLayer.contains(e.target)&&!entryOf(e.target)&&!drag)exitRemoveMode();},true);
+document.addEventListener('keydown',e=>{if(editing&&!folderDialog.open&&e.key==='Escape'){e.preventDefault();exitRemoveMode();}},true);
+window.addEventListener('pagehide',exitRemoveMode);
+function extractFromFolder(folderId,id,x,y){const layout=getLayout(),f=layout.find(q=>q.id===folderId&&q.members);if(!f||!f.members.includes(id))return;
+ const pos=layout.indexOf(f);f.members=f.members.filter(m=>m!==id);const target=Number.isFinite(x)?hit(x,y,folderId)?.item:null;
+ if(f.members.length===1)layout.splice(pos,1,asModule(f.members[0]));else if(!f.members.length)layout.splice(pos,1);
+ const targetIndex=target?layout.findIndex(q=>q.id===target.id):-1;layout.splice(targetIndex>=0?targetIndex:Math.min(pos+1,layout.length),0,asModule(id));persistLayout(layout);
+ if(getLayout().some(q=>q.id===folderId&&q.members))showFolder(folderId);else folderDialog.close();
+}
+function showFolder(id){const folder=getLayout().find(x=>x.id===id&&x.members);if(!folder){if(folderDialog.open)folderDialog.close();return;}
+ folderOpen=id;const header=make('header'),name=make('input');name.type='text';name.maxLength=40;name.value=folderName(folder);name.setAttribute('aria-label',tr('文件夹名称','Folder name'));name.readOnly=false;
+ const saveName=()=>{const layout=getLayout(),f=layout.find(x=>x.id===id);if(f?.members){f.name=name.value.trim().slice(0,40);persistLayout(layout);}};
+ name.addEventListener('change',saveName);const close=make('button','×');close.type='button';close.setAttribute('aria-label',tr('关闭','Close'));close.onclick=()=>folderDialog.close();header.append(name,close);
+ const cells=make('div');cells.className='goldy-folder-items';
+ for(const mid of folder.members){const cell=make('div');cell.className='goldy-folder-cell';const launch=make('button');launch.type='button';launch.className='goldy-folder-item';launch.dataset.folderMember=mid;const original=moduleCard(mid),svg=original?.querySelector('svg')?.cloneNode(true),m=modules.find(q=>q[0]===mid);if(svg)launch.append(svg);launch.append(make('span',tr(m[1],m[2])));cell.append(launch);
+ launch.onclick=()=>{if(Date.now()<folderClickUntil||editing)return;folderDialog.close();moduleCard(mid)?.click();};
+ if(editing){const extract=make('button','−');extract.type='button';extract.className='goldy-folder-extract';extract.setAttribute('aria-label',tr('移出文件夹','Move out of folder'));extract.onclick=()=>extractFromFolder(id,mid);cell.append(extract);
+ launch.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;const {ghost,rect}=makeGhost(launch,folderDialog);folderDrag={id:mid,pointerId:e.pointerId,ghost,dx:e.clientX-rect.left,dy:e.clientY-rect.top,x:e.clientX,y:e.clientY};try{launch.setPointerCapture(e.pointerId)}catch{}});
+ launch.addEventListener('pointermove',e=>{const d=folderDrag;if(!d||d.pointerId!==e.pointerId)return;e.preventDefault();d.ghost.style.left=e.clientX-d.dx+'px';d.ghost.style.top=e.clientY-d.dy+'px';});
+ launch.addEventListener('pointercancel',()=>{folderDrag?.ghost.remove();folderDrag=null;});
+ launch.addEventListener('pointerup',e=>{const d=folderDrag;if(!d||d.pointerId!==e.pointerId)return;d.ghost.remove();folderDrag=null;folderClickUntil=Date.now()+450;const r=folderDialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){extractFromFolder(id,mid,e.clientX,e.clientY);return;}
+ const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-folder-member]')?.dataset.folderMember;
+ if(target&&target!==mid){const layout=getLayout(),f=layout.find(q=>q.id===id);f.members.splice(f.members.indexOf(mid),1);f.members.splice(f.members.indexOf(target),0,mid);persistLayout(layout);showFolder(id);}
+ });
+ }
+ cells.append(cell);}
+ const hint=make('p',editing?tr('拖出文件夹可恢复为首页模块；点击名称可重命名。','Drag out to restore a Home shortcut; edit the name to rename.'):tr('点击模块进入学习。','Tap a module to study.'));hint.className='goldy-folder-hint';folderDialog.replaceChildren(header,cells,hint);if(!folderDialog.open)folderDialog.showModal();
+}
+folderDialog.addEventListener('close',()=>{folderDrag?.ghost.remove();folderDrag=null;folderOpen=null;});
+
 function open(){
  const old=read()?.choice||{},form=make('form');form.method='dialog';
  const title=make('h2',tr('自定义快捷入口','Custom shortcut')),close=make('button','×');close.type='button';close.className='goldy-shortcut-close';close.setAttribute('aria-label',tr('关闭','Close'));close.onclick=()=>dialog.close();

@@ -38,13 +38,14 @@ function mount(opt){
   for(let i=0;i<2;i++){const b=buttons[i],id=state.slots[i],nativeIndex=defaults.indexOf(id);
    if(!id)continue;
    if(b.dataset.goldyShortcut!==id){if(nativeIndex>=0)b.innerHTML=header.markup[nativeIndex];else b.replaceChildren(icon(id));b.dataset.goldyShortcut=id;}
-   if(id!==defaults[i]){b.setAttribute('aria-label',label(id));b.title=label(id);b.disabled=false;}
+   if(id!==defaults[i]){b.setAttribute('aria-label',label(id));b.title=label(id);b.disabled=id==='account'&&!window.GoldyAccount?.available;}else{b.setAttribute('aria-label',label(id));b.title=label(id);if(id==='account')b.disabled=!window.GoldyAccount?.available;else b.disabled=false;}
   }
  }
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;syncHeader()})}
  function observe(){if(observer||!document.body)return;observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true});schedule()}
  document.addEventListener('click',e=>{
-  if(!opt.isHome?.()||!header||document.body.classList.contains('goldy-language-required')||document.body.classList.contains('goldy-guide-open'))return;
+  if(!opt.isHome?.()||!header||document.body.classList.contains('goldy-language-required'))return;
+  if(document.body.classList.contains('goldy-guide-open')){if(header.buttons.some(b=>b.contains(e.target))){e.preventDefault();e.stopImmediatePropagation()}return;}
   const i=header.buttons.findIndex(b=>b.contains(e.target));if(i<0)return;const id=state.slots[i];if(id===defaults[i])return;
   e.preventDefault();e.stopImmediatePropagation();const n=defaults.indexOf(id);
   if(n>=0&&header.native[n])header.native[n].call(header.buttons[n],e);else invoke(id);

@@ -2,12 +2,14 @@
 (() => {
   'use strict';
   const displaySource = document.currentScript?.src;
+  let profileReady=null;
   if (location.pathname.startsWith('/english/') && displaySource) {
     const root = new URL('shared/profile/current/', displaySource);
-    const css = document.createElement('link'); css.rel='stylesheet'; css.href=new URL('goldy-display-settings.css?v=20261217-0642',root).href;document.head.append(css);
-    const script=document.createElement('script');script.src=new URL('goldy-display-settings.js?v=20261217-0642',root).href;
-    script.onload=()=>{const adapter=document.createElement('script');adapter.src=new URL('goldy-english-display-adapter.js?v=20261217-0642',displaySource).href;document.head.append(adapter)};
-    document.head.append(script);
+    const css=(name)=>{const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(name+'?v=20261217-0718',root).href;document.head.append(link)};
+    const load=(url)=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url.href;script.onload=resolve;script.onerror=()=>reject(Error('Settings resource failed to load'));document.head.append(script)});
+    css('goldy-display-settings.css');css('goldy-personal-center.css');
+    profileReady=load(new URL('goldy-display-settings.js?v=20261217-0718',root)).then(()=>load(new URL('goldy-english-display-adapter.js?v=20261217-0718',displaySource))).then(()=>load(new URL('goldy-personal-center.js?v=20261217-0718',root))).then(()=>load(new URL('goldy-english-profile-adapter.js?v=20261217-0718',displaySource)));
+    profileReady.catch(e=>console.error(e));
   }
   const accountOnly = document.currentScript?.hasAttribute('data-goldy-account-only') || false;
   const STORAGE_KEY = 'goldy-global-learning-settings-v1';
@@ -64,7 +66,6 @@
       : hasGameSettings ? '<button class="gws-more" type="button" data-goldy-game-settings>更多游戏设置 · Game settings</button>' : '';
     dialog.innerHTML = `<header class="gws-head"><h2 id="gws-title">⚙ Settings · 设置</h2><button class="gws-close" type="button" aria-label="关闭设置">×</button></header><hr>${speedControlMarkup()}${advanced}`;
     document.body.append(dialog);
-    window.GoldyEnglishTheme?.mountPicker?.(dialog);
     dialog.querySelector('.gws-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     dialog.querySelector('[data-goldy-more-settings]')?.addEventListener('click', () => {
@@ -79,12 +80,20 @@
     });
     return dialog;
   }
-  function open() {
+  function openSpeed() {
     const dialog = ensureDialog();
-    window.GoldyEnglishTheme?.mountPicker?.(dialog);
-    updateControls();
-    window.dispatchEvent(new Event('goldy:settings-open'));
-    if (!dialog.open) dialog.showModal();
+    const en=String(document.documentElement.dataset.goldyUserLanguage||document.documentElement.lang).startsWith('en');
+    dialog.querySelector('#gws-title').textContent=en?'Reading speed':'朗读语速';
+    dialog.querySelector('.gws-close').setAttribute('aria-label',en?'Close':'关闭');
+    const q=dialog.querySelector('.gws-speed');q.querySelector('strong').textContent=en?'Reading speed':'朗读语速';q.querySelector('.gws-zh').hidden=true;q.querySelector('input').setAttribute('aria-label',en?'Reading speed':'朗读语速');
+    q.querySelectorAll('.gws-marks span').forEach((n,i)=>n.textContent=(en?['Slow','Normal','Fast']:['慢速','正常','快速'])[i]);q.querySelector('.gws-reset').textContent=en?'Reset reading speed':'恢复默认语速';q.querySelector('.gws-note').textContent=en?'Changes are saved automatically':'调整后全局生效，自动保存';
+    const more=dialog.querySelector('[data-goldy-more-settings]');if(more)more.textContent=en?'More sound settings':'更多声音设置';const game=dialog.querySelector('[data-goldy-game-settings]');if(game)game.textContent=en?'Game settings':'更多游戏设置';
+    updateControls();if(!dialog.open)dialog.showModal();
+  }
+  function open(){
+    if(window.GoldyEnglishProfile){window.GoldyEnglishProfile.open('settings');return}
+    if(profileReady){profileReady.then(()=>window.GoldyEnglishProfile.open('settings')).catch(()=>alert(String(document.documentElement.dataset.goldyUserLanguage||document.documentElement.lang).startsWith('en')?'Settings failed to load. Please retry.':'设置加载失败，请重试。'));return}
+    openSpeed();
   }
   function openAccount() {
     if (location.pathname.split('/').pop() === 'legacy-home.html' && window.WordMatchHome?.navigate) {
@@ -151,7 +160,7 @@
     getReadingSpeed: () => speed,
     setReadingSpeed: setSpeed,
     speedControlMarkup,
-    open
+    open,openSpeed
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addEntry, { once: true });

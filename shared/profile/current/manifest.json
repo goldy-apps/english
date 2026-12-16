@@ -1,7 +1,7 @@
 {
   "owner": "goldy-apps/english",
-  "version": "20261217-0642",
-  "status": "candidate; not yet approved as live master",
+  "version": "20261217-0718",
+  "status": "candidate; not approved as live master",
   "styles": [
     "/english/shared/profile/current/goldy-personal-center.css",
     "/english/shared/profile/current/goldy-display-settings.css"
@@ -10,9 +10,9 @@
     "/english/shared/profile/current/goldy-personal-center.js",
     "/english/shared/profile/current/goldy-display-settings.js"
   ],
-  "api": "GoldyPersonalCenter.mount(host,{app,lang,user,brand,officialStatus,actions})",
+  "api": "GoldyPersonalCenter.mount(host,{app,lang,user,brand,officialStatus,actions,initialRoute,onBack})",
   "cachePolicy": "Explicit disposable namespace goldy-disposable-<app>-*, GET same-origin requests under /<app>/. No IndexedDB, shared cache, service worker, native HTTP cache or existing business data deletion.",
-  "integration": "Load both files once; mount on app-owned Me host. Actual callbacks only. No automatic migration.",
+  "integration": "Load once; Me contains Account and Settings; settings routes use the same renderer. Actual callbacks only. No migration before acceptance.",
   "displaySettings": {
     "api": "GoldyDisplaySettings.mount({app,lang,brand,isHome,actions,applySize})",
     "shortcutDefaults": [
@@ -31,5 +31,11 @@
       "default": 100
     },
     "scope": "Existing home card grid, shared personal center, settings, root relative typography; remaining fixed-pixel page layouts require explicit responsive integration and tests."
+  },
+  "legal": {
+    "status": "draft; not approved for publication",
+    "privacy": "/english/privacy/",
+    "terms": "/english/terms/",
+    "language": "actual selected app language passed as lang; standalone toggle changes displayed language; central canonical root URLs require reconciliation before publication"
   }
 }

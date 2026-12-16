@@ -23,3 +23,10 @@
 .goldy-profile .gp-choice{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;font-size:13px}
 .goldy-profile .gp-choice input{width:16px;height:16px;accent-color:var(--gh-ink,var(--me-deep,#76618f))}
 .goldy-profile .gp-cache-size{text-align:center;font-size:24px;font-weight:650;margin:12px 0}
+
+/* One shared settings surface; Me remains a separate business page. */
+.goldy-profile-dialog{box-sizing:border-box;width:min(100% - 24px,440px);max-width:440px;max-height:calc(100dvh - 32px);margin:auto;padding:12px;border:1px solid var(--gh-border,#ddd5e8);border-radius:12px;background:var(--goldy-page-bg,#fff);color:var(--gh-ink,#50426a);overflow:auto;overscroll-behavior:contain}
+.goldy-profile-dialog::backdrop{background:#0005}
+.goldy-profile-dialog .gp-title{position:sticky;top:0;background:var(--goldy-page-bg,#fff);z-index:1}
+.goldy-legal-links{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:8px auto;padding:4px 8px;color:var(--gh-ink,#50426a);font-size:12px;text-align:center}
+.goldy-legal-links a{color:inherit;text-decoration:underline;text-underline-offset:2px}

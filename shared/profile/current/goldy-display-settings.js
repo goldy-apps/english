@@ -68,7 +68,7 @@ function mount(opt){
  function mountSettings(host,reopen){if(!host)return;let section=host.querySelector('[data-goldy-display-menu]');if(!section){section=el('section','gds-settings-menu');section.dataset.goldyDisplayMenu='';host.append(section)}section.replaceChildren();for(const [id,z,e] of [['shortcuts','首页快捷键','Home shortcuts'],['font','字号设置','Text size']]){const b=el('button','gds-menu-row');b.type='button';b.append(icon(id==='font'?'font':'theme'),el('span','',tr(z,e)),el('span','gds-chevron','›'));b.onclick=()=>{host.close?.();open(id,reopen)};section.append(b)}}
  for(const evt of ['goldy:languagechange','pageshow'])window.addEventListener(evt,()=>{syncHeader();if(dialog?.open){if(view==='shortcuts')drawEditor();else if(view==='font')drawSize()}});
  window.addEventListener('storage',e=>{if(e.key===key){state=read();applySize();syncHeader()}});
- applySize();observe();return {open,mountSettings,refresh:syncHeader,read:()=>({...state,slots:[...state.slots]})}
+ applySize();observe();return {open,mountSettings,refresh:syncHeader,invoke,originalShortcut(id){const i=defaults.indexOf(id);if(i>=0&&header?.native[i]){header.native[i].call(header.buttons[i]);return true}return false},read:()=>({...state,slots:[...state.slots]})}
 }
 window.GoldyDisplaySettings={mount,clamp,normalise,swap};
 })();

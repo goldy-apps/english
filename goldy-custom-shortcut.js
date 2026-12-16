@@ -1,4 +1,4 @@
-/* 20261216-1316 — English homepage shortcuts: three-tab module manager. */
+/* 20261216-1426 — English homepage shortcuts: original manager, direct minus controls. */
 (()=>{'use strict';
 const grid=document.getElementById('goldy-home-skills'),cards=window.GoldyHomeCards;
 if(!grid||!cards||window.GoldyHomeContext?.app==='memory'||document.body.dataset.goldyEnglishSurface!=='home')return;
@@ -68,7 +68,6 @@ const css=document.createElement('style');css.id='goldy-home-module-manager-styl
 #goldy-custom-shortcut-dialog .goldy-module-empty{grid-column:1/-1;text-align:center;padding:20px 4px}
 #goldy-custom-shortcut-dialog .goldy-module-pane[hidden]{display:none!important}
 #goldy-custom-shortcut-dialog .goldy-module-custom{display:grid;gap:12px}
-#goldy-custom-shortcut-dialog .goldy-module-remove{border:1px solid #b33646;border-radius:10px;color:#b33646;background:white;min-height:44px}
 `;document.head.append(css);
 const make=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
 function render(){
@@ -114,25 +113,44 @@ function moduleManager(form,header,custom){
  form.append(header,tabs,list,custom);select('shown');
  form.addEventListener('submit',e=>{if(current!=='custom'){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-function removeMenu(id){
- const m=modules.find(m=>m[0]===id);if(!m||hiddenIds().has(id)||dialog.open)return;
- const form=make('form');form.method='dialog';const header=make('header');
- const title=make('h2',tr(m[1],m[2])),close=make('button','×');close.type='button';close.className='goldy-shortcut-close';close.setAttribute('aria-label',tr('关闭','Close'));close.onclick=()=>dialog.close();header.append(title,close);
- const hint=make('p',tr('只移除首页快捷入口，学习记录和模块功能不受影响。可在自定义中重新添加。','Only hides the home shortcut. Your learning records and module remain available. Add it back in Custom.'));
- const remove=make('button',tr('从首页移除','Remove from Home'));remove.type='button';remove.className='goldy-module-remove';remove.onclick=()=>{if(changeHidden(id,true))dialog.close()};
- form.append(header,hint,remove);dialog.replaceChildren(form);dialog.showModal();
+/* Replace the former long-press modal path only. The original manager,
+   storage key, choice handling, and re-add actions remain untouched. */
+const stage=document.getElementById('home-stage'),removeLayer=make('div');
+removeLayer.id='goldy-home-remove-layer';removeLayer.hidden=true;stage.append(removeLayer);
+let editing=false,hold=null,blockClick=null,layoutFrame=0;
+const removeButtons=new Map();
+for(const [id,zh,english] of modules){
+ const minus=make('button');minus.type='button';minus.dataset.removeId=id;
+ minus.setAttribute('aria-label',tr('从首页移除'+zh,'Remove '+english+' from Home'));
+ minus.onclick=e=>{e.preventDefault();e.stopPropagation();if(!editing)return;if(changeHidden(id,true))scheduleRemoveLayout();};
+ minus.hidden=true;removeButtons.set(id,minus);removeLayer.append(minus);
 }
-let hold=null,blockClick=null;
+function layoutRemoveButtons(){layoutFrame=0;if(!editing)return;
+ const sr=stage.getBoundingClientRect(),hr=stage.querySelector(':scope > [data-goldy-header-anchor]')?.getBoundingClientRect(),navRect=document.getElementById('goldy-nav')?.getBoundingClientRect();
+ const top=Math.max(sr.top,hr?.bottom||sr.top),bottom=Math.min(sr.bottom,navRect?.top||sr.bottom);
+ for(const [id,minus] of removeButtons){const card=moduleCard(id);const r=card?.getBoundingClientRect();
+  minus.hidden=!card||card.hidden||!r||!r.width||r.top<top||r.top+28>bottom||r.right<=sr.left||r.left>=sr.right;
+  if(!minus.hidden){minus.style.left=(r.left-sr.left+1)+'px';minus.style.top=(r.top-sr.top+1)+'px';}
+ }
+}
+function scheduleRemoveLayout(){if(editing&&!layoutFrame)layoutFrame=requestAnimationFrame(layoutRemoveButtons);}
+function exitRemoveMode(){editing=false;removeLayer.hidden=true;for(const minus of removeButtons.values())minus.hidden=true;}
+function removeMenu(id){if(!moduleIds.has(id)||hiddenIds().has(id)||dialog.open)return;editing=true;removeLayer.hidden=false;scheduleRemoveLayout();}
 function cancelHold(){if(hold)clearTimeout(hold.timer);hold=null}
-function holdCard(e){const a=e.target.closest('a.go-card[data-mode]');return a&&grid.contains(a)&&moduleIds.has(a.dataset.mode)?a:null}
+function holdCard(e){const a=e.target.closest?.('a.go-card[data-mode]');return a&&grid.contains(a)&&moduleIds.has(a.dataset.mode)?a:null}
 function invokeHold(a){cancelHold();blockClick={id:a.dataset.mode,until:Date.now()+1200};removeMenu(a.dataset.mode)}
 grid.addEventListener('pointerdown',e=>{const a=holdCard(e);if(!a||e.button!==0||!e.isPrimary)return;cancelHold();blockClick=null;hold={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>invokeHold(a),550)}},true);
 grid.addEventListener('pointermove',e=>{if(hold&&hold.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold()},true);
 for(const event of ['pointerup','pointercancel'])grid.addEventListener(event,e=>{if(hold&&hold.id===e.pointerId)cancelHold()},true);
 grid.addEventListener('pointerleave',e=>{if(e.target===grid)cancelHold()});
-grid.addEventListener('click',e=>{const a=holdCard(e);if(a&&blockClick?.id===a.dataset.mode&&Date.now()<blockClick.until){e.preventDefault();e.stopImmediatePropagation();blockClick=null}},true);
+grid.addEventListener('click',e=>{const a=holdCard(e);if(a&&(editing||(blockClick?.id===a.dataset.mode&&Date.now()<blockClick.until))){e.preventDefault();e.stopImmediatePropagation();blockClick=null}},true);
 grid.addEventListener('contextmenu',e=>{const a=holdCard(e);if(a){e.preventDefault();invokeHold(a)}},true);
 grid.addEventListener('keydown',e=>{const a=holdCard(e);if(a&&(e.key==='ContextMenu'||e.key==='F10'&&e.shiftKey)){e.preventDefault();invokeHold(a)}},true);
+document.addEventListener('pointerdown',e=>{if(editing&&!removeLayer.contains(e.target)&&!holdCard(e))exitRemoveMode();},true);
+document.addEventListener('keydown',e=>{if(editing&&e.key==='Escape'){e.preventDefault();exitRemoveMode();}},true);
+stage.addEventListener('scroll',scheduleRemoveLayout,true);window.addEventListener('resize',scheduleRemoveLayout);window.addEventListener('pagehide',exitRemoveMode);
+new ResizeObserver(scheduleRemoveLayout).observe(grid);
+new MutationObserver(scheduleRemoveLayout).observe(grid,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
 function open(){
  const old=read()?.choice||{},form=make('form');form.method='dialog';
  const title=make('h2',tr('自定义快捷入口','Custom shortcut')),close=make('button','×');close.type='button';close.className='goldy-shortcut-close';close.setAttribute('aria-label',tr('关闭','Close'));close.onclick=()=>dialog.close();

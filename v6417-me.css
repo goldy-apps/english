@@ -112,4 +112,4 @@ body[data-goldy-english-me] #me-companions>.me-angel{animation:goldy-me-idle-hov
 body[data-goldy-english-me] #app .angel-skills>.bilingual-head>h2{transform:translateY(-30px)}
 
 /* 20261215-1855: reduce the space between the skill heading and the four cards by 10px. */
-body[data-goldy-english-me] #app .angel-skills>.pte-grid{margin-top:-20px}
+body[data-goldy-english-me] #app .angel-skills>.pte-grid{margin-top:-35px}

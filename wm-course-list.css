@@ -1,3 +1,0 @@
-
-/* A1 basic list only; preserve existing purple theme and card structure. */
-.goldy-basic-course-list>.level-node{box-sizing:border-box;display:flex;align-items:center;min-height:42px;padding:.55rem .7rem;line-height:1.35;white-space:nowrap;font-size:clamp(.86rem,4vw,1rem);}

@@ -74,3 +74,11 @@ body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh�
 逐一验证资源路径及 MIME、只加载一次、依赖顺序、控制台错误、320/375/390/430px 中英文、首次语言及主题选择、注册或跳过、示意表头图文互不重叠、安装指引、分享、固定导航和安全区、已有数据及离线更新。账号真实流程与设备实际渲染单独验收，不用源码检查冒充真机通过。
 
 本清单修订不会自动修改现有应用页面，也不宣称各应用已接入成功。未来公共组件发布必须同步维护此清单和真实引用入口，不能仅更新其中一个 CSS 或 JS。
+
+## GA-INSTALL：桌面名称与图标同步（20261216）
+
+- 全系列应用接入/迁移时必须提供已确认的中英文桌面名称及两份 manifest 路径：`data-install-name-zh`、`data-install-name-en`、`data-manifest-zh`、`data-manifest-en`。不允许只配置一种语言或仅修改安装指引的演示文字。未选择语言时保留原有默认语言；已明确选择时，以当前应用既有语言存储键及通用选择状态为准。
+- 两份 manifest 的 `name`、`short_name` 和 `lang` 分别对应已确认语言；两份的 id、start_url、scope、display 及图标资源必须保持相同，保留既有安装身份。切换语言后，通用 header 的 syncInstallName 同步 document.title、apple-mobile-web-app-title、application-name、已有 og:title 及当前 manifest 链接；切换后重新触发安装，不使用旧的安装提示对象。刷新后仍按已选择语言恢复。
+- `data-install-logo` 使用该应用实际桌面图标（与 apple-touch-icon 同源、同设计版本），manifest 192/512 图标及 favicon 使用同一批准图案的对应尺寸，不用品牌通用图或页面展示图替代。仅改名称和安装资源引用，不更换已批准 Logo。
+- 验收分两层：源码/运行态检查两种语言的实际 manifest、meta、图标及指引一致；iOS Safari 和 Android 原生添加主屏幕确认框分别真机验证。系统已经安装的图标、用户自行编辑的名称、浏览器或系统缓存不由网页强制覆盖；不得把演示图或静态检查当作系统安装验证。不得为解释此限制新增未经授权的用户可见文案。
+- GA-HEADER / GA-NAV 同步必须检查真实交互：分享使用公共菜单，已启用账号的应用使用公共账号，设置入口应打开经确认的公共设置或已有获批设置页；不得以滚动到无关业务区替代。主导航只保留应用自身真实路由与图标，几何、颜色、选中态及空间由公共模板负责，删除冲突的私有导航样式。

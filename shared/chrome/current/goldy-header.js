@@ -36,16 +36,17 @@ const appUrl=script.dataset.url||`https://goldy-apps.github.io/${app}/`;
 const originalInstallName=script.dataset.installName||document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content||document.title||brand;
 const localizedInstall=Boolean(script.dataset.installNameZh&&script.dataset.installNameEn&&script.dataset.manifestZh&&script.dataset.manifestEn);
 const installName=()=>localizedInstall&&lang?(lang==='en'?script.dataset.installNameEn:script.dataset.installNameZh):originalInstallName;
-// GA-INSTALL: one metadata source for the selected locale. Preserve initial/default metadata until an explicit choice.
+// GA-INSTALL: full brand for share previews; separate approved short desktop name. Preserve default until explicit choice.
+const shareName=()=>lang==='en'?brand:(script.dataset.brandZh||document.body.dataset.titleZh||brand);
 function syncInstallName(){
  if(!localizedInstall||!valid(lang))return;
- const n=installName(),locale=lang==='en'?'en':'zh-CN';
+ const n=installName(),full=shareName(),locale=lang==='en'?'en':'zh-CN';
  document.documentElement.lang=locale;
- if(document.title!==n)document.title=n;
- const setMeta=(attribute,key)=>{let meta=document.querySelector('meta['+attribute+'="'+key+'"]');if(!meta){meta=el('meta');meta.setAttribute(attribute,key);document.head.append(meta)}if(meta.content!==n)meta.content=n};
- setMeta('name','apple-mobile-web-app-title');
- setMeta('name','application-name');
- setMeta('property','og:title');
+ if(document.title!==full)document.title=full;
+ const setMeta=(attribute,key,value)=>{let meta=document.querySelector('meta['+attribute+'="'+key+'"]');if(!meta){meta=el('meta');meta.setAttribute(attribute,key);document.head.append(meta)}if(meta.content!==value)meta.content=value};
+ setMeta('name','apple-mobile-web-app-title',n);
+ setMeta('name','application-name',n);
+ setMeta('property','og:title',full);
  let link=document.querySelector('link[rel="manifest"]');
  const href=lang==='en'?script.dataset.manifestEn:script.dataset.manifestZh;
  if(!link){link=el('link');link.rel='manifest';link.setAttribute('href',href);document.head.append(link);pending=null;directMode=false}

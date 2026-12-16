@@ -199,7 +199,8 @@
       "Keep each app's existing brand, logo, palette, language/storage keys, navigation, account policy and business data. No cloud upload or business sync is enabled by this recipe.",
       "For CSP-enabled consumers, verify same-origin assets plus SDK imports and auth endpoints; never loosen policy indiscriminately.",
       "Offline shell cache must include all same-origin transitive CSS/JS/config dependencies, including @import targets. Do not cache authentication requests or credentials. Handle live asset version updates and keep prior working shell until replacement succeeds.",
-      "Use --goldy-nav-height and measured --goldy-nav-space, never override shared height; adjacent matching surfaces consume --goldy-shell-surface. Localized install requires both approved names and both manifest paths with unchanged app identity."
+      "Use --goldy-nav-height and measured --goldy-nav-space, never override shared height; adjacent matching surfaces consume --goldy-shell-surface. Localized install requires both approved names and both manifest paths with unchanged app identity.",
+      "GA-MASTER-PROTECT: Verify the approved master in actual comparable runtime first; then inspect consumer paths, versions, dependencies, order, parameters, adapters, cache and CSS/DOM leakage. A consumer-only failure or a theoretical code risk is not evidence of a master defect. If the master works, fix only the consumer; if only the rule is deficient, update only documentation. Do not modify a working master or unrelated apps. Master changes require isolated reproduction or verifiable root-cause evidence excluding consumer interference, documented impact, regression and rollback, and the existing approval/release process. Scope business CSS to business containers; no global element rules may alter shared component internals."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",
@@ -225,7 +226,8 @@
       "Validate cloned-header logo/title/icons in separate grid cells; fit both languages on 320/375/390/430 CSS px.",
       "Test first-use language selection, hint, theme, skip, installation guide, share, account form when enabled; test existing users and navigation/scroll.",
       "Check CSP console, offline shell and service worker upgrade; verify actual Firebase flow only if already enabled.",
-      "Source verification does not establish actual Pages deployment or real-device pass."
+      "Source verification does not establish actual Pages deployment or real-device pass.",
+      "GA-MASTER-PROTECT acceptance: record master and consumer revisions, compare actual rendered and functional behavior at matched viewport, language and theme; verify style isolation, all controls visible and operable (including skip login), first guide, login, register, reset, settings, share and install as applicable. Check 320/375/390/430 CSS px, both languages, existing data, and changed-file scope. Report untested runtime/device cases; never infer master failure or declare synchronization from source checks alone."
     ],
     "entry": {
       "path": "/english/shared/chrome/current/goldy-loader.js",

@@ -59,8 +59,9 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
  const pad=0;const c=document.createElement('canvas');c.width=(mode==='new'&&side?NEW_SIDE_W:W+2*pad)*outputScale;c.height=(mode==='new'?(side?NEW_SIDE_H:H+NEW_TOP):H)*outputScale;const x=c.getContext('2d');x.scale(outputScale,outputScale);x.translate(OX+pad,mode==='new'?NEW_TOP:0);x.imageSmoothingQuality='high';
  const h=images.get(frameHead(actor,frame)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
- const headX=0;
- const headY=actor===CAL?CAL_HEAD_DY:0;
+ const jackSide=actor===JACK&&side;
+ const headX=jackSide?30:0;
+ const headY=(actor===CAL?CAL_HEAD_DY:0)+(jackSide?-10:0);
  x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
  if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale+20,gh=LOGICAL_H*scale+20,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0-10,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);x.drawImage(b,r.x,r.y,r.w,r.h)}else{const bw=b.width/S+20,bh=b.height/S+20;const ox=-10,dy=-35;if(!side){x.drawImage(b,ox,dy,bw,bh)}else{const dx=ox+WHITE_BODY_DX;const sx=130,sy=0,sw=275,sh=108,rx=bw/b.width,ry=bh/b.height;const draw=(a,z,w,h,offset)=>{if(w>0&&h>0)x.drawImage(b,a,z,w,h,offset+a*rx,dy+z*ry,w*rx,h*ry)};draw(0,0,sx,b.height,dx);draw(sx+sw,0,b.width-sx-sw,b.height,dx);draw(sx,sh,sw,b.height-sh,dx);draw(sx,sy,sw,sh,ox)}}

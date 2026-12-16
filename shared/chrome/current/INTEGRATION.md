@@ -1,5 +1,7 @@
 # Goldy Apps 统一加载入口（20261215-1811）
 
+> **通用规则唯一依据：** [主站 Goldy Apps 通用规则本](https://github.com/goldy-apps/goldy-apps.github.io/blob/main/GOLDY-APPS-COMMON-RULES.md)。本文件仅为实际加载器技术接入说明；不另维护通用规则或代码本。接入前核对正式母版实际运行资源，若与本说明有差异先报告，不擅改母版。
+
 今后新接入或迁移应用只使用一个固定的公共脚本地址，母版及依赖由 manifest.json 统一管理。此前手工引用清单仅用于维护、诊断及回滚，不得和加载器同时使用。
 
 ```html

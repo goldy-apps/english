@@ -60,7 +60,7 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
  const h=images.get(frameHead(actor,frame)),b=images.get(bodyName(mode,n));
  if(mode!=='white'){const halo=images.get('gold-halo');x.drawImage(halo,side?330:345,20,365,128)}
  const jackSide=actor===JACK&&side;
- const headX=jackSide?30:0;
+ const headX=jackSide?-30:0;
  const headY=(actor===CAL?CAL_HEAD_DY:0)+(jackSide?-10:0);
  x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线

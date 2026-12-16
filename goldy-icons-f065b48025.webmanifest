@@ -1,11 +1,11 @@
 {
-  "name": "Goldy Magic English",
+  "name": "Goldy English",
   "short_name": "Goldy English",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffaf0",
-  "lang": "zh-CN",
+  "lang": "en",
   "icons": [
     {
       "src": "goldy-icon-f065b48025-192.png",

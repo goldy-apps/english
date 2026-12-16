@@ -45,7 +45,7 @@ function mount(host,opt){
  data.append(node('p','gp-note',t('备份偏好仅保存在本机，不改变现有账号同步；未接通的功能不会上传、同步、删除或绑定数据。','Backup preferences are local and do not change existing account sync. Pending features do not upload, sync, delete or connect data.')));
  }
  async function scan(){try{cacheInfo=await inspectCache(app,scope);cacheError=false}catch{cacheInfo=null;cacheError=true}draw()}
- draw();void scan();return {refresh:draw};
+ draw();void scan();return {refresh:draw,open(next){if(!['me','security','cache','about'].includes(next))return;route=next;draw();if(next==='cache')void scan()}};
 }
 window.GoldyPersonalCenter={mount,inspectCache,clearCache,ownsCache,ownRequest};
 })();

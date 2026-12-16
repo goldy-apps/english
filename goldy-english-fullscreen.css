@@ -75,3 +75,8 @@ html[data-goldy-fullscreen="english"] #goldy-home-folder-dialog .goldy-folder-it
 html[data-goldy-fullscreen="english"] #goldy-home-folder-dialog .goldy-folder-item svg{width:23px;height:23px;fill:none;stroke:currentColor;}
 html[data-goldy-fullscreen="english"] #goldy-home-folder-dialog .goldy-folder-extract{position:absolute;top:-5px;left:-5px;width:23px;height:23px;border-radius:50%;background:#f7f7f2;color:#333;border:1px solid #fff;padding:0;z-index:2;}
 html[data-goldy-fullscreen="english"] #goldy-home-folder-dialog .goldy-folder-hint{font-size:12px;margin:12px 0 0;}
+
+/* Home / Me only: paint the bottom safe area with the selected scene, not white. Keep the navigation and artwork geometry unchanged. */
+html[data-goldy-fullscreen="english"]:has(body:is([data-goldy-english-surface="home"],[data-goldy-english-me]):not([data-goldy-shared-home])){height:100%;min-height:100lvh!important;background-attachment:scroll!important;background-size:cover!important;background-position:center top!important;background-color:var(--goldy-safari-tint,#EDE2FA)!important;}
+html[data-goldy-fullscreen="english"] body:is([data-goldy-english-surface="home"],[data-goldy-english-me]):not([data-goldy-shared-home]){min-height:100lvh!important;margin-bottom:0!important;background-color:transparent!important;}
+html[data-goldy-fullscreen="english"] body:is([data-goldy-english-surface="home"],[data-goldy-english-me]):not([data-goldy-shared-home])::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background-image:var(--goldy-fullscreen-scene,none);background-size:100vw auto;background-position:center bottom;background-repeat:no-repeat;background-color:var(--goldy-safari-tint,#EDE2FA);pointer-events:none;z-index:0;}

@@ -146,7 +146,7 @@
   },
   "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten. New consumers use the single live.loader; old consumers must migrate once. No per-app edits for subsequent shared dependency changes within this contract.",
   "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged.",
-  "dependencyRevision": "20261216-ga-install-locale",
+  "dependencyRevision": "20261216-ga-install-locale-r2",
   "integration": {
     "authoritative": true,
     "documentation": "/english/shared/chrome/current/INTEGRATION.md",
@@ -201,7 +201,7 @@
       "Offline shell cache must include all same-origin transitive CSS/JS/config dependencies, including @import targets. Do not cache authentication requests or credentials. Handle live asset version updates and keep prior working shell until replacement succeeds.",
       "Use --goldy-nav-height and measured --goldy-nav-space, never override shared height; adjacent matching surfaces consume --goldy-shell-surface. Localized install requires both approved names and both manifest paths with unchanged app identity.",
       "GA-MASTER-PROTECT: Verify the approved master in actual comparable runtime first; then inspect consumer paths, versions, dependencies, order, parameters, adapters, cache and CSS/DOM leakage. A consumer-only failure or a theoretical code risk is not evidence of a master defect. If the master works, fix only the consumer; if only the rule is deficient, update only documentation. Do not modify a working master or unrelated apps. Master changes require isolated reproduction or verifiable root-cause evidence excluding consumer interference, documented impact, regression and rollback, and the existing approval/release process. Scope business CSS to business containers; no global element rules may alter shared component internals.",
-      "GA-INSTALL locale candidate: selected language updates title, Apple/application-name and og:title metadata plus localized manifest; no choice preserves default. Verify actual native share preview separately from Add to Home Screen. iOS rich-link crawlers may not execute JS; one static URL cannot guarantee per-user localized previews. Do not change app identity or data."
+      "GA-INSTALL locale candidate: full localized brand (data-brand/data-brand-zh) in document.title and og:title; approved localized desktop name in Apple/application-name, manifest name/short_name and install confirmation. Native share and installation UI may choose different sources or cached HTML; verify separately. No identity or data changes."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

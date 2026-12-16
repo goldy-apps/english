@@ -74,7 +74,7 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
   x.restore();
  }else{x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);}
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
- if(mode==='gold'){const scale=(LOGICAL_W+50)/LOGICAL_W,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale,gh=LOGICAL_H*scale,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);if(side){
+ if(mode==='gold'){const scale=1,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale,gh=LOGICAL_H*scale,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+10,y0,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);if(side){
    // Keep the original halo placement while the replacement body moves.
    const originalScale=(1184+20+NEW_BODY_EXTRA_W)/(1184+20);
    x.drawImage(images.get('new-side-halo'),614+(-10-614)*originalScale+NEW_BODY_DX-30,435+(-35-435)*originalScale,1204*originalScale,1468*originalScale);
@@ -154,7 +154,7 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.x+1072*r.w/1184,NEW_TOP+r.y+216*r.h/1448]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=(LOGICAL_W+50)/LOGICAL_W;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
+window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.x+1072*r.w/1184,NEW_TOP+r.y+216*r.h/1448]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=1;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;prefs=readPrefs();window.dispatchEvent(new Event('wm-companions-change'))});
 // Ensure both actors use the same outfit engine, even on pages without the v64 loader.
 const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress;delete img.dataset.goldyOutfit}return prior(img,id,action)}}

@@ -20,7 +20,7 @@ function newBodyRect(n,w,h){
  const bw=w+20,bh=h+20,scale=(bw+(side?0:NEW_BODY_EXTRA_W))/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
  const ax=n===3?614:543,ay=n===3?435:n===2?450:420;
- return {x:ax+(-10-ax)*scale+NEW_BODY_DX-(side?30:0),y:ay+(-35-ay)*scale-(side?10:0),w:bw*scale,h:bh*scale};
+ return {x:ax+(-10-ax)*scale+NEW_BODY_DX-(side?30:0),y:ay+(-35-ay)*scale+(side?5:0),w:bw*scale,h:bh*scale};
 }
 const S=.5, images=new Map(), loading=new Map(), rendered=new Map();
 const file=(n)=>ROOT+n+'?v='+(n==='new-body-side.webp'?'20261216-1719':n.startsWith('cal-head')?'20261214-neck1':V);

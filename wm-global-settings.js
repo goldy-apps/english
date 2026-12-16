@@ -1,6 +1,14 @@
 /* Shared playback settings for learning pages. Keeps speech synthesis and recorded input separate. */
 (() => {
   'use strict';
+  const displaySource = document.currentScript?.src;
+  if (location.pathname.startsWith('/english/') && displaySource) {
+    const root = new URL('shared/profile/current/', displaySource);
+    const css = document.createElement('link'); css.rel='stylesheet'; css.href=new URL('goldy-display-settings.css?v=20261217-0642',root).href;document.head.append(css);
+    const script=document.createElement('script');script.src=new URL('goldy-display-settings.js?v=20261217-0642',root).href;
+    script.onload=()=>{const adapter=document.createElement('script');adapter.src=new URL('goldy-english-display-adapter.js?v=20261217-0642',displaySource).href;document.head.append(adapter)};
+    document.head.append(script);
+  }
   const accountOnly = document.currentScript?.hasAttribute('data-goldy-account-only') || false;
   const STORAGE_KEY = 'goldy-global-learning-settings-v1';
   const DEFAULT_SPEED = 1;
@@ -75,6 +83,7 @@
     const dialog = ensureDialog();
     window.GoldyEnglishTheme?.mountPicker?.(dialog);
     updateControls();
+    window.dispatchEvent(new Event('goldy:settings-open'));
     if (!dialog.open) dialog.showModal();
   }
   function openAccount() {

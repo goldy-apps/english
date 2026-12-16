@@ -74,7 +74,17 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
   x.restore();
  }else{x.drawImage(h,headX,headY,LOGICAL_W,LOGICAL_H);}
  // 衣服整体放大20（中心不动、上下同时长大）；金羽蓝晶身体水平居中对齐头部中线
- if(mode==='gold'){const scale=1,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale,gh=LOGICAL_H*scale,y0=ay*(1-scale)+dy-25;x.drawImage(b,LOGICAL_W/2-gw/2+(side?30:5),side?y0-10:y0-5,gw,gh)}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);if(side){
+ if(mode==='gold'){const scale=1,ay=side?448:428,dy=side?0:30,gw=LOGICAL_W*scale,gh=LOGICAL_H*scale,y0=ay*(1-scale)+dy-25;if(side){
+   // Pivot at the waist: the upper garment moves 10 logical pixels forward, without moving the head or halo.
+   const bodyX=LOGICAL_W/2-gw/2+30,bodyY=y0-10;
+   const waistX=535,waistY=650,upperY=450;
+   x.save();
+   x.translate(waistX,waistY);
+   x.rotate(Math.asin(10/(waistY-upperY)));
+   x.translate(-waistX,-waistY);
+   x.drawImage(b,bodyX,bodyY,gw,gh);
+   x.restore();
+  }else{x.drawImage(b,LOGICAL_W/2-gw/2+5,y0-5,gw,gh)}}else if(mode==='new'){const r=newBodyRect(n,b.width/S,b.height/S);if(side){
    // Keep the original halo placement while the replacement body moves.
    const originalScale=(1184+20+NEW_BODY_EXTRA_W)/(1184+20);
    x.drawImage(images.get('new-side-halo'),614+(-10-614)*originalScale+NEW_BODY_DX-30,435+(-35-435)*originalScale,1204*originalScale,1468*originalScale);

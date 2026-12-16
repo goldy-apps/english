@@ -107,3 +107,5 @@ body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh�
 ## GA-NAV 唯一实际母版（2026-12-16）
 
 英语 v6418-ui.css 移除旧 65px 导航 import，仅加载 current/goldy-nav.css；current 文件直接持有已确认 50px 实际规则，不再跳转历史文件。合并原层叠中重复的 auto-height/旧边距声明，保留实际最终值、选中态、图标、字号、主题和横向安全区。根节点提供共享高度和默认滚动占位，实际测量仍优先。固定历史文件仅保留回滚及潜在固定消费者兼容，不作为当前运行依赖。共享组合表头依赖不变；同一导航最终几何由 current 文件控制。未做真机验收，不宣称线上修复完成。
+
+本次导航源码及局部 Chromium fixture 测试通过：英语与邮箱两种 DOM、320/375/390/430/874 CSS px、中英文共20组，实际高度50px、按钮44px、图标23px、文字12px、图文间距2px、底留白5px。不是完整线上App或iPhone验收。13个现有英语页面更新 CSS 缓存版本；其他业务不改。回滚基准 6b99a1531d44c4e83870c2a4b2dfabad9c381d73。按已授权测试发布，真机和 Pages 部署未核实。

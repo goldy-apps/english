@@ -17,7 +17,7 @@ const W=1248,H=1520,OX=64, LOGICAL_W=1086, LOGICAL_H=1448;
 const WHITE_BODY_DX=-40, CAL_HEAD_DY=5, NEW_BODY_EXTRA_W=200, NEW_BODY_DX=20, NEW_SIDE_W=1364, NEW_TOP=48, NEW_SIDE_H=1608;
 function newBodyRect(n,w,h){
  const side=n===3;
- const bw=w+20,bh=h+20,scale=(bw+NEW_BODY_EXTRA_W-(side?30:0))/bw;
+ const bw=w+20,bh=h+20,scale=(bw+(side?70:NEW_BODY_EXTRA_W))/bw;
  // Preserve the current collar position, using the corresponding pose anchor.
  const ax=n===3?614:543,ay=n===3?435:n===2?450:420;
  return {x:ax+(-10-ax)*scale+NEW_BODY_DX-(side?30:0),y:ay+(-35-ay)*scale-(side?20:0),w:bw*scale,h:bh*scale};

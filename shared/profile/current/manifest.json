@@ -1,0 +1,14 @@
+{
+  "owner": "goldy-apps/english",
+  "version": "20261217-0621",
+  "status": "candidate; not yet approved as live master",
+  "styles": [
+    "/english/shared/profile/current/goldy-personal-center.css"
+  ],
+  "scripts": [
+    "/english/shared/profile/current/goldy-personal-center.js"
+  ],
+  "api": "GoldyPersonalCenter.mount(host,{app,lang,user,brand,officialStatus,actions})",
+  "cachePolicy": "Explicit disposable namespace goldy-disposable-<app>-*, GET same-origin requests under /<app>/. No IndexedDB, shared cache, service worker, native HTTP cache or existing business data deletion.",
+  "integration": "Load both files once; mount on app-owned Me host. Actual callbacks only. No automatic migration."
+}

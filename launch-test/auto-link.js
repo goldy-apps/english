@@ -17,7 +17,7 @@ if(!user?.emailVerified){
 }
 if(Notification.permission!=='granted')return;
 if(lastUid===user.uid&&Date.now()-lastSync<300000)return;
-const reg=await navigator.serviceWorker.register('/english/launch-test/sw.js?v=20261217-1600',{scope:'/english/launch-test/'});await active(reg);
+const reg=await navigator.serviceWorker.register('/english/launch-test/sw.js?v=20261217-1621',{scope:'/english/launch-test/'});await active(reg);
 let sub=await reg.pushManager.getSubscription();const pub=await call('/key');const wanted=bytes(pub.publicKey);
 if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}
 // Prior system permission only; never silently request notification permission.

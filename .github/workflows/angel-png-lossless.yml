@@ -1,0 +1,71 @@
+name: Angel PNG exact lossless compression
+on:
+  push:
+    branches: ['candidate/20261217-angel-png-lossless']
+    paths: ['.github/workflows/angel-png-lossless.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Recompress PNG image streams without altering any pixels or metadata
+        run: |
+          python - <<'PY'
+          import pathlib, struct, zlib, json, os, hashlib
+          targets=["v64-cal-01.png","v64-cal-02.png","v64-cal-03.png","v64-cal-04.png","v64-cal-05.png","v64-cal-06.png","jack-original-01.png","jack-original-02.png","jack-original-03.png","jack-original-04.png"]
+          magic=b'\x89PNG\r\n\x1a\n'
+          def chunks(data):
+              assert data[:8]==magic
+              p=8; parts=[]
+              while p<len(data):
+                  assert p+12<=len(data)
+                  n=struct.unpack_from('>I',data,p)[0]; end=p+12+n
+                  assert end<=len(data)
+                  kind=data[p+4:p+8]; payload=data[p+8:p+8+n]
+                  assert zlib.crc32(kind+payload)==struct.unpack_from('>I',data,p+8+n)[0]
+                  parts.append((kind,payload,data[p:end]))
+                  p=end
+              assert parts[-1][0]==b'IEND'
+              return parts
+          def pack(kind,payload):
+              return struct.pack('>I',len(payload))+kind+payload+struct.pack('>I',zlib.crc32(kind+payload))
+          def signature(data):
+              parts=chunks(data)
+              return ([raw for kind,payload,raw in parts if kind!=b'IDAT'],hashlib.sha256(zlib.decompress(b''.join(payload for kind,payload,raw in parts if kind==b'IDAT'))).hexdigest())
+          report=[]
+          for name in targets:
+              p=pathlib.Path(name); original=p.read_bytes(); parts=chunks(original); best=original
+              ids=[i for i,(k,_,__) in enumerate(parts) if k==b'IDAT']
+              if not ids or ids!=list(range(ids[0],ids[-1]+1)) or any(k in (b'acTL',b'fdAT',b'fcTL') for k,_,__ in parts):
+                  report.append({'file':name,'status':'skipped non-static or nonstandard PNG','before':len(original),'after':len(original),'saved':0}); continue
+              raw=zlib.decompress(b''.join(parts[i][1] for i in ids))
+              for strategy in (zlib.Z_DEFAULT_STRATEGY,zlib.Z_FILTERED,zlib.Z_RLE,zlib.Z_HUFFMAN_ONLY):
+                  for mem in (8,9):
+                      encoder=zlib.compressobj(9,zlib.DEFLATED,15,mem,strategy)
+                      stream=encoder.compress(raw)+encoder.flush()
+                      new=magic+b''.join(x[2] for x in parts[:ids[0]])+pack(b'IDAT',stream)+b''.join(x[2] for x in parts[ids[-1]+1:])
+                      if len(new)<len(best):
+                          assert signature(new)==signature(original),name
+                          best=new
+              if len(best)<len(original): p.write_bytes(best)
+              report.append({'file':name,'status':'exact','before':len(original),'after':len(best),'saved':len(original)-len(best)})
+          print('STATIC_PNG_RESULTS '+json.dumps(report))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### PNG exact compression report\n\n|File|Before|After|Saved|Status|\n|---|---:|---:|---:|---|\n')
+              for r in report: f.write('|{file}|{before}|{after}|{saved}|{status}|\n'.format(**r))
+          PY
+      - name: Commit only verified smaller assets to candidate
+        run: |
+          test "$GITHUB_REF_NAME" = "candidate/20261217-angel-png-lossless"
+          git add -- v64-cal-01.png v64-cal-02.png v64-cal-03.png v64-cal-04.png v64-cal-05.png v64-cal-06.png jack-original-01.png jack-original-02.png jack-original-03.png jack-original-04.png
+          if git diff --cached --quiet; then
+            echo "No strictly smaller assets; originals retained."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Exact angel PNG scanline compression"
+          git push origin HEAD:"$GITHUB_REF_NAME"

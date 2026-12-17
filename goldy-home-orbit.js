@@ -170,7 +170,7 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  const toolTop=firstTop; // visible capsule begins at least 12px below the feet
  const statsTop=compactTools?toolTop+homeTools.offsetHeight+4:Math.max(0,Math.max(firstTop,foot+8)-statsShift);
  const statsNudge=compactTools?0:5; // 8px visible capsule-to-panel clearance
- const skillTop=statsTop+(stat?.offsetHeight||0)+59/2+10-(shared?0:35);
+ const skillTop=statsTop+(stat?.offsetHeight||0)+59/2+10-(shared?0:20);
  px(home,'--go-orbit-top',orbitTop);px(home,'--go-skill-top',skillTop);px(home,'--go-stats-top',statsTop+statsNudge);
  if(compactTools){
    const pr=toolParent.getBoundingClientRect();

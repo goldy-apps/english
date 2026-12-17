@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-2231",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "Production English Web Push launch: explicit device pairing, browser capability, push confirmation. Other apps unchanged; runtime validation pending.",
+  "status": "English app launch without manual pairing: existing notification binding retained; separate unlinked iOS browser uses honest manual-open guidance.",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-2231/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-2231/goldy-nav.css",
@@ -146,7 +146,7 @@
   },
   "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten. New consumers use the single live.loader; old consumers must migrate once. No per-app edits for subsequent shared dependency changes within this contract.",
   "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged.",
-  "dependencyRevision": "20261217-1538-profile-inline",
+  "dependencyRevision": "20261217-1548-no-pair-code",
   "integration": {
     "authoritative": true,
     "documentation": "/english/shared/chrome/current/INTEGRATION.md",
@@ -204,7 +204,7 @@
       "GA-INSTALL locale candidate: full localized brand (data-brand/data-brand-zh) in document.title and og:title; approved localized desktop name in Apple/application-name, manifest name/short_name and install confirmation. Native share and installation UI may choose different sources or cached HTML; verify separately. No identity or data changes.",
       "GA-NAV: current/goldy-nav.css is the actual canonical runtime stylesheet, not an import wrapper. English v6418-ui.css references only this shared navigation; do not load the 65px legacy runtime. fixed.navCSS is historical provenance, not a dependency.",
       "GA-FIRST app-first candidate: language, Open APP, No APP? Sign up (expand original account UI). Preserve settings theme picker, account modes, email verification and install guide. Restore existing Firebase session only within its accessible storage; do not transfer credentials or assume iOS PWA capture. Never claim a launch or business-data synchronization from a link.",
-      "GA-FIRST English remote launch requires an installed app, notification consent, and one-time device pairing. No browser login is required. A binding can only request push; it is not a Goldy Account credential. No business-data access. Native system notification formatting is OS-controlled."
+      "GA-FIRST English notification launch: no manual pairing code. An authorized subscription can send only an open notification, not authenticate a user. Existing browser bindings remain valid. iOS browser and installed PWA have isolated storage; unknown browsers show a desktop-open hint without falsely claiming notification delivery."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

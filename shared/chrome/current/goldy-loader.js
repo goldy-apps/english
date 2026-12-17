@@ -38,7 +38,10 @@
    if(!item.path)continue;
    if(item.role==='shared-account'&&local)continue;
    if(item.role==='main-navigation-spacing'&&!document.querySelector('[data-goldy-main-nav]'))continue;
-   if(findExisting('script','src',item.path))throw Error('Duplicate shared script: '+item.path);
+   const existing=findExisting('script','src',item.path);
+   // Existing business code may need the canonical time API before its adapter initializes.
+   if(existing&&item.role==='header-and-cloned-title-fit'&&existing.hasAttribute('data-goldy-preloaded')&&window.GoldyTime)continue;
+   if(existing)throw Error('Duplicate shared script: '+item.path);
    await new Promise((resolve,reject)=>{
     const el=document.createElement('script');el.async=false;el.src=url(item.path);
     if(item.role==='shared-header')for(const [key,value] of Object.entries(config))el.dataset[key]=value;

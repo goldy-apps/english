@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-2231",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "English APP launch: local notification first in installed context; remote account-linked fallback in browser; no pairing code.",
+  "status": "English browser-entry automatic wake, independent of once-daily guide; existing authorized remote device required.",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-2231/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-2231/goldy-nav.css",
@@ -207,7 +207,8 @@
       "GA-INSTALL daily automatic guide: in browser mode show the install guide automatically at most once per app and browser-local calendar day, record the date when shown, suppress repeat automatic displays after dismissal/reload/back navigation, and allow the next local day on the next eligible opening. In standalone/fullscreen app mode never automatically show the install guide. User-requested installation guidance remains available at any time. First-use language/account flow remains independent; do not reset stored account, theme or business data.",
       "GA-TIME early business initialization: if a consumer needs GoldyTime before its adapter, preload the exact canonical header-and-cloned-title-fit script once with data-goldy-preloaded; the loader reuses it only when GoldyTime exists. Existing account identity may be explicitly provided by the app adapter through accountIdentity to preserve its Firebase app name and web registration; default identity is unchanged.",
       "GA-FIRST English notification launch: verified Goldy Account session locates the latest authorized desktop subscription. No manual pairing. Existing permission can be restored on opening the desktop app. An anonymous separate browser cannot identify a private target; no false notification delivery claim. Device storage uses expiring registry; notification is only an open request, not a login credential.",
-      "GA-FIRST English local-first launch: user-activated in-scope link attempts installed APP routing; only actual standalone context may send its local notification, using granted permission or an explicit authorization click. Local send never depends on account or server. Browser fallback may use the existing verified account remote subscription; lack of notification is not evidence that APP is uninstalled. Preserve entry row and all other applications."
+      "GA-FIRST English local-first launch: user-activated in-scope link attempts installed APP routing; only actual standalone context may send its local notification, using granted permission or an explicit authorization click. Local send never depends on account or server. Browser fallback may use the existing verified account remote subscription; lack of notification is not evidence that APP is uninstalled. Preserve entry row and all other applications.",
+      "GA-FIRST English browser entry launch 20261217-1643: independently of the daily install guide, each visible browser document entry attempts an account-linked remote open request once. Existing verified session and authorized device are required; no user gesture, login form, permission prompt, popup or pairing code is introduced. Same-tab entries within eight seconds are deduplicated; standalone APP entry does not self-notify. Preserve existing local notification/manual fallback and all other applications."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

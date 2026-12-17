@@ -128,7 +128,18 @@
       "data-account-mode (local or enabled; required on loader)",
       "data-install-name-zh / data-install-name-en",
       "data-manifest-zh / data-manifest-en"
-    ]
+    ],
+    "initialDocumentMetadata": {
+      "required": true,
+      "source": "goldy-brand-registry.js (canonical app-specific bilingual identities)",
+      "htmlLang": "zh-CN",
+      "documentTitle": "desktop.en",
+      "appleMobileWebAppTitle": "desktop.en",
+      "applicationName": "desktop.en",
+      "ogTitle": "brand.en",
+      "manifestHref": "manifest.en",
+      "runtimeLocale": "After the user selects or restores a confirmed language, existing shared header syncInstallName updates document language, titles and manifest using that language; keep both locale files and existing app identity."
+    }
   },
   "geometry": {
     "navHeight": 50,
@@ -216,7 +227,8 @@
       "GA-FIRST English browser entry launch 20261217-1643: independently of the daily install guide, each visible browser document entry attempts an account-linked remote open request once. Existing verified session and authorized device are required; no user gesture, login form, permission prompt, popup or pairing code is introduced. Same-tab entries within eight seconds are deduplicated; standalone APP entry does not self-notify. Preserve existing local notification/manual fallback and all other applications.",
       "GA-FIRST English 20261217-1651: installation step one Previous returns to the entry guide in browser mode, including daily automatic installation guide. Confirmation view centers in the viewport, uses the saved APP theme and equal side-by-side Cancel/Confirm buttons. Cancel goes back in current history, falling back to APP home when history is absent. Preserve automatic launch 1643 and notification sender/worker unchanged.",
       "GA-FIRST English 20261217-1709: tapping the system notification opens the actual APP homepage immediately, without a secondary confirmation dialog. Consume the notification landing marker to avoid duplicate wake; accept the legacy confirmation marker for cached links. Preserve automatic browser-entry wake, daily guide and Previous behavior, account/session and notification worker.",
-      "GA-BRAND: canonical bilingual app identities from goldy-brand-registry.js; full brand for share/notification, localized desktop name for manifest; preserve existing install identity and app-local language key. Never route by text or use another app's notification subscription."
+      "GA-BRAND: canonical bilingual app identities from goldy-brand-registry.js; full brand for share/notification, localized desktop name for manifest; preserve existing install identity and app-local language key. Never route by text or use another app's notification subscription.",
+      "GA-INSTALL initial metadata (20261218): all Goldy Apps and the website must declare html lang=zh-CN, initial document.title/Apple title/application-name=approved desktop.en, og:title=brand.en, and the English manifest as the single initial href. Keep both localized manifests and shared runtime selection; do not choose initial names from OS language or alter app identity, logos, account or business data. Initial metadata and runtime localized metadata are separate stages; each field has one effective value at a time."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

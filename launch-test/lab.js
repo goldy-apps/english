@@ -1,25 +1,19 @@
 (()=>{'use strict';
-const mode=document.getElementById('mode'),state=document.getElementById('state'),send=document.getElementById('send'),result=document.getElementById('result');
-const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
-mode.textContent=standalone?'当前环境：桌面 APP':'当前环境：浏览器（请从桌面 APP 进入实验）';
-const u=new URL(location.href);
-if(u.searchParams.get('via')==='notification'){result.hidden=false;result.textContent=standalone?'已通过通知进入桌面 APP。':'已通过通知打开页面，但当前未检测到独立 APP 模式。';u.searchParams.delete('via');history.replaceState(null,'',u)}
-if(!standalone){state.textContent='苹果设备必须从已安装的桌面 APP 内授权通知。浏览器无需登录，但无法代替桌面 APP 获得通知权限。';return}
-if(!('serviceWorker'in navigator)||!('Notification'in window)){state.textContent='当前系统未提供通知或 Service Worker 接口。';return}
-let registration;
-(async()=>{try{
-registration=await navigator.serviceWorker.register('./sw.js?v=20261217-1444',{scope:'./'});
-if(!registration.active){const worker=registration.installing||registration.waiting;if(worker)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('通知组件启动超时')),15000);const check=()=>{if(worker.state==='activated'){clearTimeout(timer);worker.removeEventListener('statechange',check);resolve()}else if(worker.state==='redundant'){clearTimeout(timer);reject(Error('通知组件启动失败'))}};worker.addEventListener('statechange',check);check()})}
-if(!registration.active)throw Error('通知组件尚未激活');
-state.textContent='通知组件已就绪。当前权限：'+Notification.permission;send.disabled=false;
-}catch(e){state.textContent='初始化失败：'+e.message}})();
-send.addEventListener('click',async()=>{
-if(!registration?.active)return;send.disabled=true;
-try{
-let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();
-if(permission!=='granted'){state.textContent='通知未获授权。请在系统设置中检查魔法英语的通知权限。';return}
-await registration.showNotification('金耀魔法英语',{body:'点击这条通知，重新打开魔法英语桌面 APP。',icon:'../goldy-icon-f065b48025-192.png',tag:'goldy-launch-lab',data:{test:'goldy-launch-lab'}});
-state.textContent='已请求系统显示测试通知。请返回桌面，打开通知中心并点击这条通知。';
-}catch(e){state.textContent='通知发送失败：'+e.message}finally{send.disabled=false}
-});
+const api='https://goldy-apps-launch.onrender.com',key='goldy.english.launch-binding.v1',u=new URL(location.href),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+const en=u.searchParams.get('lang')==='en'||(!u.searchParams.has('lang')&&(()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'}catch{return false}})());const t=(z,e)=>en?e:z;document.documentElement.lang=en?'en':'zh-CN';
+const $=id=>document.getElementById(id),heading=$('heading'),intro=$('intro'),state=$('state'),action=$('action'),reset=$('reset'),code=$('code'),pair=$('pair');
+$('brand').textContent=t('金耀魔法英语','Goldy Magic English');$('back').textContent=t('返回魔法英语','Back to Goldy English');
+let reg,binding='';try{binding=localStorage.getItem(key)||''}catch{}
+const status=s=>{state.textContent=s};
+async function call(path,body){const r=await fetch(api+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(30000)});const j=await r.json();if(!r.ok){const e=Error(j.error||'request failed');e.status=r.status;throw e}return j}
+function button(label,fn){action.textContent=label;action.disabled=false;action.onclick=async()=>{action.disabled=true;try{await fn()}catch(e){status(t('操作未完成：','Unable to complete: ')+e.message)}finally{action.disabled=false}}}
+function bytes(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0))}
+function browser(){heading.textContent=t('打开 APP','Open APP');code.hidden=true;pair.hidden=!!binding;pair.placeholder=t('输入桌面 APP 显示的配对码','Enter the code shown in the APP');reset.hidden=!binding;reset.textContent=t('解除此浏览器绑定','Unlink this browser');reset.onclick=()=>{binding='';try{localStorage.removeItem(key)}catch{}status('');browser()};
+intro.textContent=binding?t('已绑定桌面 APP，无需登录网页。','APP linked. No browser sign-in required.'):t('首次使用，请从手机桌面打开魔法英语，在分享菜单选择「APP 唤醒与授权」，生成一次性配对码。','First time: open Goldy English from your Home Screen, choose App launch & authorization in the share menu, and generate a pairing code.');
+button(binding?t('发送打开请求','Send open request'):t('绑定并打开 APP','Link and open APP'),async()=>{if(!binding){if(!pair.value.trim())throw Error(t('请输入配对码','Enter pairing code'));const p=await call('/pair/redeem',{code:pair.value});binding=p.binding;try{localStorage.setItem(key,binding)}catch{}pair.value='';browser()}status(t('正在发送打开请求…','Sending request…'));try{await call('/open',{binding});status(t('通知请求已提交，请点击手机收到的通知。','Request submitted. Tap the notification on your phone.'))}catch(e){if(e.status===410||e.status===401){binding='';try{localStorage.removeItem(key)}catch{}browser()}throw e}})}
+async function device(){heading.textContent=t('APP 唤醒与授权','App launch & authorization');intro.textContent=t('首次授权通知并生成配对码，以后网页版可主动发送打开请求。','Allow notifications and generate a pairing code once. Linked browsers can then request to open the APP.');
+if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window)){status(t('当前系统不支持远程通知。','Remote notifications are unavailable.'));return}
+try{reg=await navigator.serviceWorker.register('./sw.js?v=20261217-1512',{scope:'./'});if(!reg.active)await navigator.serviceWorker.ready;const pub=await call('/key');status(t('请选择授权。','Ready to authorize.'));button(t('授权并生成配对码','Authorize and generate code'),async()=>{let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted')throw Error(t('请在系统设置允许通知','Allow notifications in system settings'));let sub=await reg.pushManager.getSubscription();const wanted=bytes(pub.publicKey);if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wanted});const data=await call('/pair/create',{subscription:sub.toJSON()});code.textContent=data.code.match(/.{1,4}/g).join('-');code.hidden=false;status(t('配对码五分钟有效，仅提供给您自己的浏览器。','Code expires in 5 minutes. Use it only in your own browser.'));reset.hidden=false});
+reset.hidden=!(await reg.pushManager.getSubscription());reset.textContent=t('解除全部浏览器绑定','Revoke all browser links');reset.onclick=async()=>{try{const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();code.hidden=true;status(t('已解除通知订阅。','Notification subscription removed.'));reset.hidden=true}catch(e){status(e.message)}}}catch(e){status(t('初始化失败，请稍后刷新。','Initialization failed. Reload to retry.')+' '+e.message)}}
+if(u.searchParams.get('via')==='notification'){heading.textContent=t('确认打开 APP','Confirm open APP');intro.textContent=t('收到 APP 打开请求，点击确认继续使用。','APP open request received. Confirm to continue.');if(!standalone){status(t('当前未检测到桌面 APP 模式，请从桌面打开。','Not running in installed APP mode. Open from your Home Screen.'))}button(t('确认','Confirm'),async()=>{location.replace('../index.html')});reset.hidden=false;reset.textContent=t('取消','Cancel');reset.onclick=()=>location.replace('../index.html')}else if(standalone){device()}else{browser()}
 })();

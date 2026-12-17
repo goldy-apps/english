@@ -1,0 +1,59 @@
+name: Opening video lossless remux audit
+on:
+  push:
+    branches: ['candidate/20261217-video-lossless']
+    paths: ['.github/workflows/video-lossless.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check stream-copy candidates without re-encoding
+        run: |
+          python - <<'PY'
+          import subprocess, json, pathlib, tempfile, os, hashlib
+          p=pathlib.Path('v39-intro-birth.mp4')
+          def probe(path):
+              command=['ffprobe','-v','error','-show_streams','-show_format','-show_chapters','-show_packets','-show_data_hash','sha256','-of','json',str(path)]
+              data=json.loads(subprocess.check_output(command))
+              # Ignore physical byte offsets, file sizes, container bitrate and demuxer probe score only.
+              for packet in data.get('packets',[]): packet.pop('pos',None)
+              fmt=data['format']
+              for key in ['filename','size','bit_rate','probe_score']: fmt.pop(key,None)
+              return data
+          def framehash(path):
+              # Hash decoded video and audio streams separately; preserve all original tracks.
+              return subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-map','0:v?','-map','0:a?','-f','framehash','-hash','sha256','-'])
+          original=p.stat().st_size; signature=probe(p); decoded=framehash(p)
+          best=None; results=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              for label,flags in [('copy',[]),('faststart',['-movflags','+faststart'])]:
+                  out=pathlib.Path(tmp)/(label+'.mp4')
+                  proc=subprocess.run(['ffmpeg','-v','error','-i',str(p),'-map','0','-map_metadata','0','-map_chapters','0','-c','copy',*flags,'-y',str(out)],capture_output=True)
+                  if proc.returncode:
+                      results.append({'method':label,'accepted':False,'reason':'stream copy failed'}); continue
+                  size=out.stat().st_size
+                  same=probe(out)==signature and framehash(out)==decoded
+                  accepted=same and size<original
+                  results.append({'method':label,'bytes':size,'exact':same,'accepted':accepted})
+                  if accepted and (best is None or size<len(best)): best=out.read_bytes()
+              if best is not None: p.write_bytes(best)
+          report={'file':str(p),'before':original,'after':p.stat().st_size,'saved':original-p.stat().st_size,'candidates':results}
+          print('VIDEO_RESULTS '+json.dumps(report))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('### Lossless video report\n\n'+json.dumps(report,indent=2)+'\n')
+          PY
+      - name: Save only verified smaller video
+        run: |
+          test "$GITHUB_REF_NAME" = "candidate/20261217-video-lossless"
+          git add -- v39-intro-birth.mp4
+          if git diff --cached --quiet; then
+            echo "Original video retained."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Exact lossless video remux"
+          git push origin HEAD:"$GITHUB_REF_NAME"

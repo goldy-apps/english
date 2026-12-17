@@ -114,3 +114,19 @@ body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh�
 ## GA-INSTALL 全系列每日共用计数（20261217-2329）
 
 英语、记账本、云盘、命理、生理期、营销、记忆共用同源浏览器本地日期键 `goldy.apps.install-guide.auto-day.v2`。浏览器访问七款应用当天首次符合条件时自动显示一次，显示即计数；当天旧版任一应用记录也视为已显示并兼容旧缓存键。按浏览器本地自然日重置；支持 Web Locks 的浏览器串行处理并发领取。桌面独立/全屏模式不自动显示，主动打开安装指引不受限制。首次语言及账号指引、视频、账号认证、业务数据、其他应用计数均不改动。独立浏览器存储、不同设备或清理存储后不能保证共用，本次不宣称已完成云端账号级同步。用户授权直接发布，未做真机验收。
+
+
+## GA-INSTALL 初始网页参数统一规则（20261218）
+
+适用于全系列应用及官网的正式入口；新增应用及后续模板迁移必须遵循 current/manifest.json 的 parameters.initialDocumentMetadata。此规则更新此前 GA-INSTALL 对静态初始 title 和默认语言的约定，不改变运行态双语规则。
+
+| 初始参数 | 固定来源 |
+|---|---|
+| HTML lang | zh-CN |
+| title | 品牌登记表 desktop.en |
+| apple-mobile-web-app-title | 品牌登记表 desktop.en |
+| application-name | 品牌登记表 desktop.en |
+| og:title | 品牌登记表 brand.en |
+| link rel=manifest | 品牌登记表 manifest.en |
+
+以上参数在初始 HTML 中各只声明一个有效值，不依赖手机系统语言，不用空值或双重声明替代。保留已登记的中英文全称、桌面简称、两份安装文件及原安装身份、图标、启动地址、作用域；用户明确选择或恢复语言后，现有公共 header 继续同步对应语言的完整网页标题、分享名、桌面简称和 manifest。原生分享和主屏幕安装可能使用静态入口或缓存，需分别实机验证。不得改动其他界面、账号、数据或业务功能。

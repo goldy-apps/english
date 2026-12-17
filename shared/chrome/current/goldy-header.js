@@ -89,21 +89,13 @@ function mktOpenAppSection(){
   const dest=new URL(appUrl,location.href);
   if(dest.origin===location.origin){dest.searchParams.set('goldy-open','1');open=mktNode('a','mkt-primary mkt-app-open',mktTr('打开 APP','Open APP'));open.href=dest.href;open.target='_blank';open.rel='noopener';open.addEventListener('click',tell)}
  }
- if(!open){open=mktLink(mktTr('打开 APP','Open APP'),async()=>{
- if(app!=='english'){tell();return}
- const route=new URL('/english/launch-test/?lang='+(lang||'zh'),location.origin);
- open.disabled=true;hint.hidden=false;hint.textContent=mktTr('正在识别已授权的 APP…','Finding your authorized APP…');
- try{
-  const account=await window.GoldyAccount?.whenReady?.();
-  if(!account?.user?.emailVerified){location.assign(route.href);return}
-  const idToken=await account.user.getIdToken();
-  const r=await fetch('https://goldy-apps-launch.onrender.com/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,lang:lang||'zh'}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
-  if(r.status===404||r.status===410){hint.textContent=mktTr('尚无已授权的 APP，请先从手机桌面打开魔法英语，在分享菜单点击「APP 唤醒与授权」。','Open Goldy English from your Home Screen and choose App launch & authorization in the share menu.');return}
-  if(r.status===401){location.assign(route.href);return}
-  if(!r.ok)throw Error('request failed');
-  hint.textContent=mktTr('通知请求已提交，请点击手机收到的通知。','Request submitted. Tap the notification on your phone.')
- }catch{hint.textContent=mktTr('暂时无法发送通知，请稍后重试或从桌面打开 APP。','Unable to send notification. Try again or open the APP from your Home Screen.')}finally{open.disabled=false}
- },'mkt-primary mkt-app-open');open.disabled=false}
+ if(!open&&app==='english'){
+  // A real user-activated in-scope link lets supported systems route to the installed APP.
+  // The destination checks standalone mode before sending local or remote notifications.
+  const dest=new URL('/english/launch-test/',location.origin);dest.searchParams.set('local','1');dest.searchParams.set('lang',lang||'zh');
+  open=mktNode('a','mkt-primary mkt-app-open',mktTr('打开 APP','Open APP'));open.href=dest.href;open.addEventListener('click',()=>{hint.hidden=false;hint.textContent=mktTr('正在打开 APP…','Opening APP…')});
+ }
+ if(!open){open=mktLink(mktTr('打开 APP','Open APP'),tell,'mkt-primary mkt-app-open');open.disabled=false}
  const add=mktLink('',()=>{if(!lang)return;mktInstallReturn=true;choosing=false;start(false)},'mkt-app-secondary');
  const reg=mktLink('',()=>{if(!lang)return;mktFirstAuth=true;mktAccountGo('register')},'mkt-app-secondary');
  const decorate=(button,kind,graphic,caption)=>{button.classList.add('goldy-entry-action');button.innerHTML=graphic;const span=el('span');span.textContent=caption;button.append(span);button.setAttribute('aria-pressed',String(mktEntrySelection===kind));button.addEventListener('click',()=>{mktEntrySelection=kind;for(const b of x.querySelectorAll('.goldy-entry-action'))b.setAttribute('aria-pressed',String(b===button))},{capture:true});};

@@ -1,4 +1,5 @@
 (()=>{'use strict';
+if(window.top!==window||!/^\/english\/(?:index\.html)?$/.test(location.pathname))return;
 const api='https://goldy-apps-launch.onrender.com';
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 // Browser entry is independent of the once-per-day installation guide.
@@ -27,7 +28,7 @@ if(!standalone){
      if(Date.now()-last<8000){report('duplicate-suppressed');return}
      const idToken=await user.getIdToken();
      try{sessionStorage.setItem(marker,String(Date.now()))}catch{}
-     const r=await fetch(api+'/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,lang:(()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}})()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+     const r=await fetch(api+'/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,app:'english',lang:(()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}})()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
      report(r.status===202?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':'request-failed',r.status);
    }catch{report('request-failed')}finally{inFlight=false}
  }
@@ -40,7 +41,7 @@ if(!standalone){
 if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))return;
 let busy=false,lastSync=0,lastUid='',priorUser=null;
 function bytes(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0))}
-async function call(path,body){const r=await fetch(api+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('launch service unavailable');return r.json()}
+async function call(path,body){const r=await fetch(api+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,app:'english'})}:{}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('launch service unavailable');return r.json()}
 async function active(reg){if(reg.active)return;const worker=reg.installing||reg.waiting;if(!worker)throw Error('worker unavailable');await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('worker timeout')),12000);const check=()=>{if(reg.active||worker.state==='activated'){clearTimeout(timeout);worker.removeEventListener('statechange',check);resolve()}else if(worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',check);reject(Error('worker redundant'))}};worker.addEventListener('statechange',check);check()})}
 async function sync(){
 if(busy)return;busy=true;
@@ -53,7 +54,7 @@ if(!user?.emailVerified){
 }
 if(Notification.permission!=='granted')return;
 if(lastUid===user.uid&&Date.now()-lastSync<300000)return;
-const reg=await navigator.serviceWorker.register('/english/launch-test/sw.js?v=20261217-1621',{scope:'/english/launch-test/'});await active(reg);
+const reg=await navigator.serviceWorker.register('/english/launch-test/sw.js?v=20261217-1745',{scope:'/english/launch-test/'});await active(reg);
 let sub=await reg.pushManager.getSubscription();const pub=await call('/key');const wanted=bytes(pub.publicKey);
 if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}
 // Prior system permission only; never silently request notification permission.

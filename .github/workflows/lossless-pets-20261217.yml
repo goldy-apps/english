@@ -1,0 +1,94 @@
+name: Lossless pet media optimization
+on:
+  push:
+    branches:
+      - candidate/20261217-lossless-pets
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: english-lossless-pets-20261217
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Guard baseline and install lossless codec
+        run: |
+          test "$(git rev-parse HEAD)" = 625d1449651561ff6117386df0ea4a64a1e91b9b
+          python -m venv "$RUNNER_TEMP/webp-venv"
+          "$RUNNER_TEMP/webp-venv/bin/pip" install Pillow==11.3.0
+      - name: Re-encode and compare every decoded frame
+        run: |
+          "$RUNNER_TEMP/webp-venv/bin/python" - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import hashlib, json, tempfile
+
+          targets = {
+              'v39-ice_cat-idle.webp': (12, 3560),
+              'v39-phoenix-idle.webp': (12, 3560),
+              'v6438-koala-leaf.webp': (7, 5160),
+          }
+          def read(path):
+              with Image.open(path) as im:
+                  meta = (im.size, im.n_frames, im.info.get('loop', 0), im.info.get('background', (0,0,0,0)))
+                  frames, durations, hashes = [], [], []
+                  for i in range(im.n_frames):
+                      im.seek(i)
+                      im.load()
+                      rgba = im.convert('RGBA')
+                      frames.append(rgba)
+                      durations.append(im.info['duration'])
+                      hashes.append(hashlib.sha256(rgba.tobytes()).hexdigest())
+                  return meta, frames, durations, hashes
+
+          results = []
+          with tempfile.TemporaryDirectory() as tmp:
+              for name, expected in targets.items():
+                  p = Path(name)
+                  original = p.read_bytes()
+                  meta, frames, durations, hashes = read(p)
+                  assert (meta[1], sum(durations)) == expected, name
+                  best = original
+                  for minimize in (False, True):
+                      candidate = Path(tmp) / name
+                      frames[0].save(candidate, format='WEBP', save_all=True,
+                          append_images=frames[1:], duration=durations, loop=meta[2],
+                          background=meta[3], lossless=True, quality=100,
+                          method=6, minimize_size=minimize, exact=True)
+                      m2, _, d2, h2 = read(candidate)
+                      if (m2, d2, h2) != (meta, durations, hashes):
+                          print(name, 'rejected: frame, pixel, timing or metadata mismatch', minimize)
+                          continue
+                      data = candidate.read_bytes()
+                      if len(data) < len(best):
+                          best = data
+                  if len(best) < len(original):
+                      p.write_bytes(best)
+                  results.append({'file':name,'before':len(original),'after':len(best),
+                                  'saved':len(original)-len(best),'frames':meta[1],
+                                  'duration_ms':sum(durations),'pixel_check':'exact'})
+          print(json.dumps(results, ensure_ascii=False, indent=2))
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('### Lossless media report\n\n')
+              f.write('|File|Before bytes|After bytes|Saved bytes|Frames|Duration ms|\n|---|---:|---:|---:|---:|---:|\n')
+              for r in results:
+                  f.write('|{file}|{before}|{after}|{saved}|{frames}|{duration_ms}|\n'.format(**r))
+          PY
+      - name: Publish only verified smaller images
+        run: |
+          git add -- v39-ice_cat-idle.webp v39-phoenix-idle.webp v6438-koala-leaf.webp
+          if git diff --cached --quiet; then
+            echo "No exact smaller candidate; originals retained."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Optimize pet animations losslessly with exact pixel validation"
+          git push origin HEAD:main

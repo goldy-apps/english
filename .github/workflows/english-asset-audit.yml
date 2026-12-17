@@ -1,0 +1,83 @@
+name: English repository size and asset audit
+on:
+  push:
+    branches: ['candidate/20261217-asset-audit']
+    paths: ['.github/workflows/english-asset-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify released course data and measure transfer sizes
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),z=require('node:zlib'),cp=require('node:child_process'),assert=require('node:assert/strict');
+          const base='625d1449651561ff6117386df0ea4a64a1e91b9b';
+          const paths=['wm-unified-data.js','wm-parts-articles-match-occurrences.js','wm-countability-match-occurrences.js','wm-noun-training-data.js','wm-match-card-summaries.js'];
+          function evaluate(source,path){const context={window:{}};vm.runInNewContext(source,context,{timeout:30000,filename:path});return JSON.stringify(context.window);}
+          const measure=s=>({raw:Buffer.byteLength(s),gzip:z.gzipSync(s,{level:9}).length,brotli:z.brotliCompressSync(s,{params:{[z.constants.BROTLI_PARAM_QUALITY]:5}}).length});
+          let totals={before:0,after:0,gzipBefore:0,gzipAfter:0,brotliBefore:0,brotliAfter:0};
+          let report=['### Released course data verification','','| File | Before bytes | After bytes | Gzip before/after | Brotli before/after | Identical |','|---|---:|---:|---:|---:|---|'];
+          for(const path of paths){
+            const old=cp.execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:32*1024*1024});
+            const next=fs.readFileSync(path,'utf8');
+            const a=measure(old),b=measure(next),equal=evaluate(old,path)===evaluate(next,path);
+            const row={path,before:a,after:b,equal};console.log(JSON.stringify(row));
+            report.push('| '+path+' | '+a.raw+' | '+b.raw+' | '+a.gzip+'/'+b.gzip+' | '+a.brotli+'/'+b.brotli+' | '+equal+' |');
+            assert(equal,path+' runtime data mismatch');
+            totals.before+=a.raw;totals.after+=b.raw;totals.gzipBefore+=a.gzip;totals.gzipAfter+=b.gzip;totals.brotliBefore+=a.brotli;totals.brotliAfter+=b.brotli;
+          }
+          console.log('COURSE_TOTALS '+JSON.stringify(totals));
+          report.push('',JSON.stringify(totals));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report.join('\n')+'\n');
+          NODE
+      - name: Inventory tracked files and exact duplicate assets
+        if: always()
+        run: |
+          python - <<'PY'
+          import subprocess, pathlib, collections, json, os
+          base='625d1449651561ff6117386df0ea4a64a1e91b9b'
+          def tree(ref):
+              out=subprocess.check_output(['git','ls-tree','-rlz',ref])
+              rows=[]
+              for entry in out.split(b'\0'):
+                  if not entry: continue
+                  meta,name=entry.split(b'\t',1)
+                  mode,kind,sha,size=meta.decode().split()
+                  if kind=='blob' and size!='-': rows.append((name.decode('utf-8','surrogateescape'),sha,int(size)))
+              return rows
+          previous=tree(base); current=tree('HEAD')
+          media={'.png','.jpg','.jpeg','.webp','.gif','.svg','.avif','.mp3','.wav','.ogg','.m4a','.mp4','.webm','.ico'}
+          text_ext={'.html','.htm','.css','.js','.mjs','.cjs','.json','.md','.txt','.xml','.webmanifest','.ts','.tsx','.jsx','.yml','.yaml','.py'}
+          sources=[]
+          for name,sha,size in current:
+              p=pathlib.Path(name)
+              if p.suffix.lower() in text_ext and p.is_file():
+                  sources.append((name,p.read_bytes()))
+          by_hash=collections.defaultdict(list)
+          for name,sha,size in current:
+              if pathlib.Path(name).suffix.lower() in media: by_hash[sha].append((name,size))
+          groups=[]
+          for files in by_hash.values():
+              if len(files)<2: continue
+              group=[]
+              for name,size in files:
+                  basename=pathlib.Path(name).name.encode('utf-8','surrogateescape')
+                  refs=[p for p,data in sources if basename in data]
+                  group.append({'path':name,'bytes':size,'literal_reference_count':len(refs),'reference_examples':refs[:5]})
+              groups.append({'potential_saved_bytes':(len(files)-1)*files[0][1],'files':group})
+          groups.sort(key=lambda x:x['potential_saved_bytes'],reverse=True)
+          report={'baseline_tracked_bytes':sum(x[2] for x in previous),'current_tracked_bytes':sum(x[2] for x in current),'baseline_files':len(previous),'current_files':len(current),'exact_duplicate_groups':len(groups),'theoretical_duplicate_bytes':sum(g['potential_saved_bytes'] for g in groups),'largest_files':[{'path':p,'bytes':s} for p,_,s in sorted(current,key=lambda r:r[2],reverse=True)[:25]],'duplicate_groups':groups[:30]}
+          print('ASSET_AUDIT '+json.dumps(report,ensure_ascii=True))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('\n### Tracked snapshot and exact duplicate asset inventory\n\n')
+              f.write('This report excludes Git history and does not represent network transfer. Literal-reference absence is not proof of non-use. No files are deleted.\n\n')
+              f.write('```json\n'+json.dumps(report,ensure_ascii=True,indent=2)+'\n```\n')
+          PY

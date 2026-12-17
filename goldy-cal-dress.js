@@ -40,11 +40,11 @@ async function load(name){
  if(images.has(name))return images.get(name);
  if(!loading.has(name)){
   const [sheet,w,h,sy,sw,sh,dx,dy,base,dw=sw,dh=sh]=sprites[name];
-  const promise=Promise.all([atlas(sheet),base?load(base):null]).then(async ([source,prior])=>{
+  const promise=Promise.all([atlas(sheet),base?load(base):null]).then(([source,prior])=>{
    const layer=document.createElement('canvas');layer.width=w;layer.height=h;
    const ctx=layer.getContext('2d');
    if(prior){ctx.drawImage(prior,0,0);ctx.clearRect(dx,dy,sw,sh)}
-   ctx.drawImage(source,0,sy,sw,sh,dx,dy,dw,dh);const sprite=new Image();sprite.src=layer.toDataURL();await sprite.decode();images.set(name,sprite);return sprite;
+   ctx.drawImage(source,0,sy,sw,sh,dx,dy,dw,dh);images.set(name,layer);return layer;
   }).catch(error=>{loading.delete(name);throw error});
   loading.set(name,promise);
  }
@@ -102,7 +102,7 @@ function path(frame,mode=selected(),actor=active()){
  return rendered.get(key);
 }
 async function pathAsync(frame,mode=selected(),actor=active()){
- mode=valid(mode);if(frame==='thumb'){const key=mode+'-thumb';if(!sprites[key])return '';if(!rendered.has(key))rendered.set(key,(await load(key)).src);return rendered.get(key)}
+ mode=valid(mode);if(frame==='thumb'){const key=mode+'-thumb';if(!sprites[key])return '';if(!rendered.has(key))rendered.set(key,(await load(key)).toDataURL('image/png'));return rendered.get(key)}
  try{await Promise.all(layers(frame,mode,actor).map(load));return path(frame,mode,actor)}
  catch(e){console.error('Goldy wardrobe asset failed',e);return ''}
 }

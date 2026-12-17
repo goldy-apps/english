@@ -1,0 +1,63 @@
+name: Strict structural learning data compression
+on:
+  push:
+    branches: [candidate/20261217-2117-database]
+    paths: ['.github/workflows/verified-learning-data.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compare structural encodings with strict transfer gates
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),z=require('node:zlib'),crypto=require('node:crypto');
+          const targets={'wm-unified-data.js':['WMUnifiedCourseData','9a4af628f50ddd629126414571e8aecae3cd2988'],'wm-match-card-summaries.js':['WMMatchCardSummaries','00304801beda17bf6e83a3c44556a2c8ee9c1516']};
+          const bytes=s=>Buffer.byteLength(s),q=JSON.stringify;
+          const measure=s=>({raw:bytes(s),gzip:z.gzipSync(s,{level:9}).length,brotli:z.brotliCompressSync(s,{params:{[z.constants.BROTLI_PARAM_QUALITY]:5}}).length});
+          for(const [path,[name,sha]] of Object.entries(targets)){
+           const old=fs.readFileSync(path,'utf8');
+           if(crypto.createHash('sha1').update('blob '+bytes(old)+'\0').update(old).digest('hex')!==sha)throw Error(path+' changed baseline');
+           const marker='window.'+name+'=',pos=old.indexOf(marker);if(pos<0)throw Error('assignment missing');
+           const raw=old.slice(pos+marker.length).trim();if(!raw.endsWith(';'))throw Error('terminator missing');
+           const data=JSON.parse(raw.slice(0,-1));
+           const evaluate=s=>{const c={window:{}};vm.runInNewContext(s,c,{timeout:20000,filename:path});return q(c.window[name]);};
+           const expected=evaluate(old);if(expected!==q(data))throw Error('original mismatch');
+           const before=measure(old),shapes=new Map(),strings=new Map();
+           function walk(v){if(typeof v==='string'){const k=q(v);strings.set(k,(strings.get(k)||0)+1);}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){const k=q(Object.keys(v));shapes.set(k,(shapes.get(k)||0)+1);Object.values(v).forEach(walk);}}
+           walk(data);let best=null;
+           for(const minShape of [0,5,20])for(const minString of [0,2,5,15]){
+            if(!minShape&&!minString)continue;
+            const shapeIds=new Map(),defs=[],strIds=new Map(),dict=[];
+            if(minShape)for(const [key,n] of [...shapes].sort((a,b)=>b[1]-a[1])){
+             const keys=JSON.parse(key);if(n<minShape||keys.length<2||keys.length>100||keys.includes('__proto__'))continue;
+             const id=defs.length,p=keys.map((_,i)=>'v'+i),def='const f'+id+'=('+p.join(',')+')=>({'+keys.map((k,i)=>q(k)+':'+p[i]).join(',')+'});';
+             if(n*(keys.reduce((sum,k)=>sum+bytes(q(k))+1,0)-bytes('f'+id+'()'))<=bytes(def))continue;
+             shapeIds.set(key,id);defs.push(def);
+            }
+            if(minString)for(const [k,n] of [...strings].sort((a,b)=>b[1]-a[1]||bytes(b[0])-bytes(a[0]))){const i=dict.length;if(n>=minString&&(n-1)*bytes(k)>n*bytes('s['+i+']')+1){strIds.set(k,i);dict.push(k);}}
+            function render(v){if(typeof v==='string'){const k=q(v);return strIds.has(k)?'s['+strIds.get(k)+']':k;}if(Array.isArray(v))return '['+v.map(render).join(',')+']';if(v&&typeof v==='object'){const keys=Object.keys(v),id=shapeIds.get(q(keys));if(id!==undefined)return 'f'+id+'('+keys.map(k=>render(v[k])).join(',')+')';return '{'+keys.map(k=>(k==='__proto__'?'['+q(k)+']':q(k))+':'+render(v[k])).join(',')+'}';}return q(v);}
+            const next=old.slice(0,pos)+marker+'(()=>{const s=['+dict.join(',')+'];'+defs.join('')+'return '+render(data)+';})();\n';
+            const after=measure(next),accepted=after.raw<before.raw&&after.gzip<=before.gzip&&after.brotli<=before.brotli;
+            if(evaluate(next)!==expected)throw Error(path+' data mismatch');
+            console.log(q({path,minShape,minString,before,after,accepted,identical:true}));
+            if(accepted&&(!best||after.raw<best.after.raw))best={next,after};
+           }
+           if(best){fs.writeFileSync(path,best.next);console.log(q({path,selected:best.after,saved:before.raw-best.after.raw}));}else console.log(q({path,selected:null,saved:0}));
+          }
+          NODE
+      - name: Commit only verified improvements
+        run: |
+          test "$GITHUB_REF_NAME" = "candidate/20261217-2117-database"
+          git add -- wm-unified-data.js wm-match-card-summaries.js
+          if git diff --cached --quiet; then
+            echo "No candidate met all three size gates; original files retained."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "20261217-2121 Strict structural compression of learning data"
+          git push origin HEAD:"$GITHUB_REF_NAME"

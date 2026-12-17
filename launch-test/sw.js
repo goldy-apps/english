@@ -1,14 +1,5 @@
 'use strict';
-self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-self.addEventListener('notificationclick',event=>{
- if(event.notification.data?.test!=='goldy-launch-lab')return;
- event.notification.close();
- const target=new URL('./?via=notification',self.registration.scope).href;
- event.waitUntil((async()=>{
-  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const existing=windows.find(c=>c.url.startsWith(self.registration.scope));
-  if(existing){try{const next=await existing.navigate(target);if(next){await next.focus();return}}catch{}}
-  await self.clients.openWindow(target);
- })());
-});
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('push',e=>{let d;try{d=e.data.json()}catch{}const valid=d?.type==='goldy-open'&&d.exp>Date.now();e.waitUntil(self.registration.showNotification('金耀魔法英语',{body:valid?'收到 APP 打开请求，点击此处确认。':'您有一条 APP 通知。',icon:'../goldy-icon-f065b48025-192.png',tag:'goldy-open',data:{type:'goldy-open'}}))});
+self.addEventListener('notificationclick',e=>{if(!['goldy-open'].includes(e.notification.data?.type)&&e.notification.data?.test!=='goldy-launch-lab')return;e.notification.close();const target=new URL('./?via=notification',self.registration.scope).href;e.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const existing=windows.find(c=>c.url.startsWith(self.registration.scope));if(existing){try{const next=await existing.navigate(target);if(next){await next.focus();return}}catch{}}await self.clients.openWindow(target)})())});

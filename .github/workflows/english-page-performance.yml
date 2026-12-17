@@ -1,0 +1,59 @@
+name: English public homepage loading measurement
+on:
+  push:
+    branches: ['candidate/20261217-asset-audit']
+    paths: ['.github/workflows/english-page-performance.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser in temporary directory
+        run: |
+          npm install --prefix "$RUNNER_TEMP/english-perf" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/english-perf/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Measure three isolated cold mobile homepage loads
+        env:
+          NODE_PATH: ${{ runner.temp }}/english-perf/node_modules
+        run: |
+          node <<'NODE'
+          const {chromium,devices}=require('playwright');
+          const fs=require('node:fs');
+          const url='https://goldy-apps.github.io/english/';
+          (async()=>{
+            const browser=await chromium.launch({headless:true});const rows=[];
+            try{
+              for(let trial=1;trial<=3;trial++){
+                const context=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});
+                const page=await context.newPage();let blocked=0;
+                await page.route('**/*',route=>{
+                  const request=route.request(),u=new URL(request.url());
+                  if(u.origin===new URL(url).origin&&['GET','HEAD'].includes(request.method()))return route.continue();
+                  if(['data:','blob:'].includes(u.protocol))return route.continue();
+                  blocked++;return route.abort();
+                });
+                await page.addInitScript(()=>{
+                  window.__goldyPerf={lcp:null,cls:0};
+                  try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.__goldyPerf.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})}catch{}
+                  try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__goldyPerf.cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch{}
+                });
+                const response=await page.goto(url,{waitUntil:'load',timeout:60000});
+                if(!response||!response.ok())throw Error('Homepage HTTP '+response?.status());
+                await page.waitForTimeout(5000);
+                const metrics=await page.evaluate(()=>{
+                  const n=performance.getEntriesByType('navigation')[0],r=performance.getEntriesByType('resource');
+                  return {title:document.title,domContentLoaded:n.domContentLoadedEventEnd,load:n.loadEventEnd,ttfb:n.responseStart,lcp:window.__goldyPerf.lcp,cls:window.__goldyPerf.cls,resourceCount:r.length,transferBytes:n.transferSize+r.reduce((s,x)=>s+x.transferSize,0),largest:r.filter(x=>x.transferSize>0).sort((a,b)=>b.transferSize-a.transferSize).slice(0,10).map(x=>({path:new URL(x.name).pathname,bytes:x.transferSize}))};
+                });
+                rows.push({trial,httpStatus:response.status(),blockedRequests:blocked,...metrics});
+                await context.close();
+              }
+            }finally{await browser.close()}
+            console.log('PAGE_PERFORMANCE '+JSON.stringify(rows));
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### Isolated cold mobile homepage measurements\n\nCross-origin and non-read requests blocked to prevent authentication and speech synthesis side effects. Chromium mobile emulation; not real iOS hardware, full authenticated usage or before/after comparison.\n\n'+JSON.stringify(rows,null,2)+'\n');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE

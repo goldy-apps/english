@@ -36,11 +36,12 @@ const svg=(body,view='0 0 24 24')=>`<svg viewBox="${view}" aria-hidden="true" fi
 const plus=svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>'),menuIcon=svg('<path d="M5 7h14M5 12h10M5 17h14"/>'),dots=svg('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
 const label=(zh,en)=>lang==='zh'?zh:en;
 const appUrl=script.dataset.url||`https://goldy-apps.github.io/${app}/`;
+const registryApp=window.GoldyBrandRegistry?.apps?.[app];const registeredBrand=registryApp&&(app==='website'?!Object.values(window.GoldyBrandRegistry.apps).some(x=>x.id!=='website'&&location.pathname.startsWith(x.home)):location.pathname.startsWith(registryApp.home))?registryApp:null;
 const originalInstallName=script.dataset.installName||document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content||document.title||brand;
-const localizedInstall=Boolean(script.dataset.installNameZh&&script.dataset.installNameEn&&script.dataset.manifestZh&&script.dataset.manifestEn);
-const installName=()=>localizedInstall&&lang?(lang==='en'?script.dataset.installNameEn:script.dataset.installNameZh):originalInstallName;
+const localizedInstall=Boolean(registeredBrand||(script.dataset.installNameZh&&script.dataset.installNameEn&&script.dataset.manifestZh&&script.dataset.manifestEn));
+const installName=()=>localizedInstall&&lang?(registeredBrand?.desktop[lang]||(lang==='en'?script.dataset.installNameEn:script.dataset.installNameZh)):originalInstallName;
 // GA-INSTALL: full brand for share previews; separate approved short desktop name. Preserve default until explicit choice.
-const shareName=()=>lang==='en'?brand:(script.dataset.brandZh||document.body.dataset.titleZh||brand);
+const shareName=()=>registeredBrand?.brand[lang]||(lang==='en'?brand:(script.dataset.brandZh||document.body.dataset.titleZh||brand));
 function syncInstallName(){
  if(!localizedInstall||!valid(lang))return;
  const n=installName(),full=shareName(),locale=lang==='en'?'en':'zh-CN';
@@ -51,7 +52,7 @@ function syncInstallName(){
  setMeta('name','application-name',n);
  setMeta('property','og:title',full);
  let link=document.querySelector('link[rel="manifest"]');
- const href=lang==='en'?script.dataset.manifestEn:script.dataset.manifestZh;
+ const href=registeredBrand?registeredBrand.manifest[lang]+'?v='+window.GoldyBrandRegistry.revision:(lang==='en'?script.dataset.manifestEn:script.dataset.manifestZh);
  if(!link){link=el('link');link.rel='manifest';link.setAttribute('href',href);document.head.append(link);pending=null;directMode=false}
  else if(link.getAttribute('href')!==href){pending=null;directMode=false;link.setAttribute('href',href)}
 }

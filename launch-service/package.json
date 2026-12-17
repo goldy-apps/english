@@ -1,0 +1,14 @@
+{
+  "name": "goldy-app-launch",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}

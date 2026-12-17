@@ -161,12 +161,9 @@ $('v64-lesson-step').textContent='Completed';$('v64-learned-count').textContent=
 // Use the ACTUAL Jack sprite-sheet cell ratio, not Cal's guessed ratio.
 // Jack asset remains untouched: this changes only the display box geometry.
 function preserveJackRatio(){
- const sprite=new Image();sprite.onload=()=>{
-  if(sprite.naturalWidth>0&&sprite.naturalHeight>0){
-   const w=sprite.naturalWidth/4,h=sprite.naturalHeight/2;
-   document.documentElement.style.setProperty('--v648-jack-aspect',w+' / '+h);
-  }
- };sprite.src='jack-angel-frames.png?v=63.7';
+ // Verified sprite sheet: 2172 x 1448, 4 columns x 2 rows.
+ // The ratio is known; do not fetch the 4.4 MB sprite just to read dimensions.
+ document.documentElement.style.setProperty('--v648-jack-aspect','543 / 724');
 }
 function fixUpperHang(){const stage=document.querySelector('#match-game .match-stage');if(!stage)return;if(stage.querySelector('.code-topbar')){for(const selector of ['.level-button','.score-label','.combo-label'])stage.querySelector(selector)?.style.removeProperty('top');return;}const branch=stage.querySelector('.v50-branch');if(branch)branch.style.setProperty('top','15.35%','important');for(const sel of ['.level-button','.score-label','.combo-label']){const n=stage.querySelector(sel);if(n)n.style.setProperty('top','19.55%','important')}}
 function init(){if(window.GoldyHomeContext){setupEgg();setupCal();window.GoldyCalDress?.installWardrobe(C);window.dispatchEvent(new Event('wm-companions-change'));return}preserveJackRatio();fixUpperHang();setupCal();setupEgg();setupSlotRules();homeNav();matchSkills();eggInGame();suppressOldCheer();classroom()}

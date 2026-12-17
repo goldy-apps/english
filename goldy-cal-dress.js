@@ -96,7 +96,7 @@ function paint(frame,mode,actor){const n=frameNumber(frame),side=n===3;
 const layers=(f,o,a)=>[frameHead(a,f),bodyName(o,frameNumber(f)),...(o==='white'?[]:[o==='new'&&f==='side'?'new-side-halo':'gold-halo'])];
 function path(frame,mode=selected(),actor=active()){
  mode=valid(mode);if(frame==='thumb')return rendered.get(mode+'-thumb')||'';
- const key=actor+'|'+mode+'|'+frame;
+ const key=actor+'|'+mode+'|'+(frame==='portrait'?'wing1':frame);
  if(!layers(frame,mode,actor).every(n=>images.has(n)))return '';
  if(!rendered.has(key))rendered.set(key,paint(frame,mode,actor).toDataURL('image/png'));
  return rendered.get(key);

@@ -3,6 +3,8 @@ const api='https://goldy-apps-launch.onrender.com';
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 // Browser entry is independent of the once-per-day installation guide.
 if(!standalone){
+ // A notification confirmation is the result of an existing wake request, not a new browser entry.
+ if(new URL(location.href).searchParams.get('goldy-confirm')==='1')return;
  const marker='goldy.english.last-auto-open.v1';
  let inFlight=false,attempted=false;
  function report(state,code){

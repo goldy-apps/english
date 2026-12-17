@@ -53,27 +53,9 @@ async function device(){
  }catch(e){status(t('本地通知初始化失败：','Local notification initialization failed: ')+e.message)}
 }
 if(u.searchParams.get('via')==='notification'){
- const palettes={
- classic:['#333333','#BDBDBD','#F5F6F7','#E5E7EB','#FFFFFF'],
- gold:['#79521E','#D8C08A','#FFF7DF','#ECD29A','#FFFDF8'],
- pink:['#934C6C','#E6B8CD','#FFF4F6','#F3CBDC','#FFF8FA'],
- green:['#286745','#9CC8A5','#F3FFF2','#C5E5C5','#F8FFF8'],
- blue:['#33568D','#B0C8E3','#F2F7FF','#C6DDF5','#F7FAFF'],
- purple:['#654280','#CBB1E2','#FAF4FF','#DCC5EF','#FAF4FF'],
- sapphire:['#264D89','#8DAED9','#EDF6FF','#A8BDE8','#F3F8FF']
- };
- let theme='purple';try{theme=localStorage.getItem('goldy.english.theme')||theme}catch{}
- const palette=Object.hasOwn(palettes,theme)?palettes[theme]:palettes.purple;
- const root=document.documentElement;root.dataset.goldyConfirm='true';
- ['ink','edge','soft','mid','bg'].forEach((name,i)=>root.style.setProperty('--confirm-'+name,palette[i]));
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',palette[4]);
- const dialog=heading.closest('section');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','heading');dialog.setAttribute('aria-describedby','intro');
- heading.textContent=t('确认打开 APP','Confirm open APP');intro.textContent=t('收到 APP 打开请求，点击确认继续使用。','APP open request received. Confirm to continue.');
- if(!standalone)status(t('当前未检测到桌面 APP 模式，请从桌面打开。','Not running in installed APP mode. Open from your Home Screen.'));
- button(t('确认','Confirm'),async()=>{location.replace('../index.html')});
- reset.hidden=false;reset.textContent=t('取消','Cancel');
- reset.onclick=()=>{if(history.length>1){history.back();return}location.replace('../index.html')};
- document.getElementById('back').hidden=true;
- // Keep the working notification request/worker paths unchanged.
+ const home=new URL('../index.html',location.href);
+ home.searchParams.set('goldy-confirm','1');
+ home.searchParams.set('lang',en?'en':'zh');
+ location.replace(home.href);
 }else if(standalone){device()}else{browser()}
 })();

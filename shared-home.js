@@ -12,8 +12,9 @@ try{
  document.body.dataset.goldySharedHome=app;document.body.dataset.goldyEnglishSurface='home';document.body.dataset.goldyPageBg='preserve';
  const scripts=[...source.querySelectorAll('script[data-goldy-home-shared][src]')].filter(n=>!n.dataset.goldyHomeShared||n.dataset.goldyHomeShared.split(/\s+/).includes(app==='website'?'memory':app));if(!scripts.length)throw Error('Shared runtime unavailable');
  // Website projection only: overlap public script downloads with CSS, retain ordered execution below.
+ const links=[...source.querySelectorAll('link[rel=stylesheet]')];const cssReady=Promise.all(links.map(n=>new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=assetUrl(n.getAttribute('href'));l.onload=resolve;l.onerror=()=>reject(Error('Stylesheet unavailable: '+l.href));document.head.append(l)})));
  if(app==='website'){const urls=new Set();for(const n of scripts){const href=assetUrl(n.getAttribute('src'));if(urls.has(href))continue;urls.add(href);const preload=document.createElement('link');preload.rel='preload';preload.as='script';preload.href=href;document.head.append(preload)}}
- const links=[...source.querySelectorAll('link[rel=stylesheet]')];await Promise.all(links.map(n=>new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=assetUrl(n.getAttribute('href'));l.onload=resolve;l.onerror=()=>reject(Error('Stylesheet unavailable: '+l.href));document.head.append(l)})));
+ await cssReady;
  const style=document.createElement('style');style.textContent=`
 html,body,#home-stage,#home-stage .v48-scroll,#home-stage .v48-world,#home-stage #home-view,#home-stage .home-platform{background:transparent!important;background-image:none!important}
 html[data-goldy-english-palette]:has(body[data-goldy-shared-home]),html[data-goldy-english-palette] body[data-goldy-shared-home],html[data-goldy-english-palette] body[data-goldy-shared-home] #home-stage,html[data-goldy-english-palette] body[data-goldy-shared-home] #home-stage :is(.v48-scroll,.v48-world,#home-view,.home-platform){background:transparent!important;background-image:none!important;}

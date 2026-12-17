@@ -12,7 +12,10 @@ try{
  document.body.dataset.goldySharedHome=app;document.body.dataset.goldyEnglishSurface='home';document.body.dataset.goldyPageBg='preserve';
  const scripts=[...source.querySelectorAll('script[data-goldy-home-shared][src]')].filter(n=>!n.dataset.goldyHomeShared||n.dataset.goldyHomeShared.split(/\s+/).includes(app==='website'?'memory':app));if(!scripts.length)throw Error('Shared runtime unavailable');
  // Website projection only: overlap public script downloads with CSS, retain ordered execution below.
- const links=[...source.querySelectorAll('link[rel=stylesheet]')];const cssReady=Promise.all(links.map(n=>new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=assetUrl(n.getAttribute('href'));l.onload=resolve;l.onerror=()=>reject(Error('Stylesheet unavailable: '+l.href));document.head.append(l)})));
+ // These styles belong to host-owned account, guide, share, profile and lesson progress surfaces.
+ // Keep all other canonical styles; only the website projection excludes these exact reviewed paths.
+ const websiteHostOnlyStyles=new Set(['/english/shared/onboarding/20261215-1324/goldy-first-guide.css','/english/shared/onboarding/20261215-1324/goldy-account.css','/english/shared/onboarding/20261215-1324/goldy-share-menu.css','/english/shared/profile/current/goldy-personal-center.css','/english/wm-cefr-progress.css']);
+ const links=[...source.querySelectorAll('link[rel=stylesheet]')].filter(n=>app!=='website'||!websiteHostOnlyStyles.has(new URL(n.getAttribute('href'),response.url).pathname));const cssReady=Promise.all(links.map(n=>new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=assetUrl(n.getAttribute('href'));l.onload=resolve;l.onerror=()=>reject(Error('Stylesheet unavailable: '+l.href));document.head.append(l)})));
  if(app==='website'){const urls=new Set();for(const n of scripts){const href=assetUrl(n.getAttribute('src'));if(urls.has(href))continue;urls.add(href);const preload=document.createElement('link');preload.rel='preload';preload.as='script';preload.href=href;document.head.append(preload)}}
  await cssReady;
  const style=document.createElement('style');style.textContent=`
@@ -27,7 +30,14 @@ body[data-goldy-shared-home] #home-stage #home-view #goldy-home-skills{pointer-e
 body[data-goldy-shared-home] :is(.journey-title,.bottom-nav,.level-badge,#primary-cat,.v57-voice-button,.goldy-nav-space,#goldy-release-version,[data-goldy-header-anchor]){display:none!important}
 `;document.head.append(style);
  document.body.replaceChildren(document.importNode(main,true));
- for(const n of scripts){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=assetUrl(n.getAttribute('src'));s.async=false;s.onload=resolve;s.onerror=()=>reject(Error('Runtime unavailable: '+s.src));document.body.append(s)})}
+ let earlySceneSent=false;
+ for(const n of scripts){
+  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=assetUrl(n.getAttribute('src'));s.async=false;s.onload=resolve;s.onerror=()=>reject(Error('Runtime unavailable: '+s.src));document.body.append(s)});
+  // Reuse the canonical scene resolver as soon as it is ready, without waiting for remaining runtime scripts.
+  if(app==='website'&&!earlySceneSent&&window.WMCompanions?.read&&window.WMCompanions?.sceneFile){
+   try{const C=window.WMCompanions,scene=C.read().scene,image=new URL(C.sceneFile(scene),response.url).pathname;post({type:'goldy-shared-home-scene',scene,image,version});earlySceneSent=true}catch{}
+  }
+ }
  window.GoldyCalDress?.installWardrobe(window.WMCompanions);
  const world=document.querySelector('#home-stage .v48-world'),extra=document.querySelector('#home-stage .go-overflow'),menu=parent.GoldySharedHomeMenu;if(!world||!window.WMCompanions||!menu||!document.getElementById('goldy-home-skills')||!document.getElementById('goldy-home-orbit'))throw Error('Shared home runtime did not mount');
  const stats=document.querySelector('#home-stage .v48-stats');let summaryStamp='';function renderSummary(){if(!stats||!menu.summary)return;const en=localStorage.getItem(context.languageKey)==='en',items=menu.summary();const stamp=JSON.stringify([en,items]);if(stamp===summaryStamp)return;summaryStamp=stamp;stats.setAttribute('aria-label',en?'Overview':'概览');stats.replaceChildren(...items.map((item,i)=>{const col=document.createElement('div');col.className='v57-stat '+['v57-level','v57-score','v57-ability'][i];const title=document.createElement('b');title.textContent=en?item[1]:item[0];const value=document.createElement('strong');value.className='v57-value';value.textContent=String(en?item[3]??item[2]:item[2]);col.append(title,value);return col}));window.dispatchEvent(new Event('goldy:home-summary-rendered'));}

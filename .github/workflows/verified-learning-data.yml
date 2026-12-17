@@ -1,4 +1,4 @@
-name: Verified learning data compression
+name: Strict structural learning data compression
 on:
   push:
     branches: [candidate/20261217-2117-database]
@@ -11,61 +11,53 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Verify exact reconstructed course data and measure transfer bytes
+      - name: Compare structural encodings with strict transfer gates
         run: |
-          node --version
           node <<'NODE'
-          const fs=require('node:fs'), vm=require('node:vm'), z=require('node:zlib'), crypto=require('node:crypto');
-          const targets={
-           'wm-unified-data.js':['WMUnifiedCourseData','9a4af628f50ddd629126414571e8aecae3cd2988'],
-           'wm-parts-articles-match-occurrences.js':['WMPartsArticlesMatchOccurrences','4c190e0613ccbf71e064a0d6bc0f3a46c817b1d5'],
-           'wm-countability-match-occurrences.js':['WMCountabilityMatchOccurrences','029946084288290642fc13a51fb23a2cf6bb72a2'],
-           'wm-noun-training-data.js':['WMNounTrainingData','ee6ea6fb97889d0865fe84de328ffaa5d9ac1d3e'],
-           'wm-match-card-summaries.js':['WMMatchCardSummaries','00304801beda17bf6e83a3c44556a2c8ee9c1516']
-          };
-          const bytes=s=>Buffer.byteLength(s);
-          const measures=s=>({raw:bytes(s),gzip:z.gzipSync(s,{level:9}).length,brotli:z.brotliCompressSync(s,{params:{[z.constants.BROTLI_PARAM_QUALITY]:5}}).length});
-          const results=[], writes=[];
+          const fs=require('node:fs'),vm=require('node:vm'),z=require('node:zlib'),crypto=require('node:crypto');
+          const targets={'wm-unified-data.js':['WMUnifiedCourseData','9a4af628f50ddd629126414571e8aecae3cd2988'],'wm-match-card-summaries.js':['WMMatchCardSummaries','00304801beda17bf6e83a3c44556a2c8ee9c1516']};
+          const bytes=s=>Buffer.byteLength(s),q=JSON.stringify;
+          const measure=s=>({raw:bytes(s),gzip:z.gzipSync(s,{level:9}).length,brotli:z.brotliCompressSync(s,{params:{[z.constants.BROTLI_PARAM_QUALITY]:5}}).length});
           for(const [path,[name,sha]] of Object.entries(targets)){
            const old=fs.readFileSync(path,'utf8');
-           const actual=crypto.createHash('sha1').update('blob '+bytes(old)+'\0').update(old).digest('hex');
-           if(actual!==sha) throw Error(path+' baseline mismatch');
-           const marker='window.'+name+'=';
-           const pos=old.indexOf(marker); if(pos<0)throw Error(path+' missing assignment');
-           const raw=old.slice(pos+marker.length).trim();
-           if(!raw.endsWith(';'))throw Error(path+' missing terminator');
+           if(crypto.createHash('sha1').update('blob '+bytes(old)+'\0').update(old).digest('hex')!==sha)throw Error(path+' changed baseline');
+           const marker='window.'+name+'=',pos=old.indexOf(marker);if(pos<0)throw Error('assignment missing');
+           const raw=old.slice(pos+marker.length).trim();if(!raw.endsWith(';'))throw Error('terminator missing');
            const data=JSON.parse(raw.slice(0,-1));
-           const counts=new Map();
-           const visit=v=>{if(typeof v==='string'){const q=JSON.stringify(v);counts.set(q,(counts.get(q)||0)+1);}else if(v&&typeof v==='object'){Object.values(v).forEach(visit);}};
-           visit(data);
-           const candidates=[...counts].filter(([s,n])=>n>1&&(n-1)*bytes(s)>n*7+1).sort((a,b)=>b[1]-a[1]||bytes(b[0])-bytes(a[0]));
-           const dictionary=[], ids=new Map();
-           for(const [s,n] of candidates){const i=dictionary.length; if((n-1)*bytes(s)>n*bytes('_s['+i+']')+1){ids.set(s,i);dictionary.push(s);}}
-           const render=v=>{if(typeof v==='string'){const q=JSON.stringify(v);return ids.has(q)?'_s['+ids.get(q)+']':q;}if(Array.isArray(v))return '['+v.map(render).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).map(k=>JSON.stringify(k)+':'+render(v[k])).join(',')+'}';return JSON.stringify(v);};
-           const next=old.slice(0,pos)+marker+'(()=>{const _s=['+dictionary.join(',')+'];return '+render(data)+';})();\n';
-           const evaluate=source=>{const ctx={window:{}};vm.runInNewContext(source,ctx,{timeout:20000,filename:path});return JSON.stringify(ctx.window[name]);};
-           const a=evaluate(old),b=evaluate(next);if(a!==b||a!==JSON.stringify(data))throw Error(path+' reconstructed data mismatch');
-           const before=measures(old),after=measures(next);
-           // Keep only candidates that improve raw bytes and do not increase both compressed transfer sizes.
-           const accepted=after.raw<before.raw&&(after.gzip<=before.gzip||after.brotli<=before.brotli);
-           results.push({path,before,after,accepted,strings:dictionary.length,identical:true,saved:accepted?before.raw-after.raw:0});
-           if(accepted)writes.push([path,next]);
+           const evaluate=s=>{const c={window:{}};vm.runInNewContext(s,c,{timeout:20000,filename:path});return q(c.window[name]);};
+           const expected=evaluate(old);if(expected!==q(data))throw Error('original mismatch');
+           const before=measure(old),shapes=new Map(),strings=new Map();
+           function walk(v){if(typeof v==='string'){const k=q(v);strings.set(k,(strings.get(k)||0)+1);}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){const k=q(Object.keys(v));shapes.set(k,(shapes.get(k)||0)+1);Object.values(v).forEach(walk);}}
+           walk(data);let best=null;
+           for(const minShape of [0,5,20])for(const minString of [0,2,5,15]){
+            if(!minShape&&!minString)continue;
+            const shapeIds=new Map(),defs=[],strIds=new Map(),dict=[];
+            if(minShape)for(const [key,n] of [...shapes].sort((a,b)=>b[1]-a[1])){
+             const keys=JSON.parse(key);if(n<minShape||keys.length<2||keys.length>100||keys.includes('__proto__'))continue;
+             const id=defs.length,p=keys.map((_,i)=>'v'+i),def='const f'+id+'=('+p.join(',')+')=>({'+keys.map((k,i)=>q(k)+':'+p[i]).join(',')+'});';
+             if(n*(keys.reduce((sum,k)=>sum+bytes(q(k))+1,0)-bytes('f'+id+'()'))<=bytes(def))continue;
+             shapeIds.set(key,id);defs.push(def);
+            }
+            if(minString)for(const [k,n] of [...strings].sort((a,b)=>b[1]-a[1]||bytes(b[0])-bytes(a[0]))){const i=dict.length;if(n>=minString&&(n-1)*bytes(k)>n*bytes('s['+i+']')+1){strIds.set(k,i);dict.push(k);}}
+            function render(v){if(typeof v==='string'){const k=q(v);return strIds.has(k)?'s['+strIds.get(k)+']':k;}if(Array.isArray(v))return '['+v.map(render).join(',')+']';if(v&&typeof v==='object'){const keys=Object.keys(v),id=shapeIds.get(q(keys));if(id!==undefined)return 'f'+id+'('+keys.map(k=>render(v[k])).join(',')+')';return '{'+keys.map(k=>(k==='__proto__'?'['+q(k)+']':q(k))+':'+render(v[k])).join(',')+'}';}return q(v);}
+            const next=old.slice(0,pos)+marker+'(()=>{const s=['+dict.join(',')+'];'+defs.join('')+'return '+render(data)+';})();\n';
+            const after=measure(next),accepted=after.raw<before.raw&&after.gzip<=before.gzip&&after.brotli<=before.brotli;
+            if(evaluate(next)!==expected)throw Error(path+' data mismatch');
+            console.log(q({path,minShape,minString,before,after,accepted,identical:true}));
+            if(accepted&&(!best||after.raw<best.after.raw))best={next,after};
+           }
+           if(best){fs.writeFileSync(path,best.next);console.log(q({path,selected:best.after,saved:before.raw-best.after.raw}));}else console.log(q({path,selected:null,saved:0}));
           }
-          for(const [path,next] of writes)fs.writeFileSync(path,next);
-          console.log(JSON.stringify(results,null,2));
-          const summary=process.env.GITHUB_STEP_SUMMARY;
-          if(summary)fs.appendFileSync(summary,'## Verified data optimization\n\n'+ '| File | Raw before | Raw after | Gzip before/after | Brotli before/after | Accepted |\n|---|---:|---:|---:|---:|---|\n'+results.map(r=>'| '+r.path+' | '+r.before.raw+' | '+r.after.raw+' | '+r.before.gzip+' / '+r.after.gzip+' | '+r.before.brotli+' / '+r.after.brotli+' | '+r.accepted+' |').join('\n')+'\n\nTotal accepted raw savings: '+results.reduce((n,r)=>n+r.saved,0)+' bytes.\n');
-          
           NODE
-      - name: Commit only verified files to candidate branch
+      - name: Commit only verified improvements
         run: |
           test "$GITHUB_REF_NAME" = "candidate/20261217-2117-database"
-          git add -- wm-unified-data.js wm-parts-articles-match-occurrences.js wm-countability-match-occurrences.js wm-noun-training-data.js wm-match-card-summaries.js
+          git add -- wm-unified-data.js wm-match-card-summaries.js
           if git diff --cached --quiet; then
-            echo "No safe smaller files."
+            echo "No candidate met all three size gates; original files retained."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "20261217-2117 Verify lossless learning data compression"
+          git commit -m "20261217-2121 Strict structural compression of learning data"
           git push origin HEAD:"$GITHUB_REF_NAME"

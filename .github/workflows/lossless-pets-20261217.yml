@@ -1,8 +1,8 @@
 name: Lossless pet media optimization
 on:
   push:
-    branches:
-      - candidate/20261217-lossless-pets
+    branches: ['candidate/20261217-lossless-pets']
+    paths: ['.github/workflows/lossless-pets-20261217.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,74 +15,88 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: main
-          fetch-depth: 1
-      - name: Guard baseline and install lossless codec
+      - name: Install pinned codec
         run: |
-          test "$(git rev-parse HEAD)" = 625d1449651561ff6117386df0ea4a64a1e91b9b
           python -m venv "$RUNNER_TEMP/webp-venv"
           "$RUNNER_TEMP/webp-venv/bin/pip" install Pillow==11.3.0
-      - name: Re-encode and compare every decoded frame
+      - name: Preserve original animation frame structure and verify exact decoded pixels
         run: |
           "$RUNNER_TEMP/webp-venv/bin/python" - <<'PY'
           from PIL import Image
           from pathlib import Path
-          import hashlib, json, tempfile
+          from io import BytesIO
+          import struct, hashlib, json, os
 
-          targets = {
-              'v39-ice_cat-idle.webp': (12, 3560),
-              'v39-phoenix-idle.webp': (12, 3560),
-              'v6438-koala-leaf.webp': (7, 5160),
-          }
-          def read(path):
-              with Image.open(path) as im:
-                  meta = (im.size, im.n_frames, im.info.get('loop', 0), im.info.get('background', (0,0,0,0)))
-                  frames, durations, hashes = [], [], []
+          targets = {'v39-ice_cat-idle.webp': (12,3560), 'v39-phoenix-idle.webp': (12,3560), 'v6438-koala-leaf.webp': (7,5160)}
+          def chunks(data):
+              p=0
+              while p<len(data):
+                  if p+8>len(data): raise ValueError('truncated chunk')
+                  kind=data[p:p+4]
+                  size=struct.unpack_from('<I',data,p+4)[0]
+                  end=p+8+size+(size&1)
+                  if end>len(data): raise ValueError('invalid chunk size')
+                  yield kind,data[p+8:p+8+size],data[p:end]
+                  p=end
+          def chunk(kind,payload):
+              return kind+struct.pack('<I',len(payload))+payload+(b'\0' if len(payload)&1 else b'')
+          def riff(body):
+              return b'RIFF'+struct.pack('<I',len(body)+4)+b'WEBP'+body
+          def signature(data):
+              with Image.open(BytesIO(data)) as im:
+                  meta=(im.size,im.n_frames,im.info.get('loop',0),im.info.get('background',(0,0,0,0)))
+                  frames=[]
                   for i in range(im.n_frames):
-                      im.seek(i)
-                      im.load()
-                      rgba = im.convert('RGBA')
-                      frames.append(rgba)
-                      durations.append(im.info['duration'])
-                      hashes.append(hashlib.sha256(rgba.tobytes()).hexdigest())
-                  return meta, frames, durations, hashes
-
-          results = []
-          with tempfile.TemporaryDirectory() as tmp:
-              for name, expected in targets.items():
-                  p = Path(name)
-                  original = p.read_bytes()
-                  meta, frames, durations, hashes = read(p)
-                  assert (meta[1], sum(durations)) == expected, name
-                  best = original
-                  for minimize in (False, True):
-                      candidate = Path(tmp) / name
-                      frames[0].save(candidate, format='WEBP', save_all=True,
-                          append_images=frames[1:], duration=durations, loop=meta[2],
-                          background=meta[3], lossless=True, quality=100,
-                          method=6, minimize_size=minimize, exact=True)
-                      m2, _, d2, h2 = read(candidate)
-                      if (m2, d2, h2) != (meta, durations, hashes):
-                          print(name, 'rejected: frame, pixel, timing or metadata mismatch', minimize)
-                          continue
-                      data = candidate.read_bytes()
-                      if len(data) < len(best):
-                          best = data
-                  if len(best) < len(original):
-                      p.write_bytes(best)
-                  results.append({'file':name,'before':len(original),'after':len(best),
-                                  'saved':len(original)-len(best),'frames':meta[1],
-                                  'duration_ms':sum(durations),'pixel_check':'exact'})
-          print(json.dumps(results, ensure_ascii=False, indent=2))
-          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-              f.write('### Lossless media report\n\n')
-              f.write('|File|Before bytes|After bytes|Saved bytes|Frames|Duration ms|\n|---|---:|---:|---:|---:|---:|\n')
-              for r in results:
-                  f.write('|{file}|{before}|{after}|{saved}|{frames}|{duration_ms}|\n'.format(**r))
+                      im.seek(i); im.load()
+                      frames.append((im.info['duration'],hashlib.sha256(im.convert('RGBA').tobytes()).hexdigest()))
+                  return meta,frames
+          def optimize_frame(payload):
+              if len(payload)<16: raise ValueError('invalid ANMF header')
+              header=payload[:16]
+              parts=list(chunks(payload[16:]))
+              # Keep lossy and complex original frames unchanged. Only re-encode standalone VP8L chunks.
+              if len(parts)!=1 or parts[0][0]!=b'VP8L': return payload
+              old=parts[0][2]
+              with Image.open(BytesIO(riff(old))) as im:
+                  rgba=im.convert('RGBA')
+              best=old
+              for method in (4,6):
+                  out=BytesIO()
+                  rgba.save(out,format='WEBP',lossless=True,quality=100,method=method,exact=True)
+                  new=out.getvalue()
+                  sub=list(chunks(new[12:]))
+                  if len(sub)!=1 or sub[0][0]!=b'VP8L': continue
+                  with Image.open(BytesIO(new)) as check:
+                      if check.size!=rgba.size or check.convert('RGBA').tobytes()!=rgba.tobytes(): continue
+                  if len(sub[0][2])<len(best): best=sub[0][2]
+              return header+best
+          results=[]
+          for name,expected in targets.items():
+              path=Path(name); original=path.read_bytes()
+              if original[:4]!=b'RIFF' or original[8:12]!=b'WEBP' or struct.unpack_from('<I',original,4)[0]+8!=len(original):
+                  raise ValueError(name+' invalid RIFF')
+              sig=signature(original)
+              assert (sig[0][1],sum(x[0] for x in sig[1]))==expected,name
+              body=[]
+              for kind,payload,raw in chunks(original[12:]):
+                  if kind==b'ANMF':
+                      improved=optimize_frame(payload)
+                      body.append(chunk(kind,improved) if len(improved)<len(payload) else raw)
+                  else: body.append(raw)
+              candidate=riff(b''.join(body))
+              accepted=len(candidate)<len(original) and signature(candidate)==sig
+              if accepted: path.write_bytes(candidate)
+              after=len(candidate) if accepted else len(original)
+              results.append({'file':name,'before':len(original),'after':after,'saved':len(original)-after,'accepted':accepted})
+          print(json.dumps(results,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Frame-preserving lossless optimization\n\n')
+              f.write('|File|Before bytes|After bytes|Saved bytes|Accepted|\n|---|---:|---:|---:|---|\n')
+              for r in results: f.write('|{file}|{before}|{after}|{saved}|{accepted}|\n'.format(**r))
           PY
-      - name: Publish only verified smaller images
+      - name: Save verified smaller media to candidate only
         run: |
+          test "$GITHUB_REF_NAME" = "candidate/20261217-lossless-pets"
           git add -- v39-ice_cat-idle.webp v39-phoenix-idle.webp v6438-koala-leaf.webp
           if git diff --cached --quiet; then
             echo "No exact smaller candidate; originals retained."
@@ -90,5 +104,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Optimize pet animations losslessly with exact pixel validation"
-          git push origin HEAD:main
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Frame-preserving exact pet media optimization"
+          git push origin HEAD:"$GITHUB_REF_NAME"

@@ -67,7 +67,10 @@ async function scan(){
    if(actor===actorKey())store({done:[...done]});
  }catch{}finally{running=false;if(!stopped&&!document.hidden)setTimeout(start,60000);}
 }
+// Keep background inventory intact, but never let it compete with homepage startup.
+let homeStartupReady=!document.getElementById('home-stage');
 function start(){
+ if(!homeStartupReady)return;
  if(document.body?.dataset.goldyVoicePolicy==='on-demand')return;
  if(stopped||document.hidden||!['https://442599013-source.github.io','https://goldy-apps.github.io'].includes(location.origin))return;
  if(navigator.locks?.request){void navigator.locks.request('goldy-voice-background',{ifAvailable:true},async lock=>{if(lock)await scan();else setTimeout(start,30000);});}
@@ -77,5 +80,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)controller?
 window.addEventListener('pagehide',()=>{stopped=true;controller?.abort();});
 window.addEventListener('pageshow',e=>{if(e.persisted){stopped=false;start();}});
 window.addEventListener('wm-companions-change',()=>{pageDone.clear();controller?.abort();});
-setTimeout(start,2000);
+if(homeStartupReady)setTimeout(start,2000);
+else{const release=()=>setTimeout(()=>{homeStartupReady=true;start()},10000);if(document.readyState==='complete')release();else window.addEventListener('load',release,{once:true})}
 })();

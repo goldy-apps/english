@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),webpush=require('web-push');
-const brandConfig=require('../shared/chrome/current/goldy-brand-registry.js');
+const brandConfig=require('./brand-registry.cjs');
 const origin='https://goldy-apps.github.io',apps=new Set(Object.values(brandConfig.apps).filter(a=>a.wakeEnabled).map(a=>a.id));
 const Redis=require('ioredis'),db=new Redis(process.env.REDIS_URL||'redis://red-dchmortbedkc73fffb3g:6379',{connectTimeout:4000,commandTimeout:4000,maxRetriesPerRequest:1,enableOfflineQueue:false});
 db.on('error',()=>{});

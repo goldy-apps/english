@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),webpush=require('web-push');
-const origin='https://goldy-apps.github.io',app='english';
+const origin='https://goldy-apps.github.io',apps=new Set(['english','memory']);
 const Redis=require('ioredis'),db=new Redis(process.env.REDIS_URL||'redis://red-dchmortbedkc73fffb3g:6379',{connectTimeout:4000,commandTimeout:4000,maxRetriesPerRequest:1,enableOfflineQueue:false});
 db.on('error',()=>{});
 const project='goldy-apps-account',firebaseKey='AIzaSyApRDV2p1FXiQ_HjxpqFaRog2Su6ITc-lk';
@@ -13,7 +13,8 @@ async function identify(token){
  return u.localId;
 }
 const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
-const userKey=uid=>'goldy:launch:english:'+hash(uid);
+const userKey=(app,uid)=>'goldy:launch:'+app+':'+hash(uid);
+const ownerValue=(app,uid)=>app==='english'?hash(uid):app+':'+hash(uid);
 const deviceKey=s=>'goldy:launch:owner:'+hash(s.endpoint);
 const deviceTtl=30*86400;
 
@@ -34,7 +35,7 @@ function read(req){return new Promise((resolve,reject)=>{let n=0,parts=[];req.on
 const server=http.createServer(async(req,res)=>{
  const send=(status,obj)=>{if(!res.headersSent){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(req.headers.origin===origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}:{})});res.end(JSON.stringify(obj))}};
  const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/healthz'&&req.method==='GET'){try{await db.ping();return send(200,{ok:true,version:'20261217-1600',devices:'ready'})}catch{return send(503,{ok:false,devices:'unavailable'})}}
+ if(path==='/healthz'&&req.method==='GET'){try{await db.ping();return send(200,{ok:true,version:'20261217-1734',devices:'ready'})}catch{return send(503,{ok:false,devices:'unavailable'})}}
  if(req.headers.origin!==origin)return send(403,{error:'origin not allowed'});
  if(req.method==='OPTIONS')return send(204,{});
  if(path==='/key'&&req.method==='GET')return send(200,{publicKey});
@@ -45,26 +46,27 @@ const server=http.createServer(async(req,res)=>{
   const body=await read(req);
   if(!['/authorize','/revoke','/open'].includes(path))return send(404,{error:'not found'});
   let uid;try{uid=await identify(body.idToken)}catch{return send(401,{error:'sign-in required'})}
-  const k=userKey(uid);
+  const app=body.app===undefined?'english':body.app;if(!apps.has(app))return send(400,{error:'unsupported app'});
+  const k=userKey(app,uid),ownerId=ownerValue(app,uid);
   if(path==='/authorize'){
    const sub=validate(body.subscription),encoded=JSON.stringify(sub);
    const owner=deviceKey(sub);
    // Single latest authorized device per account; reverse owner checked before dispatch.
-   await db.multi().set(owner,hash(uid),'EX',deviceTtl).set(k,encoded,'EX',deviceTtl).exec().then(results=>{if(results.some(([error])=>error))throw Error('storage')});
+   await db.multi().set(owner,ownerId,'EX',deviceTtl).set(k,encoded,'EX',deviceTtl).exec().then(results=>{if(results.some(([error])=>error))throw Error('storage')});
    return send(200,{authorized:true});
   }
   if(path==='/revoke'){
    const sub=validate(body.subscription);
    const owner=deviceKey(sub);
-   await db.eval("if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('DEL',KEYS[1]); if redis.call('GET',KEYS[2])==ARGV[2] then redis.call('DEL',KEYS[2]); end; end; return 1",2,owner,k,hash(uid),JSON.stringify(sub));
+   await db.eval("if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('DEL',KEYS[1]); if redis.call('GET',KEYS[2])==ARGV[2] then redis.call('DEL',KEYS[2]); end; end; return 1",2,owner,k,ownerId,JSON.stringify(sub));
    return send(200,{revoked:true});
   }
   if(path==='/open'){
    const raw=await db.get(k);if(!raw)return send(404,{error:'no authorized app'});
-   const sub=validate(JSON.parse(raw));if(await db.get(deviceKey(sub))!==hash(uid))return send(404,{error:'no authorized app'});
+   const sub=validate(JSON.parse(raw));if(await db.get(deviceKey(sub))!==ownerId)return send(404,{error:'no authorized app'});
    const id=hash(sub.endpoint);
    if(!allow('push:'+id,2,60000))return send(429,{error:'too many requests'});
-   try{await webpush.sendNotification(sub,JSON.stringify({type:'goldy-open',id:crypto.randomUUID(),exp:now()+120000,lang:body.lang==='en'?'en':'zh'}),{TTL:120,urgency:'high',timeout:12000});return send(202,{accepted:true})}
+   try{await webpush.sendNotification(sub,JSON.stringify({type:'goldy-open',app,id:crypto.randomUUID(),exp:now()+120000,lang:body.lang==='en'?'en':'zh'}),{TTL:120,urgency:'high',timeout:12000});return send(202,{accepted:true})}
    catch(e){if(e.statusCode===404||e.statusCode===410){await db.eval("if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('DEL',KEYS[1]);end;return 1",1,k,raw);return send(410,{error:'device subscription expired'})}return send(502,{error:'push service unavailable'})}
   }
   return send(404,{error:'not found'});

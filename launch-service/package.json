@@ -9,6 +9,7 @@
     "start": "node server.cjs"
   },
   "dependencies": {
-    "web-push": "3.6.7"
+    "web-push": "3.6.7",
+    "ioredis": "5.6.1"
   }
 }

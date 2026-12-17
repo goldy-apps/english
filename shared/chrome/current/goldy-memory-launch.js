@@ -1,6 +1,6 @@
 (()=>{'use strict';
-const script=document.currentScript,app=script?.dataset.app;if(app!=='memory'||window.top!==window)return;
-const api='https://goldy-apps-launch.onrender.com',scope='/'+app+'/',worker=scope+'launch-sw.js?v=20261217-1734',languageKey=script.dataset.languageKey||'goldy.notepad.lang';
+const script=document.currentScript,app=script?.dataset.app;if(app!=='memory'||window.top!==window||!/^\/memory\/(?:index\.html)?$/.test(location.pathname))return;
+const api='https://goldy-apps-launch.onrender.com',scope='/'+app+'/',worker=scope+'launch-sw.js?v=20261217-1745',languageKey=script.dataset.languageKey||'goldy.notepad.lang';
 const language=()=>{try{return localStorage.getItem(languageKey)==='en'?'en':'zh'}catch{return 'zh'}};
 const L=(zh,en)=>language()==='en'?en:zh;
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
@@ -31,8 +31,8 @@ if(!standalone){
      if(Date.now()-last<8000){report('duplicate-suppressed');return}
      const idToken=await user.getIdToken();
      try{sessionStorage.setItem(marker,String(Date.now()))}catch{}
-     const r=await fetch(api+'/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,app,lang:language()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
-     report(r.status===202?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':'request-failed',r.status);
+     const r=await fetch(api+'/memory/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,app,lang:language()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+     const result=await r.json().catch(()=>({}));report(r.status===202&&result.app==='memory'?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':'request-failed',r.status);
    }catch{report('request-failed')}finally{inFlight=false}
  }
  window.addEventListener('pageshow',e=>{if(e.persisted){attempted=false;openFromBrowser()}});
@@ -44,7 +44,7 @@ if(!standalone){
 if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))return;
 let busy=false,lastSync=0,lastUid='',priorUser=null;
 function bytes(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0))}
-async function call(path,body){const r=await fetch(api+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,app})}:{}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('launch service unavailable');return r.json()}
+async function call(path,body){const r=await fetch(api+(body?'/memory':'')+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,app})}:{}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('launch service unavailable');const data=await r.json();if(body&&data.app!=='memory')throw Error('app identity mismatch');return data}
 async function active(reg){if(reg.active)return;const worker=reg.installing||reg.waiting;if(!worker)throw Error('worker unavailable');await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('worker timeout')),12000);const check=()=>{if(reg.active||worker.state==='activated'){clearTimeout(timeout);worker.removeEventListener('statechange',check);resolve()}else if(worker.state==='redundant'){clearTimeout(timeout);worker.removeEventListener('statechange',check);reject(Error('worker redundant'))}};worker.addEventListener('statechange',check);check()})}
 async function sync(manual=false){
 if(busy)return false;busy=true;
@@ -57,7 +57,7 @@ if(!user?.emailVerified){
 }
 if(Notification.permission!=='granted')return false;
 if(!manual&&lastUid===user.uid&&Date.now()-lastSync<300000)return true;
-const reg=await navigator.serviceWorker.register(worker,{scope});await active(reg);
+const health=await call('/healthz');if(health.routing!=='app-path-v1'||!health.apps?.includes('memory'))throw Error('Memory launch not available');const reg=await navigator.serviceWorker.register(worker,{scope});if(reg.scope!==new URL(scope,location.origin).href)throw Error('Memory scope mismatch');await active(reg);
 let sub=await reg.pushManager.getSubscription();const pub=await call('/key');const wanted=bytes(pub.publicKey);
 if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}
 // Prior system permission only; never silently request notification permission.

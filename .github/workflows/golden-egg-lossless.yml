@@ -1,0 +1,63 @@
+name: Exact golden egg GIF optimization
+on:
+  push:
+    branches: ['candidate/20261217-golden-egg-lossless']
+    paths: ['.github/workflows/golden-egg-lossless.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install exact GIF optimizer and decoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gifsicle python3-pil
+      - name: Compare every composited frame and animation timing
+        run: |
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image
+          import pathlib, hashlib, subprocess, tempfile, json, os
+          p=pathlib.Path('v49-magic-golden-egg.gif')
+          def signature(path):
+              with Image.open(path) as im:
+                  meta=(im.format,im.size,im.n_frames,im.info.get('loop'),im.info.get('background'),im.info.get('comment'),im.info.get('extension'))
+                  frames=[]
+                  for i in range(im.n_frames):
+                      im.seek(i)
+                      frames.append((im.info.get('duration',0),hashlib.sha256(im.convert('RGBA').tobytes()).hexdigest()))
+                  return meta,frames
+          original=p.stat().st_size
+          sig=signature(p)
+          best=None
+          rows=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              for level in ['-O1','-O2','-O3']:
+                  out=pathlib.Path(tmp)/(level+'.gif')
+                  subprocess.run(['gifsicle',level,'--careful',str(p),'-o',str(out)],check=True)
+                  size=out.stat().st_size
+                  exact=signature(out)==sig
+                  rows.append(dict(method=level,bytes=size,exact=exact,accepted=exact and size<original))
+                  if exact and size<original and (best is None or size<len(best)):
+                      best=out.read_bytes()
+              if best is not None:
+                  p.write_bytes(best)
+          result=dict(file=str(p),frames=len(sig[1]),before=original,after=p.stat().st_size,saved=original-p.stat().st_size,candidates=rows)
+          print('EGG_RESULTS '+json.dumps(result))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('### Exact GIF optimization\n\n'+json.dumps(result,indent=2)+'\n')
+          PY
+      - name: Commit verified asset on candidate only
+        run: |
+          test "$GITHUB_REF_NAME" = "candidate/20261217-golden-egg-lossless"
+          git add -- v49-magic-golden-egg.gif
+          if git diff --cached --quiet; then
+            echo "Original GIF retained."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Exact golden egg GIF optimization"
+          git push origin HEAD:"$GITHUB_REF_NAME"

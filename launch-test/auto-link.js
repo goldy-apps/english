@@ -1,7 +1,38 @@
 (()=>{'use strict';
 const api='https://goldy-apps-launch.onrender.com';
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
-if(!standalone||!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))return;
+// Browser entry is independent of the once-per-day installation guide.
+if(!standalone){
+ const marker='goldy.english.last-auto-open.v1';
+ let inFlight=false,attempted=false;
+ function report(state,code){
+   document.documentElement.dataset.goldyLaunchState=state;
+   if(code!=null)document.documentElement.dataset.goldyLaunchCode=String(code);
+   window.dispatchEvent(new CustomEvent('goldy:launch-status',{detail:{state,code}}));
+ }
+ async function openFromBrowser(){
+   if(inFlight||attempted||document.visibilityState==='hidden')return;
+   inFlight=true;attempted=true;report('checking');
+   try{
+     const account=await window.GoldyAccount?.whenReady?.();
+     if(!account?.ready){report('account-unavailable');return}
+     const user=account.user;
+     if(!user?.emailVerified){report('no-account-session');return}
+     let last=0;try{last=Number(sessionStorage.getItem(marker)||0)}catch{}
+     if(Date.now()-last<8000){report('duplicate-suppressed');return}
+     const idToken=await user.getIdToken();
+     try{sessionStorage.setItem(marker,String(Date.now()))}catch{}
+     const r=await fetch(api+'/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,lang:(()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'?'en':'zh'}catch{return 'zh'}})()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+     report(r.status===202?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':'request-failed',r.status);
+   }catch{report('request-failed')}finally{inFlight=false}
+ }
+ window.addEventListener('pageshow',e=>{if(e.persisted){attempted=false;openFromBrowser()}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!attempted)openFromBrowser()});
+ // Do not navigate away, request permissions, open a popup or impersonate an installed PWA.
+ openFromBrowser();
+ return;
+}
+if(!('serviceWorker'in navigator)||!('Notification'in window)||!('PushManager'in window))return;
 let busy=false,lastSync=0,lastUid='',priorUser=null;
 function bytes(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0))}
 async function call(path,body){const r=await fetch(api+path,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('launch service unavailable');return r.json()}

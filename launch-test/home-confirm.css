@@ -1,0 +1,13 @@
+/* Notification confirmation only; the original English home remains visible behind the dialog. */
+html[data-goldy-launch-confirm] #goldy-coachmark,html[data-goldy-launch-confirm] #goldy-guide-backdrop{visibility:hidden!important}
+#goldy-launch-confirm{position:fixed!important;inset:0!important;margin:auto!important;width:min(70vw,292px)!important;max-width:calc(100vw - 28px)!important;max-height:calc(100dvh - 32px);box-sizing:border-box!important;padding:17px 13px 15px!important;border:1px solid var(--gh-border,#cbb1e2)!important;border-radius:17px!important;background:#fff!important;color:var(--gh-ink,#654280)!important;box-shadow:0 8px 28px #0002!important;text-align:center;overflow:auto;z-index:2147483646}
+#goldy-launch-confirm:not([open]){display:none!important}
+#goldy-launch-confirm[open]{display:block!important}
+#goldy-launch-confirm::backdrop{background:rgba(20,15,24,.34)}
+#goldy-launch-confirm .glc-logo{display:block;width:38px;height:38px;object-fit:contain;margin:0 auto 9px;border-radius:9px}
+#goldy-launch-confirm h2{font:650 17px/1.35 -apple-system,BlinkMacSystemFont,sans-serif!important;margin:0!important;padding:0!important;color:inherit!important}
+#goldy-launch-confirm p{font:400 11px/1.6 -apple-system,BlinkMacSystemFont,sans-serif!important;color:#888!important;margin:9px 0 15px!important;padding:0!important}
+#goldy-launch-confirm .glc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#goldy-launch-confirm .glc-actions button{appearance:none!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;min-height:42px!important;margin:0!important;padding:8px 4px!important;border:1px solid var(--gh-border,#cbb1e2)!important;border-radius:9px!important;color:inherit!important;background:#fff!important;font:400 13px/1.2 -apple-system,BlinkMacSystemFont,sans-serif!important;box-shadow:none!important;transform:none!important}
+#goldy-launch-confirm .glc-actions button[data-confirm]{background:linear-gradient(135deg,var(--gh-soft,#faf4ff),var(--ga-mid,#dcc5ef),var(--gh-soft,#faf4ff))!important;font-weight:600!important}
+@media(max-width:340px){#goldy-launch-confirm{width:76vw!important;padding-inline:10px!important}#goldy-launch-confirm p{font-size:11px!important}}

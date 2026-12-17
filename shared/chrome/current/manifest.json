@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-2231",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "English browser-entry automatic wake, independent of once-daily guide; existing authorized remote device required.",
+  "status": "English notification click opens the real APP homepage directly; no secondary confirmation. Automatic browser-entry wake preserved.",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-2231/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-2231/goldy-nav.css",
@@ -210,7 +210,7 @@
       "GA-FIRST English local-first launch: user-activated in-scope link attempts installed APP routing; only actual standalone context may send its local notification, using granted permission or an explicit authorization click. Local send never depends on account or server. Browser fallback may use the existing verified account remote subscription; lack of notification is not evidence that APP is uninstalled. Preserve entry row and all other applications.",
       "GA-FIRST English browser entry launch 20261217-1643: independently of the daily install guide, each visible browser document entry attempts an account-linked remote open request once. Existing verified session and authorized device are required; no user gesture, login form, permission prompt, popup or pairing code is introduced. Same-tab entries within eight seconds are deduplicated; standalone APP entry does not self-notify. Preserve existing local notification/manual fallback and all other applications.",
       "GA-FIRST English 20261217-1651: installation step one Previous returns to the entry guide in browser mode, including daily automatic installation guide. Confirmation view centers in the viewport, uses the saved APP theme and equal side-by-side Cancel/Confirm buttons. Cancel goes back in current history, falling back to APP home when history is absent. Preserve automatic launch 1643 and notification sender/worker unchanged.",
-      "GA-FIRST English 20261217-1701: notification confirmation opens the real English home via the existing notification landing route and presents a compact centered modal using official APP Logo, active theme, and approximately 70% width. Confirm dismisses the modal without reloading; Cancel returns to previous history entry or keeps the home when none exists. Suppress only duplicate auto-wake on the confirmation landing page; preserve push sender, worker, manual notification, install guide and original homepage."
+      "GA-FIRST English 20261217-1709: tapping the system notification opens the actual APP homepage immediately, without a secondary confirmation dialog. Consume the notification landing marker to avoid duplicate wake; accept the legacy confirmation marker for cached links. Preserve automatic browser-entry wake, daily guide and Previous behavior, account/session and notification worker."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

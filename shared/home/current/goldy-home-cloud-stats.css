@@ -1,5 +1,5 @@
 
-body[data-goldy-english-surface="home"] #home-stage #home-view section.v48-stats.goldy-cloud-stats{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;gap:1px!important}
+html[data-goldy-english-palette] body[data-goldy-english-surface="home"] #home-stage #home-view section.v48-stats.goldy-cloud-stats,body[data-goldy-shared-home] #home-stage #home-view section.v48-stats.goldy-cloud-stats{background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;overflow:visible!important;gap:1px!important}
 body[data-goldy-english-surface="home"] #home-stage #home-view .goldy-cloud-stats>.v57-stat{position:relative;isolation:isolate;border:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;padding:8% 2% 0!important;animation:goldy-stat-float 3.8s ease-in-out infinite}
 #home-stage #home-view .goldy-cloud-stats>.v57-stat:nth-child(2){animation-delay:-1.3s}
 #home-stage #home-view .goldy-cloud-stats>.v57-stat:nth-child(3){animation-delay:-2.6s}

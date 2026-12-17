@@ -54,7 +54,7 @@ async function device(){
 }
 if(u.searchParams.get('via')==='notification'){
  const home=new URL('../index.html',location.href);
- home.searchParams.set('goldy-confirm','1');
+ home.searchParams.set('goldy-notified','1');
  home.searchParams.set('lang',en?'en':'zh');
  location.replace(home.href);
 }else if(standalone){device()}else{browser()}

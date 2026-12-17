@@ -1,8 +1,8 @@
 (()=>{'use strict';
 const api='https://goldy-apps-launch.onrender.com',u=new URL(location.href),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
-const en=u.searchParams.get('lang')==='en'||(!u.searchParams.has('lang')&&(()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'}catch{return false}})());const t=(z,e)=>en?e:z;document.documentElement.lang=en?'en':'zh-CN';
+const savedLanguage=(()=>{try{return localStorage.getItem('goldy.english.interface-language')}catch{return null}})(),locale=standalone&&['zh','en'].includes(savedLanguage)?savedLanguage:['zh','en'].includes(u.searchParams.get('lang'))?u.searchParams.get('lang'):savedLanguage==='en'?'en':'zh';const en=locale==='en',t=(z,e)=>en?e:z;document.documentElement.lang=en?'en':'zh-CN';const brand=window.GoldyBrandRegistry.apps.english;
 const $=id=>document.getElementById(id),heading=$('heading'),intro=$('intro'),state=$('state'),action=$('action'),reset=$('reset');
-$('brand').textContent=t('金耀魔法英语','Goldy Magic English');$('back').textContent=t('返回魔法英语','Back to Goldy English');
+$('brand').textContent=brand.brand[locale];$('back').textContent=t('返回魔法英语','Back to Goldy English');
 let reg,accountReady;
 async function token(){accountReady??=(async()=>{const [a,b,config]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),import('/english/shared/onboarding/20261215-1332/firebase-config.js')]);const app=a.getApps().find(x=>x.name===config.goldyFirebaseAppName)||a.initializeApp(config.firebaseConfig,config.goldyFirebaseAppName);const auth=b.getAuth(app);await auth.authStateReady();return auth})();const auth=await accountReady;return auth.currentUser?.emailVerified?await auth.currentUser.getIdToken():null}
 const requested=u.searchParams.get('local')==='1';
@@ -33,11 +33,11 @@ async function device(){
  heading.textContent=t('APP 唤醒与授权','App launch & authorization');intro.textContent=t('由桌面 APP 自己发送系统通知，点击通知后确认进入。','Send a system notification directly from this APP, then tap it to confirm.');
  if(!('serviceWorker'in navigator)||!('Notification'in window)){status(t('当前系统不支持本地通知。','Local notifications are unavailable.'));return}
  try{
-  reg=await navigator.serviceWorker.register('./sw.js?v=20261217-1621',{scope:'./'});await active(reg);
+  reg=await navigator.serviceWorker.register('./sw.js?v=20261217-1821',{scope:'./'});await active(reg);
   async function local(){
    let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();
    if(permission!=='granted'){status(t('通知未获授权。请检查系统通知权限。','Notification permission is not granted. Check system settings.'));return}
-   await reg.showNotification(t('金耀魔法英语','Goldy Magic English'),{body:t('收到 APP 打开请求，点击此处确认。','APP open request received. Tap to confirm.'),icon:'../goldy-icon-f065b48025-192.png',tag:'goldy-open',data:{type:'goldy-open',lang:en?'en':'zh',source:'local'}});
+   await reg.showNotification(brand.brand[locale],{body:t('收到 APP 打开请求，点击此处确认。','APP open request received. Tap to confirm.'),icon:brand.notificationIcon,tag:'goldy-open',data:{type:'goldy-open',lang:en?'en':'zh',source:'local'}});
    status(t('本地通知已交给系统，请点击收到的通知。','Local notification handed to the system. Tap the notification.'));
   }
   status(Notification.permission==='granted'?t('通知已授权。','Notifications authorized.'):t('首次使用请点击授权。','Tap to authorize notifications.'));
@@ -48,7 +48,7 @@ async function device(){
   // Optional remote fallback is separate from the local operation.
   if('PushManager'in window&&Notification.permission==='granted'){
     reset.hidden=false;reset.textContent=t('启用远程通知补充','Enable remote notification fallback');
-    reset.onclick=async()=>{reset.disabled=true;try{const idToken=await token();if(!idToken){status(t('本地通知无需登录；远程通知需要已有账号会话。','Local notifications need no sign-in. Remote notifications require an existing account session.'));return}const pub=await call('/key');let sub=await reg.pushManager.getSubscription();const wanted=bytes(pub.publicKey);if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wanted});await call('/authorize',{idToken,subscription:sub.toJSON()});status(t('远程通知补充已启用。','Remote fallback enabled.'))}catch(e){status(t('远程补充未启用，不影响本地通知：','Remote fallback unavailable; local notifications are unaffected: ')+e.message)}finally{reset.disabled=false}}
+    reset.onclick=async()=>{reset.disabled=true;try{const idToken=await token();if(!idToken){status(t('本地通知无需登录；远程通知需要已有账号会话。','Local notifications need no sign-in. Remote notifications require an existing account session.'));return}const pub=await call('/key');let sub=await reg.pushManager.getSubscription();const wanted=bytes(pub.publicKey);if(sub&&(!sub.options.applicationServerKey||Array.from(new Uint8Array(sub.options.applicationServerKey)).join()!==Array.from(wanted).join())){await sub.unsubscribe();sub=null}if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wanted});await call('/authorize',{idToken,app:'english',subscription:sub.toJSON(),lang:locale});status(t('远程通知补充已启用。','Remote fallback enabled.'))}catch(e){status(t('远程补充未启用，不影响本地通知：','Remote fallback unavailable; local notifications are unaffected: ')+e.message)}finally{reset.disabled=false}}
   }
  }catch(e){status(t('本地通知初始化失败：','Local notification initialization failed: ')+e.message)}
 }

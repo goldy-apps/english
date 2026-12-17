@@ -1,0 +1,55 @@
+name: Deep course data lossless candidate
+on:
+  push:
+    branches: ['candidate/20261217-deep-data-dedup']
+    paths: ['.github/workflows/deep-data-20261217.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Rebuild and validate exact course data
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const baseline='625d1449651561ff6117386df0ea4a64a1e91b9b';
+          const original=p=>cp.execFileSync('git',['show',baseline+':'+p],{encoding:'utf8',maxBuffer:32*1024*1024});
+          const files=['wm-unified-data.js','wm-parts-articles-match-occurrences.js','wm-match-card-summaries.js'];
+          function evaluate(source){const context={window:{}};vm.runInNewContext(source,context,{timeout:20000});return JSON.stringify(context.window);}
+          for(const path of files){
+            const source=original(path);
+            const m=source.match(/^([\s\S]*?window\.[A-Za-z0-9_]+=)([\s\S]+);(\s*)$/);
+            assert(m,path);const body=m[2];JSON.parse(body);
+            const rx=/"(?:[^"\\]|\\[\s\S])*"/g,counts=new Map();
+            for(const t of body.matchAll(rx)){if(body[t.index+t[0].length]!==':'&&t[0].length>=12)counts.set(t[0],(counts.get(t[0])||0)+1);}
+            const pool=[...counts].filter(([k,n])=>n>1).sort((a,b)=>(b[0].length-8)*(b[1]-1)-(a[0].length-8)*(a[1]-1)).filter(([k,n],i)=>n*(k.length-('_s['+i+']').length)>k.length+1).map(x=>x[0]);
+            const lookup=new Map(pool.map((k,i)=>[k,i]));
+            const compact=body.replace(rx,(k,offset)=>body[offset+k.length]!==':'&&lookup.has(k)?'_s['+lookup.get(k)+']':k);
+            const restored=compact.replace(/"(?:[^"\\]|\\[\s\S])*"|_s\[(\d+)\]/g,(k,i)=>i===undefined?k:pool[Number(i)]);
+            assert.equal(restored,body,path+' token restoration');
+            const output=m[1]+'(()=>{const _s=['+pool.join(',')+'];return '+compact+';})();'+m[3];
+            assert.equal(evaluate(output),evaluate(source),path+' runtime data');
+            assert(Buffer.byteLength(output)<Buffer.byteLength(source),path+' size');
+            if(path==='wm-parts-articles-match-occurrences.js')assert.equal(fs.readFileSync(path,'utf8'),output,'previous candidate matches regenerated source');
+            fs.writeFileSync(path,output);
+            console.log(path,Buffer.byteLength(source),Buffer.byteLength(output),Buffer.byteLength(source)-Buffer.byteLength(output),'exact');
+          }
+          const home=fs.readFileSync('index.html','utf8');
+          assert.equal(home,original('index.html').replace('<script src="wm-course-guide-data.js?v=20261207-2344"></script>',''));
+          NODE
+          for file in wm-unified-data.js wm-parts-articles-match-occurrences.js wm-match-card-summaries.js; do node --check "$file"; done
+      - name: Save verified data to candidate only
+        shell: bash
+        run: |
+          git add -- wm-unified-data.js wm-parts-articles-match-occurrences.js wm-match-card-summaries.js
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$(TZ=Australia/Hobart date +%Y%m%d-%H%M) Candidate exact course data deduplication"
+          git push origin HEAD:refs/heads/candidate/20261217-deep-data-dedup

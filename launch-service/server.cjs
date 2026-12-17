@@ -1,6 +1,7 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),webpush=require('web-push');
-const origin='https://goldy-apps.github.io',apps=new Set(['english','memory']);
+const brandConfig=require('../shared/chrome/current/goldy-brand-registry.js');
+const origin='https://goldy-apps.github.io',apps=new Set(Object.values(brandConfig.apps).filter(a=>a.wakeEnabled).map(a=>a.id));
 const Redis=require('ioredis'),db=new Redis(process.env.REDIS_URL||'redis://red-dchmortbedkc73fffb3g:6379',{connectTimeout:4000,commandTimeout:4000,maxRetriesPerRequest:1,enableOfflineQueue:false});
 db.on('error',()=>{});
 const project='goldy-apps-account',firebaseKey='AIzaSyApRDV2p1FXiQ_HjxpqFaRog2Su6ITc-lk';
@@ -14,6 +15,7 @@ async function identify(token){
 }
 const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
 const userKey=(app,uid)=>'goldy:launch:'+app+':'+hash(uid);
+const recipientLocaleKey=(app,uid,sub)=>userKey(app,uid)+':locale:'+hash(sub.endpoint);
 const ownerValue=(app,uid)=>app==='english'?hash(uid):app+':'+hash(uid);
 const deviceKey=s=>'goldy:launch:owner:'+hash(s.endpoint);
 const deviceTtl=30*86400;
@@ -37,7 +39,7 @@ const server=http.createServer(async(req,res)=>{
  const requestPath=new URL(req.url,'http://localhost').pathname;
  const app=requestPath.startsWith('/memory/')?'memory':'english';
  const path=app==='memory'?requestPath.slice('/memory'.length):requestPath;
- if(path==='/healthz'&&req.method==='GET'){try{await db.ping();return send(200,{ok:true,version:'20261217-1745',devices:'ready',apps:['english','memory'],routing:'app-path-v1'})}catch{return send(503,{ok:false,devices:'unavailable'})}}
+ if(path==='/healthz'&&req.method==='GET'){try{await db.ping();return send(200,{ok:true,version:'20261217-1821',devices:'ready',apps:['english','memory'],routing:'app-path-v1',brandRevision:brandConfig.revision,languagePriority:'recipient'})}catch{return send(503,{ok:false,devices:'unavailable'})}}
  if(req.headers.origin!==origin)return send(403,{error:'origin not allowed'});
  if(req.method==='OPTIONS')return send(204,{});
  if(path==='/key'&&req.method==='GET')return send(200,{publicKey});
@@ -55,6 +57,7 @@ const server=http.createServer(async(req,res)=>{
    const owner=deviceKey(sub);
    // Single latest authorized device per account; reverse owner checked before dispatch.
    await db.multi().set(owner,ownerId,'EX',deviceTtl).set(k,encoded,'EX',deviceTtl).exec().then(results=>{if(results.some(([error])=>error))throw Error('storage')});
+   if(['zh','en'].includes(body.lang))await db.set(recipientLocaleKey(app,uid,sub),body.lang,'EX',deviceTtl);
    return send(200,{authorized:true,app});
   }
   if(path==='/revoke'){
@@ -68,7 +71,8 @@ const server=http.createServer(async(req,res)=>{
    const sub=validate(JSON.parse(raw));if(await db.get(deviceKey(sub))!==ownerId)return send(404,{error:'no authorized app'});
    const id=hash(sub.endpoint);
    if(!allow('push:'+id,2,60000))return send(429,{error:'too many requests'});
-   try{await webpush.sendNotification(sub,JSON.stringify({type:'goldy-open',app,id:crypto.randomUUID(),exp:now()+120000,lang:body.lang==='en'?'en':'zh'}),{TTL:120,urgency:'high',timeout:12000});return send(202,{accepted:true,app})}
+   const preferred=await db.get(recipientLocaleKey(app,uid,sub));const locale=['zh','en'].includes(preferred)?preferred:body.lang==='en'?'en':'zh';
+   try{await webpush.sendNotification(sub,JSON.stringify({type:'goldy-open',app,id:crypto.randomUUID(),exp:now()+120000,lang:locale,brand:brandConfig.apps[app].brand[locale]}),{TTL:120,urgency:'high',timeout:12000});return send(202,{accepted:true,app})}
    catch(e){if(e.statusCode===404||e.statusCode===410){await db.eval("if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('DEL',KEYS[1]);end;return 1",1,k,raw);return send(410,{error:'device subscription expired'})}return send(502,{error:'push service unavailable'})}
   }
   return send(404,{error:'not found'});

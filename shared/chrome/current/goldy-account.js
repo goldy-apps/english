@@ -1,14 +1,22 @@
 /* GA-ACCOUNT live provider: shared UI; optional existing application auth identity preserves its original session namespace. No business data access. */
 (()=>{'use strict';
-let auth, sdk, ready=false, failure=false, busy=false, lastMail=0, cached=null, context=null, activeKey='', pendingNotice='';
-const init=(async()=>{try{
+let auth, sdk, ready=false, failure=false, busy=false, lastMail=0, cached=null, context=null, activeKey='', pendingNotice='', persistence='unknown', failureCode='', init;
+const code=e=>typeof e?.code==='string'?e.code:'account/unavailable';
+const state=()=>({ready,user:ready?auth?.currentUser:null,persistence,error:failureCode});
+function publish(){document.body.dataset.goldyAccountState=ready?(auth.currentUser?'signed-in':'signed-out'):(failure?'error':'restoring');document.body.dataset.goldyAccountPersistence=persistence;if(failureCode)document.body.dataset.goldyAccountError=failureCode;else delete document.body.dataset.goldyAccountError;window.dispatchEvent(new Event('goldy:account-state'))}
+async function connect(){let stage='sdk';failure=false;failureCode='';try{
  const [app,a,{firebaseConfig,goldyFirebaseAppName}]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),import('/english/shared/onboarding/20261215-1332/firebase-config.js')]);
  sdk=a;const legacy=window.GoldyOnboardingAdapter?.accountIdentity;const name=legacy?.name||goldyFirebaseAppName,config=legacy?.config||firebaseConfig;
  const instance=app.getApps().find(x=>x.name===name)||app.initializeApp(config,name);
- auth=a.getAuth(instance);
- await auth.authStateReady();ready=true;
- if(legacy?.stateEvent)a.onAuthStateChanged(auth,()=>window.dispatchEvent(new Event(legacy.stateEvent)));
- }catch{failure=true}finally{if(cached?.isConnected)render(cached,context)}})();
+ stage='restore';auth=a.getAuth(instance);await auth.authStateReady();
+ // Let Firebase migrate its own existing session; never read or copy raw credentials.
+ stage='persistence';for(const [kind,method] of [['indexeddb',a.indexedDBLocalPersistence],['local',a.browserLocalPersistence]]){try{await a.setPersistence(auth,method);persistence=kind;failureCode='';break}catch(e){failureCode=code(e)}}
+ if(persistence==='unknown'){persistence='unavailable';failureCode='account/persistence-unavailable'}
+ ready=true;let last=auth.currentUser?.uid||null;
+ a.onAuthStateChanged(auth,u=>{const uid=u?.uid||null;if(legacy?.stateEvent)window.dispatchEvent(new Event(legacy.stateEvent));publish();if(uid!==last){last=uid;if(!busy&&cached?.isConnected)render(cached,context)}});
+ }catch(e){failure=true;failureCode=code(e)==='account/unavailable'?'account/'+stage+'-failed':code(e);console.warn('[Goldy Account]',stage,failureCode)}finally{publish();if(cached?.isConnected)render(cached,context)}}
+function ensure(){if(!init)init=connect();return init}
+ensure();window.addEventListener('online',()=>{if(failure&&!ready){init=null;ensure()}});
 const errors={
  'auth/email-already-in-use':['该邮箱已注册，请登录或重设密码。','This email is already registered. Sign in or reset your password.'],
  'auth/invalid-credential':['邮箱或密码不正确。','Incorrect email or password.'],
@@ -57,7 +65,8 @@ function render(box,c){if(!c)return;const {tr:t,node:n,link:b,field:f,mode,go,fi
  })};
  const links=n('div','mkt-links');if(register||reset){links.style.justifyContent='center';if(register)links.append(p('已有账号？','Already have an account?'));links.append(button('返回登录','Sign In',()=>go('back'),'mkt-link'))}else{links.append(button('注册账号','Create account',()=>go('register'),'mkt-link'),button('忘记密码？','Forgot password?',()=>go('reset'),'mkt-link'))}box.append(links,msg);
  if(!c.lang||!ready){box.querySelectorAll('button,input').forEach(x=>x.disabled=true)}
- if(!ready&&c.lang)notice(failure?['无法连接账号服务，请刷新后重试。','Unable to connect to the account service. Refresh and try again.']:['正在连接 Goldy Account…','Connecting to Goldy Account…'],failure);
+ if(ready&&persistence==='unavailable'&&c.lang)notice(['当前浏览器无法持久保存登录，请使用 Safari 或允许网站存储。','This browser cannot persist sign-in. Use Safari or allow site storage.'],true);
+ if(!ready&&c.lang)notice(failure?['账号服务恢复失败（'+failureCode+'），请联网后刷新。','Account recovery failed ('+failureCode+'). Reconnect and refresh.']:['正在连接 Goldy Account…','Connecting to Goldy Account…'],failure);
 }
-window.GoldyAccount={get available(){return true},get busy(){return busy},whenReady(){return init.then(()=>({ready,user:ready?auth.currentUser:null}))},mount(c){const key=c.mode+'|'+c.lang;if(cached&&activeKey===key){context=c;return cached}if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});context=c;activeKey=key;cached=c.node('section','mkt-custom mkt-account');render(cached,c);return cached},clear(){if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});cached=null;context=null;activeKey=''},state(){return ready?auth.currentUser:null}};
+window.GoldyAccount={get available(){return true},get busy(){return busy},whenReady(){return new Promise(resolve=>{const timeout=setTimeout(()=>resolve(state()),10000);ensure().then(()=>{clearTimeout(timeout);resolve(state())})})},diagnostics(){return {ready,persistence,error:failureCode}},mount(c){const key=c.mode+'|'+c.lang;if(cached&&activeKey===key){context=c;return cached}if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});context=c;activeKey=key;cached=c.node('section','mkt-custom mkt-account');render(cached,c);return cached},clear(){if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});cached=null;context=null;activeKey=''},state(){return ready?auth.currentUser:null}};
 })();

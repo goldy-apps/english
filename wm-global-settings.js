@@ -63,6 +63,7 @@
       ? '<button class="gws-more" type="button" data-goldy-more-settings>更多声音设置 · More sound settings</button>'
       : hasGameSettings ? '<button class="gws-more" type="button" data-goldy-game-settings>更多游戏设置 · Game settings</button>' : '';
     dialog.innerHTML = `<header class="gws-head"><h2 id="gws-title">⚙ Settings · 设置</h2><button class="gws-close" type="button" aria-label="关闭设置">×</button></header><hr>${speedControlMarkup()}${advanced}`;
+    const ip=document.createElement('a');ip.className='gws-more';ip.textContent='知识产权保护 · Intellectual Property';ip.href='/ip/?app=english';ip.target='_blank';ip.rel='noopener noreferrer';dialog.append(ip);
     document.body.append(dialog);
     window.GoldyEnglishTheme?.mountPicker?.(dialog);
     dialog.querySelector('.gws-close').addEventListener('click', () => dialog.close());

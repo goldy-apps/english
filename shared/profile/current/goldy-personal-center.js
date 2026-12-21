@@ -17,6 +17,7 @@ function mount(host,opt){
  const wrap=node('section','goldy-profile');host.replaceChildren(wrap);
  const status=()=>{try{const p=JSON.parse(localStorage.getItem(prefKey())||'{}');return {official:p.official===true,personal:p.personal===true,types:types.filter(([id])=>Array.isArray(p.types)&&p.types.includes(id)).map(([id])=>id)}}catch{return {official:false,personal:false,types:[]}}};
  const store=p=>{try{localStorage.setItem(prefKey(),JSON.stringify(p));return true}catch{return false}};
+ const openIP=()=>window.open('/ip/?app='+encodeURIComponent(app)+'&lang='+(opt.lang?.()==='en'?'en':'zh'),'_blank','noopener,noreferrer');
  const call=key=>typeof opt.actions?.[key]==='function'?opt.actions[key]:null;
  const size=()=>cacheError?t('无法读取','Unavailable'):cacheInfo?(cacheInfo.unknown?'≥ ':'')+(cacheInfo.bytes/1048576).toFixed(2)+' MB':'…';
  function row(parent,icon,label,desc,action,end,disabled=false){const r=node(action?'button':'div','gp-row');if(action){r.type='button';r.onclick=action;r.disabled=disabled}const copy=node('div','gp-copy');copy.append(node('strong','',label));if(desc)copy.append(node('small','',desc));r.append(svg(icon),copy);if(end)r.append(end);else if(action)r.append(svg('arrow'));parent.append(r);return r}
@@ -27,7 +28,7 @@ function mount(host,opt){
  function draw(){wrap.replaceChildren();if(route==='me'){
   const c=card();row(c,'account','Goldy Account',user()?.email||null,call('account'),null,!call('account'));
   for(const [key,icon,z,e] of [['theme','theme','主题设置','Theme'],['language','language','语言设置','Language'],['share','share','分享软件','Share app'],['install','phone','添加到主屏幕','Add to Home Screen']])row(c,icon,t(z,e),null,call(key),null,!call(key));
-  row(c,'shield',t('隐私与数据安全','Privacy & data security'),null,()=>{route='security';draw()});
+  row(c,'shield',t('隐私与数据安全','Privacy & data security'),null,()=>{route='security';draw()});row(c,'shield',t('知识产权保护','Intellectual property'),null,openIP);
   row(c,'eraser',t('清理本地缓存','Clear local cache'),null,()=>{route='cache';cacheNote='';draw();void scan()},node('span','gp-value',size()));
   row(c,'info',t('关于软件','About'),null,call('about')||(()=>{route='about';draw()}));return
  }

@@ -157,12 +157,12 @@
     "mail": {
       "id": "mail",
       "brand": {
-        "zh": "金耀魔法邮箱",
-        "en": "Goldy Magic Mail"
+        "zh": "GoldyAi 邮箱",
+        "en": "GoldyAi Mail"
       },
       "desktop": {
-        "zh": "金耀邮箱",
-        "en": "Goldy Mail"
+        "zh": "GoldyAi 邮箱",
+        "en": "GoldyAi Mail"
       },
       "languageKey": "goldy.mail.interface-language",
       "home": "/mail/",

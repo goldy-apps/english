@@ -2,7 +2,7 @@
   "owner": "goldy-apps/english",
   "version": "20261215-2231",
   "approvedVisualSource": "goldy-apps/english@be5da6a6f504dc4f276ab7c66698c86ec7b6d3bd",
-  "status": "English notification click opens the real APP homepage directly; no secondary confirmation. Automatic browser-entry wake preserved.",
+  "status": "English notification click opens the real APP homepage directly; no secondary confirmation. Automatic browser-entry wake preserved; persistent account restore without synthetic timeout or automatic confirmation",
   "fixed": {
     "headerCSS": "/english/shared/chrome/20261215-2231/goldy-header.css",
     "navCSS": "/english/shared/chrome/20261215-2231/goldy-nav.css",
@@ -157,7 +157,7 @@
   },
   "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten. New consumers use the single live.loader; old consumers must migrate once. No per-app edits for subsequent shared dependency changes within this contract.",
   "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged.",
-  "dependencyRevision": "20261222-1936",
+  "dependencyRevision": "20261222-2018",
   "integration": {
     "authoritative": true,
     "documentation": "/english/shared/chrome/current/INTEGRATION.md",
@@ -228,7 +228,8 @@
       "GA-FIRST English 20261217-1651: installation step one Previous returns to the entry guide in browser mode, including daily automatic installation guide. Confirmation view centers in the viewport, uses the saved APP theme and equal side-by-side Cancel/Confirm buttons. Cancel goes back in current history, falling back to APP home when history is absent. Preserve automatic launch 1643 and notification sender/worker unchanged.",
       "GA-FIRST English 20261217-1709: tapping the system notification opens the actual APP homepage immediately, without a secondary confirmation dialog. Consume the notification landing marker to avoid duplicate wake; accept the legacy confirmation marker for cached links. Preserve automatic browser-entry wake, daily guide and Previous behavior, account/session and notification worker.",
       "GA-BRAND: canonical bilingual app identities from goldy-brand-registry.js; full brand for share/notification, localized desktop name for manifest; preserve existing install identity and app-local language key. Never route by text or use another app's notification subscription.",
-      "GA-INSTALL initial metadata (20261218): all Goldy Apps and the website must declare html lang=zh-CN, initial document.title/Apple title/application-name=approved desktop.en, og:title=brand.en, and the English manifest as the single initial href. Keep both localized manifests and shared runtime selection; do not choose initial names from OS language or alter app identity, logos, account or business data. Initial metadata and runtime localized metadata are separate stages; each field has one effective value at a time."
+      "GA-INSTALL initial metadata (20261218): all Goldy Apps and the website must declare html lang=zh-CN, initial document.title/Apple title/application-name=approved desktop.en, og:title=brand.en, and the English manifest as the single initial href. Keep both localized manifests and shared runtime selection; do not choose initial names from OS language or alter app identity, logos, account or business data. Initial metadata and runtime localized metadata are separate stages; each field has one effective value at a time.",
+      "GA-ACCOUNT: restored verified sessions enter automatically; no artificial readiness timeout or forced confirmation; transient failures do not sign out; explicit account management remains available."
     ],
     "cacheSameOriginPaths": [
       "/english/shared/chrome/current/goldy-loader.js",

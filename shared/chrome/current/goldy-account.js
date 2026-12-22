@@ -16,7 +16,7 @@ async function connect(){let stage='sdk';failure=false;failureCode='';try{
  a.onAuthStateChanged(auth,u=>{const uid=u?.uid||null;if(legacy?.stateEvent)window.dispatchEvent(new Event(legacy.stateEvent));publish();if(uid!==last){last=uid;if(!busy&&cached?.isConnected)render(cached,context)}});
  }catch(e){failure=true;failureCode=code(e)==='account/unavailable'?'account/'+stage+'-failed':code(e);console.warn('[Goldy Account]',stage,failureCode)}finally{publish();if(cached?.isConnected)render(cached,context)}}
 function ensure(){if(!init)init=connect();return init}
-ensure();window.addEventListener('online',()=>{if(failure&&!ready){init=null;ensure()}});
+ensure();function retryRestore(){if(failure&&!ready){init=null;ensure()}}window.addEventListener('online',retryRestore);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retryRestore()});
 const errors={
  'auth/email-already-in-use':['该邮箱已注册，请登录或重设密码。','This email is already registered. Sign in or reset your password.'],
  'auth/invalid-credential':['邮箱或密码不正确。','Incorrect email or password.'],
@@ -43,7 +43,7 @@ function render(box,c){if(!c)return;const {tr:t,node:n,link:b,field:f,mode,go,fi
   if(!user.emailVerified){box.append(n('h3','',t('验证电子邮箱','Verify Email')),p(user.email||'',user.email||''),p('请打开邮箱中的验证链接，然后返回此页面。','Open the verification link in your email, then return here.'));
    if(pendingNotice)notice(pendingNotice)
    box.append(primary('我已验证','I Have Verified',()=>run(async()=>{await sdk.reload(user);if(!user.emailVerified){pendingNotice=null;notice(['邮箱尚未验证。','Email has not been verified.'],true);return}if(visible())finish()})),button('重发验证邮件','Resend Verification Email',()=>run(async()=>{pendingNotice=await sendVerify(user);notice(pendingNotice)}),'mkt-secondary'),button('退出登录','Sign Out',()=>run(async()=>{await sdk.signOut(auth);pendingNotice=null;if(visible())go(mode==='first'?'first':'account')}),'mkt-link'),msg);
-  }else{box.append(n('h3','',t('已登录 Goldy Account','Signed in to Goldy Account')),p(user.email||'',user.email||''),p('邮箱已验证。','Email verified.'),primary('继续使用','Continue',finish),button('退出登录','Sign Out',()=>run(async()=>{await sdk.signOut(auth);pendingNotice=null;if(visible())go(mode==='first'?'first':'account')}),'mkt-secondary'),msg)}
+  }else{box.append(n('h3','',t('已登录 Goldy Account','Signed in to Goldy Account')),p(user.email||'',user.email||''),p('邮箱已验证。','Email verified.'),button('退出登录','Sign Out',()=>run(async()=>{await sdk.signOut(auth);pendingNotice=null;if(visible())go(mode==='first'?'first':'account')}),'mkt-secondary'),msg)}
   if(!c.lang)box.querySelectorAll('button,input').forEach(x=>x.disabled=true);
   return;
  }
@@ -68,5 +68,5 @@ function render(box,c){if(!c)return;const {tr:t,node:n,link:b,field:f,mode,go,fi
  if(ready&&persistence==='unavailable'&&c.lang)notice(['当前浏览器无法持久保存登录，请使用 Safari 或允许网站存储。','This browser cannot persist sign-in. Use Safari or allow site storage.'],true);
  if(!ready&&c.lang)notice(failure?['账号服务恢复失败（'+failureCode+'），请联网后刷新。','Account recovery failed ('+failureCode+'). Reconnect and refresh.']:['正在连接 Goldy Account…','Connecting to Goldy Account…'],failure);
 }
-window.GoldyAccount={get available(){return true},get busy(){return busy},whenReady(){return new Promise(resolve=>{const timeout=setTimeout(()=>resolve(state()),10000);ensure().then(()=>{clearTimeout(timeout);resolve(state())})})},diagnostics(){return {ready,persistence,error:failureCode}},mount(c){const key=c.mode+'|'+c.lang;if(cached&&activeKey===key){context=c;return cached}if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});context=c;activeKey=key;cached=c.node('section','mkt-custom mkt-account');render(cached,c);return cached},clear(){if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});cached=null;context=null;activeKey=''},state(){return ready?auth.currentUser:null}};
+window.GoldyAccount={get available(){return true},get busy(){return busy},whenReady(){return ensure().then(state)},diagnostics(){return {ready,persistence,error:failureCode}},mount(c){const key=c.mode+'|'+c.lang;if(cached&&activeKey===key){context=c;return cached}if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});context=c;activeKey=key;cached=c.node('section','mkt-custom mkt-account');render(cached,c);return cached},clear(){if(cached)cached.querySelectorAll('input').forEach(x=>{if(x.type!=='checkbox')x.value=''});cached=null;context=null;activeKey=''},state(){return ready?auth.currentUser:null}};
 })();

@@ -130,3 +130,12 @@ body 使用 data-goldy-common-shell、data-goldy-chrome-follow、data-title-zh�
 | link rel=manifest | 品牌登记表 manifest.en |
 
 以上参数在初始 HTML 中各只声明一个有效值，不依赖手机系统语言，不用空值或双重声明替代。保留已登记的中英文全称、桌面简称、两份安装文件及原安装身份、图标、启动地址、作用域；用户明确选择或恢复语言后，现有公共 header 继续同步对应语言的完整网页标题、分享名、桌面简称和 manifest。原生分享和主屏幕安装可能使用静态入口或缓存，需分别实机验证。不得改动其他界面、账号、数据或业务功能。
+
+
+
+### 20261222-1101 unified account candidate
+- `GoldyAccount.whenReady()` waits for actual Firebase initialization; no arbitrary 10-second resolution. An actual failure is distinct from signed-out, with retry on online/visibility. Existing Firebase app name, config, identity namespace and IndexedDB/local persistence remain unchanged.
+- A verified and restored account with a known language bypasses automatic entry confirmation. Explicit account management/sign-out, registration and email verification remain. Independent Safari/WKWebView/PWA storage, revoked credentials or cleared site data can require login.
+- Release shared manifest revision together with account/header scripts; all consumers must confirm requests use the new revision. Do not copy raw credential material across browsers or apps. Regression check first-time language selection, fresh sign-in, sign-out, network failure, shared same-origin navigation.
+
+- 20261222-2018：保留1936品牌修改，合并1101账号恢复和邮件阅读联动。邮件实际正式版本由目标页面的 data-version 传给共用加载器，不另写固定显示值。

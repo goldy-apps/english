@@ -55,7 +55,7 @@ function syncInstallName(){
  setMeta('name','application-name',n);
  setMeta('property','og:title',full);
  let link=document.querySelector('link[rel="manifest"]');
- const href=registeredBrand?registeredBrand.manifest[lang]+'?v='+window.GoldyBrandRegistry.revision:(lang==='en'?script.dataset.manifestEn:script.dataset.manifestZh);
+ const href=registeredBrand?registeredBrand.manifest[lang]+'?v='+((app==='mail'&&/^\d{8}-\d{4}$/.test(release||''))?release:window.GoldyBrandRegistry.revision):(lang==='en'?script.dataset.manifestEn:script.dataset.manifestZh);
  if(!link){link=el('link');link.rel='manifest';link.setAttribute('href',href);document.head.append(link);pending=null;directMode=false}
  else if(link.getAttribute('href')!==href){pending=null;directMode=false;link.setAttribute('href',href)}
 }
@@ -116,8 +116,8 @@ function mktRestoreStandalone(){
   mktFirstChecking=false;
   if(!standalone()||!lang||!choosing||mktMode!=='first')return;
   if(!accountEnabled||(s?.ready&&s.user?.emailVerified)){mktComplete();return}
-  mktFirstAuth=true;draw();
- }).catch(()=>{mktFirstChecking=false;if(choosing&&mktMode==='first'){mktFirstAuth=true;draw()}});
+  if(s?.ready){mktFirstAuth=true;draw()}
+ }).catch(()=>{mktFirstChecking=false});
 }
 function mktPalette(p){mktColor=p;document.body.dataset.marketingPalette=p[0];document.body.dataset.goldyActiveTheme=p[0];const r=document.documentElement.style,classic=p[0]==='classic',gradient=classic?'#fff':`linear-gradient(125deg,${p[3]},#fff 40%,${p[6]} 72%,${p[3]})`;const vals={'--gh-ink':p[4],'--gh-border':p[5],'--gh-soft':p[6],'--gh-selected':p[7],'--goldy-theme-base':p[3],'--ga-ink':p[4],'--ga-edge':p[5],'--ga-soft':p[6],'--ga-light':p[6],'--ga-mid':p[7],'--ga-deep':p[3],'--ga-gradient':gradient,'--ga-selected':classic?'#e5e7eb':`linear-gradient(135deg,${p[6]},${p[7]},${p[6]})`,'--ga-action':'var(--ga-selected)','--ga-white':'#fff','--goldy-page-bg':({classic:'#FFFFFF',gold:'#FFFDF8',pink:'#FFFBFD',green:'#FDFFFD',blue:'#FAFCFF',purple:'#FDFBFF',sapphire:'#FAFCFF'}[p[0]]||'#FFFFFF')};for(const [k,v] of Object.entries(vals)){r.setProperty(k,v);document.body.style.setProperty(k,v);}write(mktKey,p[0]);}
 function mktBrand(root){if(!mkt||!root)return;document.body.dataset.marketingLang=lang||'zh';const n=root.querySelector('.goldy-header-brand');if(n){const value=mktTr(document.body.dataset.titleZh||script.dataset.brandZh||brand,document.body.dataset.titleEn||brand);if(n.textContent!==value)n.textContent=value;}}
@@ -197,7 +197,7 @@ async function claimAutomatic(){
  // Cross-tab concurrency: do not present unless the shared lock can be acquired.
  try{return navigator.locks?.request?await navigator.locks.request('goldy.apps.guide.auto-day.v3',claim):false}catch{return false}
 }
-window.addEventListener('goldy:account-state',()=>{const uid=window.GoldyAccount?.state?.()?.uid;if(uid&&read(dayKey(null))===installLocalDay())write(dayKey(uid),installLocalDay())});
+window.addEventListener('goldy:account-state',()=>{const user=window.GoldyAccount?.state?.(),uid=user?.uid;if(uid&&read(dayKey(null))===installLocalDay())write(dayKey(uid),installLocalDay());if(user?.emailVerified&&lang&&choosing&&mktMode==='first'&&mktFirstAuth)mktComplete()});
 function showInstallGuide(){device=ios?'ios':'android';directMode=device==='android'&&!!pending&&!standalone();step=1;status.textContent='';draw()}
 async function start(first){if(inlineHost){if(first){draw();return}unmountInlineInstall(false)}manualGuide=first===false;menuOpen=false;if(manualGuide){showInstallGuide();return}if(standalone()||!lang||choosing||step){draw();return}
  if(await claimAutomatic()&&!inlineHost&&!manualGuide&&!standalone()&&lang&&!choosing&&!step)showInstallGuide();else draw()
@@ -240,9 +240,18 @@ async function bootGuide(){
  restoreSharedLanguage();
  let resume=false;try{resume=sessionStorage.getItem(`goldy.${app}.resume-shared-account`)==='1';sessionStorage.removeItem(`goldy.${app}.resume-shared-account`)}catch{}
  if(lang)adapter.restore?.(lang);draw();
+
+ let s;try{s=accountEnabled?await window.GoldyAccount?.whenReady?.():{ready:true,user:null}}catch{}
+ if(accountEnabled&&s?.ready&&s.user?.emailVerified&&lang){
+  // Persist successful entry without forcing the verified user through a login confirmation.
+  if(!choosing&&!step){write(mktDone,'1');draw()}
+  if(resume){if(new URLSearchParams(location.search).has('account')){const u=new URL(location.href);u.searchParams.delete('account');history.replaceState(history.state,'',u)}return}
+  if(mktAccountDeepLink())return; // explicit account management.
+  return;
+ }
+ if(accountEnabled&&!s?.ready){draw();return}
  if(lang&&accountEnabled&&resume){mktOpen('account');return}
  if(mktAccountDeepLink())return;
- let s;try{s=accountEnabled?await window.GoldyAccount?.whenReady?.():{ready:true,user:null}}catch{}
  if(!lang||read(mktDone)!=='1'||mktLaunchHint){
   const allowed=(!standalone()||!lang)&&await claimAutomatic();
   if(allowed&&!choosing&&!step){choosing=true;mktMode='first';if(!lang)document.body.classList.add('goldy-language-required');draw();return}

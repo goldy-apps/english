@@ -28,3 +28,11 @@ GA-HEADER、GA-NAV 与 GA-FIRST/GA-INSTALL/GA-SHARE/GA-ACCOUNT/GA-REGISTER/GA-FI
 
 ## GA-PRIVACY｜隐私与数据安全（2026-12-17 已确认设计方向，执行待验）
 归属仍为 GA-ME 英语共享个人中心及品牌官网隐私政策 https://goldy-apps.github.io/privacy/ 。三云四通道：AWS 品牌业务及必要账号数据，R2 公共文件和经授权的七天临时备份，个人 Google Drive 与本机由用户选择为私人内容主要储存方式。七天到期提醒、自动清理、仅本机、个人云盘恢复、第三方单独授权均须真实接通及安全测试后才宣称可用。此方向替代上文计划中的长期官方私人备份，不自动改变原英语同步或历史数据；保留既有安全、导出、删除、解绑、缓存保护规则。不得将候选开关当真实授权，不自动迁移其他 App。
+
+
+### GA-AUDIO 20261222-1936 追加实施规范（旧规则全文保留）
+- 正式开发交付版本：Goldy AI命理（英文 Goldy AI Destiny），应用 ID/地址 /destiny/ 与所有既有数据键不变。
+- 通用朗读版本化文件 common-code/audio/releases/20261222-1936/ga-audio.js 和 ga-private-provider.js；前者整段原生 Audio、播放手势初始化、Media Session、暂停继续/进度、离开清除，后者只在已验证 Goldy Account 用户主动同意后调用 /ga-audio-private-v1；公开固定内容沿用 WMMicrosoftVoice。
+- 共享 Worker 真实实现独立认证私有路由，共用原 VoiceCoordinator 的全局原有预算，私有不进入任何公共 KV/OSS/待写入日志。禁止降级传输私有内容至公开语音端点。新服务开关默认关闭，核实原有 Azure F0 和 Worker 免费额度才可开启；不升级、不付费、不新增服务。
+- 共用总月限额 450000，私有子限额 100000，单账号 15000/日（UTC，计数保守）；不记录私人内容或明文 UID、token；浏览器同账号临时缓存，停止/离开/切账号清理。后台、锁屏支持以实际完整临时音频已生成且设备允许媒体播放为前提；系统拒绝自动播放时用户再点继续。
+- 代码和模拟测试通过不等于生产验收。正式部署后仍要核验真实 CORS/Firebase/中文音色/费用/隐私和 iPhone Safari/PWA、后台/锁屏、媒体控件。全系列适用，但不自动修改其他 APP 业务代码，不在验收前切换正式通用稳定指针。相关版本及 DOT 指令见增量包。

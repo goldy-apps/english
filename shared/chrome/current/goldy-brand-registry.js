@@ -1,6 +1,6 @@
 /* GA-BRAND: canonical bilingual identities; never route by display name. */
 (()=>{'use strict';const config={
-  "revision": "20261217-1821",
+  "revision": "20261222-1936",
   "apps": {
     "english": {
       "id": "english",
@@ -62,12 +62,12 @@
     "destiny": {
       "id": "destiny",
       "brand": {
-        "zh": "金耀魔法命理",
-        "en": "Goldy Magic Destiny"
+        "zh": "Goldy AI命理",
+        "en": "Goldy AI Destiny"
       },
       "desktop": {
-        "zh": "金耀魔法命理",
-        "en": "Goldy Destiny"
+        "zh": "Goldy AI命理",
+        "en": "Goldy AI Destiny"
       },
       "languageKey": "goldy.destiny.interface-language",
       "home": "/destiny/",
@@ -195,3 +195,4 @@
   }
 };
 for(const a of Object.values(config.apps)){Object.freeze(a.brand);Object.freeze(a.desktop);Object.freeze(a.manifest);Object.freeze(a)}Object.freeze(config.apps);Object.freeze(config);if(typeof module==='object'&&module.exports)module.exports=config;else globalThis.GoldyBrandRegistry=config;})();
+

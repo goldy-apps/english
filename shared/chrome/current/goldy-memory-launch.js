@@ -12,7 +12,6 @@ if(notified){entryUrl.searchParams.delete('goldy-notified');entryUrl.searchParam
 window.GoldyAppLaunch={authorize:()=>alert(L('请先从桌面打开金耀魔法记忆 APP，再授权通知。','Open Goldy Magic Memory from your Home Screen to authorize notifications.'))};
 if(!standalone){
  if(notified)return;
- const marker='goldy.'+app+'.last-auto-open.v1';
  let inFlight=false,attempted=false;
  function report(state,code){
    document.documentElement.dataset.goldyLaunchState=state;
@@ -27,12 +26,13 @@ if(!standalone){
      if(!account?.ready){report('account-unavailable');return}
      const user=account.user;
      if(!user?.emailVerified){report('no-account-session');return}
-     let last=0;try{last=Number(sessionStorage.getItem(marker)||0)}catch{}
-     if(Date.now()-last<8000){report('duplicate-suppressed');return}
      const idToken=await user.getIdToken();
-     try{sessionStorage.setItem(marker,String(Date.now()))}catch{}
-     const r=await fetch(api+'/memory/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken,app,lang:language()}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
-     const result=await r.json().catch(()=>({}));report(r.status===202&&result.app==='memory'?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':'request-failed',r.status);
+     const requestId=crypto.randomUUID(),payload=JSON.stringify({idToken,requestId,app:app,lang:language()});
+     let dedup=false;try{const h=await fetch(api+'/memory/healthz',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4000)});dedup=h.ok&&(await h.json()).requestIdDedup===true}catch{}
+     if(window.GoldyAccount.state?.()?.uid!==user.uid){report('account-changed');return}
+     const submit=()=>fetch(api+'/memory/open',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+     let r;try{r=await submit()}catch(error){if(!dedup||window.GoldyAccount.state?.()?.uid!==user.uid)throw error;r=await submit()}
+     const result=await r.json().catch(()=>({}));report(r.status===202&&result.app==='memory'?'request-accepted':r.status===404||r.status===410?'no-authorized-device':r.status===401?'account-not-authorized':r.status===429?'rate-limited':r.status===409?'request-already-registered':'request-failed',r.status);
    }catch{report('request-failed')}finally{inFlight=false}
  }
  window.addEventListener('pageshow',e=>{if(e.persisted){attempted=false;openFromBrowser()}});

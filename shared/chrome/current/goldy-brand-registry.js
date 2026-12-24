@@ -1,6 +1,6 @@
 /* GA-BRAND: canonical bilingual identities; never route by display name. */
 (()=>{'use strict';const config={
-  "revision": "20261222-1936",
+  "revision": "20261225-0805",
   "apps": {
     "english": {
       "id": "english",
@@ -24,11 +24,11 @@
     "ledger": {
       "id": "ledger",
       "brand": {
-        "zh": "金耀魔法记账本",
-        "en": "Goldy Magic Ledger"
+        "zh": "金耀AI记账本",
+        "en": "Goldy AI Ledger"
       },
       "desktop": {
-        "zh": "金耀魔法记账本",
+        "zh": "金耀AI记账本",
         "en": "Goldy Ledger"
       },
       "languageKey": "goldy.ledger.interface-language",

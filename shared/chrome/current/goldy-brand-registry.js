@@ -191,6 +191,25 @@
       },
       "notificationIcon": "/goldy-website-install-192.png",
       "wakeEnabled": false
+    },
+    "angel": {
+      "id": "angel",
+      "brand": {
+        "zh": "金耀 AI 天使",
+        "en": "Goldy AI Angel"
+      },
+      "desktop": {
+        "zh": "金耀AI天使",
+        "en": "Goldy Angel"
+      },
+      "languageKey": "goldy.angel.interface-language",
+      "home": "/angel/",
+      "manifest": {
+        "zh": "/angel/manifest-zh.webmanifest",
+        "en": "/angel/manifest-en.webmanifest"
+      },
+      "notificationIcon": "/angel/angel-icon-192.png",
+      "wakeEnabled": false
     }
   }
 };

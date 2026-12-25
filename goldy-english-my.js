@@ -1,17 +1,19 @@
 /* English-only two-level My surface. Never mounts in another app's shared-home projection. */
 (()=>{'use strict';
 if(window.GoldyHomeContext||window.top!==window.self)return;
+// Memory 0807 settingsGroups and angelGroups, app-specific actions adapted below.
 const groupRows=[
  ['learning','学习','Learning',[['classroom','课堂','Class','sentence-game.html'],['match','配对','Match','word-match.html'],['listening','听力','Listening','listening.html'],['speaking','口语','Speaking','speaking.html'],['reading','阅读','Reading','reading.html'],['writing','写作','Writing','writing.html'],['exam','考试','Exam','assessment.html']]],
  ['training','训练','Training',[['overview','训练','Training','legacy-home.html?goldyTrainingEmbed=1']]],
- ['ai','AI','AI',[['gem','Gem','Gem','english-gem.html'],['key','密钥','API key','english-gem.html?settings=gemini&inlineSettings=1'],['voice','语音','Voice','english-gem.html?settings=voice&inlineSettings=1']]],
- ['account','账户','Account',[['identity','账户','Account',''],['share','分享','Share',''],['install','安装','Install',''],['about','关于','About','']]],
- ['settings','设置','Settings',[['theme','主题','Theme',''],['language','语言','Language',''],['voice','语音','Voice',''],['shortcuts','快捷入口','Shortcuts',''],['scene','场景','Scenes',''],['angel-select','天使','Angels',''],['dress','装扮','Wardrobe','']]],
- ['security','安全','Security',[['privacy','隐私','Privacy',''],['cache','缓存','Cache',''],['rights','产权','Rights','/ip/?app=english']]],
+ ['ai','AI','AI',[['gemini','密钥','API key'],['gem','Gem','Gem'],['voice','话筒','Microphone'],['local','本地','Local']]],
+ ['account','账户','Account',[['identity','账户','Account'],['share','分享','Share'],['about','关于','About'],['contact','联系','Contact'],['rights','产权','IP','/ip/?app=english']]],
+ ['settings','设置','Settings',[['theme','主题','Theme'],['language','语言','Language'],['time','时间','Time'],['guide','指引','Guide'],['install','安装','Install'],['voice','语音','Voice'],['shortcuts','快捷入口','Shortcuts']]],
+ ['security','安全','Security',[['privacy','隐私','Privacy'],['lock','锁屏','Lock screen'],['cache','缓存','Cache']]],
  ['drive','云盘','Drive',[['drive-home','云盘','Drive','/drive/?goldyEnglishEmbed=cloud'],['drive-auth','授权','Authorization','/drive/?goldyEnglishEmbed=auth']]],
- ['backup','备份','Backup',[['sync','同步','Sync',''],['backup-info','备份','Backup',''],['restore','恢复','Restore','']]],
- ['angel','天使之家','Angels',[['scene','场景','Scenes',''],['angel-select','天使','Angels',''],['dress','装扮','Wardrobe',''],['pets','宠物','Pets','']]]
+ ['backup','备份','Backup',[['targets','备份','Backup'],['drive','云盘','Drive','/drive/?goldyEnglishEmbed=auth'],['migration','迁移','Migration']]],
+ ['angel','天使之家','Angel home',[['scene','切换场景','Scenes'],['angel-select','我的天使','My angels'],['dress','装扮','Wardrobe'],['pet','我的宠物','My pets']]]
 ];
+
 const icons={
  learning:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-4-1-7-2-10 1v15"/>',
  training:'<path d="M9 3h6v4H9zM5 5h14v16H5zM8 12l2 2 4-4m-6 8h8"/>',
@@ -39,16 +41,25 @@ const icons={
  growth:'<path d="M12 21V9m0 7C5 16 3 11 4 7c5 0 8 4 8 9m0-4c0-6 4-9 8-8 0 5-3 8-8 8"/>',
  statistics:'<path d="M4 20V4m0 16h16M8 17v-5m5 5V8m5 9V5"/>'
 };
+Object.assign(icons,{
+ identity:icons.account,about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',contact:'<path d="M3 5h18v14H3zM3 5l9 8 9-8"/>',rights:icons.security,
+ theme:'<circle cx="12" cy="12" r="9"/><path d="M8 9h.01M12 6h.01M16 9h.01M7 14h.01"/>',
+ language:'<path d="M3 5h12M9 3v2M5 5c0 7 6 11 10 12M13 5c0 6-4 10-9 14M14 21l4-10 4 10"/>',
+ time:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>',
+ guide:'<path d="M3 4h8v16H3zM13 4h8v16h-8z"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>',
+ install:'<path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>',pet:icons.pets
+});
+
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
 function en(){return (document.documentElement.dataset.goldyUserLanguage||localStorage.getItem('goldy.english.interface-language'))==='en'}
-const t=(z,e)=>en()?e:z;const label=row=>row[en()?2:1];
+const t=(z,e)=>en()?e:z;const L=t;const label=row=>row[en()?2:1];
 const profileAction=(route)=>{if(!window.GoldyPersonalCenter)return false;return route};
 const rows=groupRows.map(([id,z,e])=>[id,z,e,'']);
 let current='learning', sub='classroom', shell, rail, content, grid, gridAnchor, originalStats, originalTools, profile, sourceLinks, frameObserver, frameResize, frameGeneration=0,inlineCleanup=null,renderEpoch=0,accountMode='account';
 const params=new URLSearchParams(location.search);try{const saved=sessionStorage.getItem('goldy.english.my.group.v1');if(groupRows.some(g=>g[0]===saved))current=saved}catch{}if(groupRows.some(g=>g[0]===params.get('group')))current=params.get('group');
 const group=()=>groupRows.find(g=>g[0]===current)||groupRows[0];
 function selected(){return group()[3].find(r=>r[0]===sub)||group()[3][0]}
-function btn(host,z,e,fn){const b=node('button','english-my-action',t(z,e));b.type='button';b.onclick=fn;host.append(b);return b}
+function btn(host,z,e,fn){if(typeof e==='function'){fn=e;e=z}const b=node('button','english-my-action',t(z,e));b.type='button';b.onclick=fn;host.append(b);return b}
 function para(host,z,e){host.append(node('p','english-my-note',t(z,e)))}
 function title(host,z,e){host.append(node('h3','english-my-heading',t(z,e)))}
 function link(host,z,e,url){const a=node('a','english-my-action',t(z,e));a.href=url;host.append(a);return a}
@@ -57,26 +68,52 @@ function actionsForProfile(){return {account:()=>clickExisting('goldy-global-acc
 function syncState(){return window.GoldyLearningSync?.state?.()||'unavailable'}
 function syncLabel(){const names={guest:['未登录 · 本机学习记录','Guest · local learning records'],connecting:['正在连接','Connecting'],synced:['已同步','Synced'],offline:['离线 · 等待网络','Offline · awaiting network'],error:['同步异常','Sync error'],'config-error':['同步配置异常','Sync unavailable'],'local-error':['本机存储异常','Local storage error'],unavailable:['同步服务未就绪','Sync service unavailable']};return t(...(names[syncState()]||['同步状态待核验','Sync state unverified']))}
 function hideProfile(){profile=null;inlineCleanup?.();inlineCleanup=null;renderEpoch++}
-function actualScene(host){const C=window.WMCompanions;if(!C?.scenes||!C.sceneFile||!C.save){para(host,'原场景组件正在加载…','Loading original scene controls…');return}const grid=node('div','english-my-scene-grid');host.append(grid);function draw(){grid.replaceChildren();const selected=C.read().scene;for(const [id,name] of C.scenes){const b=node('button','english-my-scene-card');b.type='button';b.dataset.scene=id;b.setAttribute('aria-pressed',String(selected===id));const img=node('img');img.src=C.sceneFile(id,true);img.alt=name;img.loading='lazy';b.append(img,node('span','',name));b.onclick=()=>{const state=C.read();if(state.scene!==id){state.scene=id;C.save(state)}draw()};grid.append(b)}}draw()}
 function waitInline(test,fn){const epoch=renderEpoch;let n=0;const run=()=>{if(epoch!==renderEpoch)return;if(test()){fn();return}if(++n<60)setTimeout(run,100);else para(content,'组件加载失败，请刷新后重试。','Module failed to load. Refresh and try again.')};run()}
-function inlineWardrobe(row){const host=node('div','english-my-wardrobe');content.append(host);const kind={'angel-select':'angel',dress:'outfit',pets:'pet'}[row[0]];waitInline(()=>typeof window.GoldyCalDress?.mountInline==='function',()=>{inlineCleanup=window.GoldyCalDress.mountInline(host,kind)})}
-const paletteBase=[['classic','经典','Classic','#FFFFFF','#333333','#BDBDBD','#F5F6F7','#E5E7EB'],['gold','香槟流金','Champagne Gold','#D9B36A','#79521E','#D8C08A','#FFF7DF','#ECD29A'],['pink','流金珠光粉','Pearl Pink','#E8A4C0','#934C6C','#E6B8CD','#FFF4F6','#F3CBDC'],['green','流金翡翠绿','Emerald Green','#85BF9B','#286745','#9CC8A5','#F3FFF2','#C5E5C5'],['blue','冰蓝琉璃','Crystal Blue','#9DBCE5','#33568D','#B0C8E3','#F2F7FF','#C6DDF5'],['purple','紫晶流光','Amethyst','#B79AD9','#654280','#CBB1E2','#FAF4FF','#DCC5EF'],['sapphire','深蓝星光','Sapphire Blue','#7298CD','#264D89','#8DAED9','#EDF6FF','#A8BDE8']];
-function inlineTheme(){const grid=node('div','english-my-theme-grid');content.append(grid);waitInline(()=>typeof window.GoldyOnboarding?.setTheme==='function',()=>{const draw=()=>{grid.replaceChildren();const current=document.body.dataset.goldyActiveTheme;for(const orig of paletteBase){const p=window.GoldyOnboardingAdapter?.themePalette?.[orig[0]]||orig;const b=node('button','english-my-theme-card');b.type='button';b.dataset.theme=p[0];b.setAttribute('aria-pressed',String(current===p[0]));const dot=node('span','english-my-theme-dot');dot.style.background='linear-gradient(135deg,'+p[3]+',#fff,'+p[6]+','+p[3]+')';b.append(dot,node('span','',t(p[1],p[2])));b.onclick=()=>{window.GoldyOnboarding.setTheme(p[0]);draw()};grid.append(b)}};draw()})}
-function inlineAccount(){const host=node('div','english-my-account');content.append(host);const account=()=>window.GoldyAccount;const field=(label,pass)=>{const wrap=node('label','english-my-field');wrap.append(node('span','',label));const input=node('input','mkt-input');input.type=pass?'password':'email';input.setAttribute('aria-label',label);wrap.append(input);if(pass){const b=node('button','english-my-action',t('显示','Show'));b.type='button';b.onclick=()=>{const show=input.type==='password';input.type=show?'text':'password';b.textContent=show?t('隐藏','Hide'):t('显示','Show')};wrap.append(b)}return wrap};const draw=()=>{const svc=account();if(!svc?.available)return;const mounted=svc.mount({mode:accountMode,lang:en()?'en':'zh',tr:t,node,link:(text,fn,cls)=>{const b=node('button',cls||'english-my-action',text);b.type='button';b.onclick=fn;return b},field,go:m=>{svc.clear();accountMode=m==='back'?'account':m;draw()},finish:()=>{svc.clear();accountMode='account';draw()},localNoticeZh:'使用统一 Goldy Account。英语学习记录仍按账号独立同步。',localNoticeEn:'Use your Goldy Account. English learning records remain account-scoped.'});host.replaceChildren(mounted)};waitInline(()=>!!account()?.available,()=>{draw();inlineCleanup=()=>{if(host.querySelector('.mkt-account'))account()?.clear();accountMode='account'}})}
-function inlineShare(){const url=new URL('/english/',location.origin).href;const field=node('input','english-my-share-url');field.readOnly=true;field.value=url;field.setAttribute('aria-label',t('应用链接','App link'));content.append(field);btn(content,'复制链接','Copy link',async()=>{try{await navigator.clipboard.writeText(url);para(content,'链接已复制。','Link copied.')}catch{field.select()}});if(navigator.share)btn(content,'分享','Share',()=>navigator.share({title:t('金耀AI英语','Goldy AI English'),url}).catch(()=>{}))}
-function inlineInstall(){para(content,'iPhone：在 Safari 中打开本应用，轻点系统分享，选择「添加到主屏幕」。','iPhone: open in Safari, tap Share, then Add to Home Screen.');para(content,'Android：在 Chrome 菜单中选择「安装应用」或「添加到主屏幕」。','Android: choose Install app or Add to Home Screen from Chrome’s menu.');btn(content,'系统安装指引','System install guide',()=>window.GoldyOnboarding?.openGuide?.())}
+function openSub(g,id){current=g;sub=id;render();rail.scrollLeft=0;const track=document.querySelector('#goldy-home-orbit .go-track'),cards=track&&[...track.querySelectorAll('[data-mode='+g+']')];if(cards?.length){const slot=cards[Math.floor(cards.length/2)].parentElement;track.scrollTo({left:slot.offsetLeft+(slot.offsetWidth-track.clientWidth)/2,behavior:'instant'})}}
+function mountGallery(row){waitInline(()=>typeof window.GoldyCalDress?.memoryMountChoices==='function',()=>{const draw=()=>{content.replaceChildren();window.GoldyCalDress.memoryMountChoices(content,row[0],en()?'en':'zh',draw)};draw()})}
+function settingStatus(host){const info=node('p','mt-meta','');info.setAttribute('role','status');host.append(info);return info}
+function renderGuide(host){const target=node('section','memory-setting-guide');host.append(target);
+ const mount=()=>{target.replaceChildren();const ok=window.GoldyOnboarding?.profile?.mountInstall?.(target,()=>openSub('settings','theme'));if(!ok){target.append(node('p','mt-meta',L('安装指引暂未就绪，请刷新后重试。','Installation guide unavailable. Please refresh.')));btn(target,L('重试','Retry'),mount)}};
+ waitInline(()=>typeof window.GoldyOnboarding?.profile?.mountInstall==='function',()=>{mount();inlineCleanup=()=>window.GoldyOnboarding?.profile?.unmountInstall?.()});
+}
+function renderMemoryThemes(host,o){
+ const p=o?.profile,all=p?.getThemes?.()||[];
+ if(!all.length){host.append(node('p','mt-meta',L('主题组件正在加载，请稍后重试。','Theme component is loading. Try again.')));return}
+ const grid=node('div','memory-theme-grid'),cards=[];grid.setAttribute('role','group');grid.setAttribute('aria-label',L('主题色板','Theme palettes'));host.append(grid);
+ for(const [key,z,e,base,ink,edge,soft,mid] of all){
+  const card=node('button','memory-theme-choice');card.type='button';card.dataset.theme=key;card.setAttribute('aria-pressed',String(p.getTheme?.()===key));
+  const miniature=node('span','memory-theme-mini');for(const [k,v] of Object.entries({base,ink,edge,soft,mid}))miniature.style.setProperty('--preview-'+k,v);
+  miniature.setAttribute('aria-hidden','true');miniature.append(node('span','mini-top'),node('span','mini-body'),node('span','mini-nav'));
+  const colors=node('span','memory-theme-swatches');colors.setAttribute('aria-hidden','true');for(const color of [base,ink,edge,soft,mid]){const swatch=node('i');swatch.style.backgroundColor=color;colors.append(swatch)}
+  card.append(miniature,colors,node('span','memory-theme-label',key==='gold'?L('月光暖金','Moonlight Gold'):L(z,e)));cards.push(card);grid.append(card);
+  card.onclick=()=>{o?.setTheme?.(key);for(const c of cards)c.setAttribute('aria-pressed',String(p.getTheme?.()===c.dataset.theme));window.dispatchEvent(new Event('goldy:english-my-layout'))};
+ }
+}
+const APPLE_SHARE_PATH='<path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/>';
+function memoryShareIcon(b){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');svg.innerHTML=APPLE_SHARE_PATH;b.prepend(svg);return b}
+function renderAccountLocal(host,o){const u=window.GoldyAccount?.state?.(),signed=!!u?.uid;const card=node('div','memory-local-account');if(signed){const name=u.displayName||u.email||'Goldy Account';card.append(node('strong','',name));if(u.email&&u.email!==name)card.append(node('p','',u.email));card.append(node('p','mt-meta',u.emailVerified?L('邮箱已验证','Email verified'):L('邮箱尚未验证','Email not verified')))}else card.append(node('p','',L('尚未登录 Goldy Account','Not signed in to Goldy Account')));host.append(card);btn(host,signed?L('管理账户','Manage account'):L('登录账户','Sign in'),()=>o?.openAccount?.());}
+function renderShareLocal(host){const url=window.GoldyOnboarding?.profile?.getShareUrl?.()||new URL('./',location.href).href;const msg=node('p','mt-meta',url);host.append(msg);const actions=node('div','memory-binding-actions');host.append(actions);memoryShareIcon(btn(actions,L('分享应用','Share app'),async()=>{try{if(navigator.share)await navigator.share({title:L('金耀AI英语','Goldy AI English'),url});else{await navigator.clipboard.writeText(url);msg.textContent=L('已复制链接','Link copied')}}catch(e){if(e.name!=='AbortError')msg.textContent=L('请长按复制网址：','Press and hold to copy: ')+url}}));btn(actions,L('复制链接','Copy link'),async()=>{try{await navigator.clipboard.writeText(url);msg.textContent=L('已复制链接','Link copied')}catch{msg.textContent=url}});memoryShareIcon(btn(actions,L('添加到主屏幕','Add to Home Screen'),()=>openSub('settings','guide')))}
+function renderGeminiBinding(host){
+ const box=node('section','memory-gemini-binding');host.append(box);const api=window.GoldyGeminiAuth;
+ if(typeof api?.mount!=='function'){box.textContent=L('密钥绑定组件未加载，请刷新本页。','Binding component not loaded. Refresh this page.');return}
+ const release=api.mount(box,{language:()=>L('zh','en'),onLogin:()=>window.GoldyOnboarding?.openAccount?.()});
+ // Keep the canonical form, submit callback, consent, account guard and status handling.
+ const form=box.querySelector('form'),bind=form?.querySelector('button[type=submit]'),retry=[...box.children].find(n=>n.tagName==='BUTTON'&&n.textContent===L('刷新绑定状态','Refresh binding')),unbind=[...box.children].find(n=>n.tagName==='BUTTON'&&n.textContent===L('解除绑定','Unbind'));
+ if(form&&bind&&retry&&unbind){const row=node('div','memory-binding-actions'),linkedRow=node('div','memory-binding-actions');linkedRow.hidden=true;form.append(row);row.append(bind,retry);box.insertBefore(linkedRow,unbind);linkedRow.append(unbind);const adjust=()=>{if(form.hidden){linkedRow.hidden=false;if(retry.parentNode!==linkedRow)linkedRow.append(retry)}else{linkedRow.hidden=true;if(retry.parentNode!==row)row.append(retry)}};const observer=new MutationObserver(adjust);observer.observe(form,{attributes:true,attributeFilter:['hidden']});adjust();inlineCleanup=()=>{observer.disconnect();release?.()};return}
+ if(typeof release==='function')inlineCleanup=release;
+}
 
 function cleanupFrame(){frameGeneration++;frameObserver?.disconnect();frameResize?.disconnect();frameObserver=frameResize=null}
 function sourceURL(row){if(row[0]==='classroom')return sourceLinks?.classroomHref?.()||row[3];if(row[0]==='practice')return sourceLinks?.practiceHref?.()||'sentence-game.html';return row[3]}
 /* Same-origin modules are rendered in the lower content region, not simulated. Only their duplicate common chrome is suppressed. Contextual learning buttons and account dialogs remain intact. */
 function moduleFrame(row){const href=sourceURL(row);if(!href)return; const u=new URL(href,location.href);if(u.origin!==location.origin)return;
- const generation=++frameGeneration, container=node('section','english-my-frame-wrap');const frame=node('iframe','english-my-frame');frame.title=label(row);frame.setAttribute('allow','microphone; camera');frame.setAttribute('loading','eager');frame.src=u.href;frame.dataset.module=row[0];if(row[0].startsWith('drive-'))frame.dataset.englishDrive='1';
- container.append(frame);if(row[0]!=='overview'&&!['drive-home','drive-auth','rights','key','voice'].includes(row[0])){const controls=node('div','english-my-module-actions');link(controls,'全屏打开','Open full screen',u.href);container.append(controls)}content.append(container);
+ const generation=++frameGeneration, container=node('section','english-my-frame-wrap');const frame=node('iframe','english-my-frame');frame.title=label(row);frame.setAttribute('allow','microphone; camera');frame.setAttribute('loading','eager');frame.src=u.href;frame.dataset.module=row[0];if(row[0].startsWith('drive-')||row[0]==='drive')frame.dataset.englishDrive='1';
+ if(current==='learning'){frame.style.visibility='hidden';const suppress=()=>{if(!frame.isConnected||generation!==frameGeneration)return;try{const d=frame.contentDocument,u0=new URL(frame.contentWindow.location.href);if(u0.origin===location.origin&&u0.pathname.startsWith('/english/')&&d?.head&&d.body){const selectors='#goldy-nav,#goldy-english-nav,#v62-game-nav,[data-goldy-main-nav],.goldy-nav-space,#goldy-onboarding,[data-goldy-header-anchor],.goldy-header-controls';if(!d.getElementById('english-my-embedded-chrome')){const st=d.createElement('style');st.id='english-my-embedded-chrome';st.textContent=selectors+'{display:none!important}';d.head.append(st);const enforce=()=>{for(const n of d.querySelectorAll(selectors)){if(n.style.getPropertyValue('display')!=='none'||n.style.getPropertyPriority('display')!=='important')n.style.setProperty('display','none','important')}};enforce();const ob=new MutationObserver(()=>{if(!frame.isConnected||generation!==frameGeneration){ob.disconnect();return}enforce()});ob.observe(d.body,{childList:true,subtree:true});frame.addEventListener('load',()=>{if(frame.contentDocument!==d)ob.disconnect()},{once:true})}frame.style.visibility='visible';return}}catch{}requestAnimationFrame(suppress)};requestAnimationFrame(suppress)}container.append(frame);if(row[0]!=='overview'&&!['drive-home','drive-auth','drive','rights','gemini','voice'].includes(row[0])){const controls=node('div','english-my-module-actions');link(controls,'全屏打开','Open full screen',u.href);container.append(controls)}content.append(container);
  function fit(){if(generation!==frameGeneration||!frame.isConnected)return;if(frame.dataset.englishDrive){try{const panel=frame.contentDocument?.querySelector('#app .drive-bind-panel');if(panel){frame.style.height=Math.max(180,Math.ceil(panel.getBoundingClientRect().height+20))+'px';return}}catch{}frame.style.height='min(74dvh,760px)';return}if(generation!==frameGeneration||!frame.isConnected)return;try{const d=frame.contentDocument;if(!d?.body)return;const isTraining=d.documentElement.hasAttribute('data-goldy-training-embed');if(isTraining){const app=d.getElementById('app');if(app){const h=Math.max(180,app.getBoundingClientRect().height+20);frame.style.height=Math.ceil(h)+'px'}}else frame.style.height='min(74dvh, 760px)'}catch{}}
  frame.addEventListener('load',()=>{if(generation!==frameGeneration||!frame.isConnected)return;frameObserver?.disconnect();frameResize?.disconnect();try{
-   const d=frame.contentDocument;if(!d?.body||frame.contentWindow.location.origin!==location.origin)return;if(frame.dataset.englishDrive){frame.contentWindow.postMessage({type:'goldy:english-drive-view',view:frame.dataset.module==='drive-auth'?'auth':'cloud'},location.origin);const app=d.getElementById('app');if(app){frameResize=new ResizeObserver(fit);frameResize.observe(app);frameObserver=new MutationObserver(fit);frameObserver.observe(app,{childList:true,subtree:true})}fit();return}
+   const d=frame.contentDocument;if(!d?.body||frame.contentWindow.location.origin!==location.origin)return;if(frame.dataset.englishDrive){frame.contentWindow.postMessage({type:'goldy:english-drive-view',view:['drive-auth','drive'].includes(frame.dataset.module)?'auth':'cloud'},location.origin);const app=d.getElementById('app');if(app){frameResize=new ResizeObserver(fit);frameResize.observe(app);frameObserver=new MutationObserver(fit);frameObserver.observe(app,{childList:true,subtree:true})}fit();return}
    if(row[0]==='overview'&&!d.documentElement.hasAttribute('data-goldy-training-embed')){const target=new URL(frame.contentWindow.location.href);if(target.origin===location.origin&&target.pathname.startsWith('/english/')&&target.pathname!==u.pathname){location.assign(target.href);return}}
-   const st=d.createElement('style');st.textContent='#goldy-nav,#goldy-english-nav,#v62-game-nav,.goldy-nav-space{display:none!important}';d.head.append(st);
+   const st=d.createElement('style');st.textContent='#goldy-nav,#goldy-english-nav,#v62-game-nav,[data-goldy-main-nav],.goldy-nav-space{display:none!important}'+(current==='learning'?'#goldy-onboarding,[data-goldy-header-anchor],.goldy-header-controls{display:none!important}':'');d.head.append(st);
    frameResize=new ResizeObserver(fit);frameResize.observe(d.getElementById('app')||d.body);
    frameObserver=new MutationObserver(fit);frameObserver.observe(d.body,{childList:true,subtree:true});fit()
  }catch{}});
@@ -84,41 +121,107 @@ function moduleFrame(row){const href=sourceURL(row);if(!href)return; const u=new
 function renderProfile(route){if(!window.GoldyPersonalCenter){para(content,'个人中心正在加载，请稍后重试。','Personal centre is loading. Please retry.');return}
  const host=node('div','english-my-profile');content.append(host);
  profile=window.GoldyPersonalCenter.mount(host,{app:'english',lang:()=>en()?'en':'zh',user:()=>window.GoldyAccount?.state?.(),brand:()=>t('金耀AI英语','Goldy AI English'),officialStatus:syncLabel,actions:actionsForProfile()});profile.open(route)}
-function exportBackup(){try{const backup=window.GoldyLearningSync.exportOwnedLearningBackup();const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Goldy-English-Learning-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);para(content,'学习记录已生成本地备份文件。','A local learning backup file was generated.')}catch{para(content,'请先登录并确认本人英语同步账户后再导出。','Sign into the verified current English learning account before exporting.')}}
+function exportBackup(host=content){try{const backup=window.GoldyLearningSync.exportOwnedLearningBackup();const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Goldy-English-Learning-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);para(host,'学习记录已生成本地备份文件。','A local learning backup file was generated.')}catch{para(host,'请先登录并确认本人英语同步账户后再导出。','Sign into the verified current English learning account before exporting.')}}
 function statusModule(){title(content,'英语学习记录','English learning records');const p=node('p','english-my-sync-status',syncLabel());p.setAttribute('role','status');content.append(p);para(content,'既有 Goldy Account 学习同步保持不变；只显示真实连接状态。','Existing Goldy Account learning sync is unchanged. This is its actual connection state.');btn(content,'管理账户','Manage account',()=>clickExisting('goldy-global-account-trigger'))}
-function renderLocal(row){
- if(current==='account'){
-  if(row[0]==='identity'){inlineAccount();return}if(row[0]==='about'){renderProfile('about');return}
-  if(row[0]==='share'){title(content,'分享应用','Share app');inlineShare();return}
-  if(row[0]==='install'){title(content,'添加到主屏幕','Add to Home Screen');inlineInstall();return}
- }
- if(current==='security'){
-  if(row[0]==='privacy'){renderProfile('security');return}if(row[0]==='cache'){renderProfile('cache');return}
-  title(content,'知识产权保护','Intellectual property');link(content,'查看正式知识产权政策','View intellectual property policy','/ip/?app=english&lang='+(en()?'en':'zh'));return
- }
- if(current==='drive'){
-  title(content,'我的个人云盘','My personal Drive');para(content,'使用同一 Goldy Account 进入独立的云盘应用管理个人文件；英语自己的学习同步仍由既有 Goldy 服务处理。','Use the same Goldy Account to manage your files in the Drive app. Existing English learning sync remains with Goldy.');
-  link(content,'打开 AI云盘','Open AI Drive','/drive/');if(row[0]==='drive-auth')para(content,'绑定与长期授权由云盘应用管理；本页不请求新的 Google 权限。','Drive authorization is managed by the Drive app; this page requests no new Google scope.');return
- }
- if(current==='backup'){statusModule();if(row[0]==='backup-info'){para(content,'本机与官方学习同步沿用现有机制。可主动下载本人学习记录备份；个人云盘仅用于管理用户文件。','Existing local and official learning sync is retained. Download a backup of your own records explicitly; personal Drive is for user files.');btn(content,'下载学习记录备份','Download learning backup',exportBackup)}if(row[0]==='restore')para(content,'使用同一个已验证账户登录，原同步服务会恢复可用的学习记录；不会清空旧数据。','Sign into the same verified account to restore available learning records through the existing sync service. Existing data is not erased.');return}
- if(current==='settings'||current==='angel'||current==='ai'){
-  title(content,row[1],row[2]);
-  if(row[0]==='shortcuts'){grid.hidden=false;grid.style.removeProperty('display');grid.dataset.englishMyGrid='true';content.append(grid);return}
-  if(row[0]==='language'){for(const [k,z,e] of [['zh','简体中文','Simplified Chinese'],['en','英文','English']])btn(content,z,e,()=>window.GoldyOnboarding?.setLanguage?.(k));return}
-  if(row[0]==='theme'){inlineTheme();return}if(row[0]==='voice'){waitInline(()=>typeof window.WMGlobalSettings?.speedControlMarkup==='function',()=>{const host=node('div','english-my-speed');host.innerHTML=window.WMGlobalSettings.speedControlMarkup();content.append(host)});return}
-  if(row[0]==='scene'){actualScene(content);return}if(['angel-select','dress','pets'].includes(row[0])){inlineWardrobe(row);return}
- }
- para(content,'该入口暂未接通。','This feature is not yet connected.')
+
+const ENGLISH_RELEASE='20261226-1025';
+function englishFreshUpdateUrl(base,now){const u=new URL('index.html',base);u.searchParams.set('view','me');u.searchParams.set('group','account');u.searchParams.set('release-check',String(now));return u}
+function readFullscreenEvidence(){
+ const round=n=>Number.isFinite(n)?String(Math.round(n*10)/10):'—', dims=(w,h)=>round(w)+'×'+round(h);
+ const meta=name=>document.querySelector('meta[name="'+name+'"]')?.content||'—';
+ const ua=navigator.userAgent||'',ios=ua.match(/(?:iPhone|iPad|iPod).*?OS ([\d_]+)/i),android=ua.match(/Android ([\d.]+)/i);
+ const os=ios?'iOS/iPadOS '+ios[1].replace(/_/g,'.'):/Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'iPadOS (version —)':android?'Android '+android[1]:'Other / —';
+ const mode=['standalone','fullscreen','minimal-ui','browser'].find(x=>matchMedia('(display-mode: '+x+')').matches)||'—';
+ const vv=window.visualViewport,root=document.documentElement,body=document.body,frame=document.querySelector('.english-my-frame');
+ const probe=document.createElement('div');probe.setAttribute('aria-hidden','true');probe.style.cssText='position:fixed;top:0;left:0;width:0;height:0;box-sizing:content-box;visibility:hidden;pointer-events:none;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+ let insets='—';try{body.append(probe);const c=getComputedStyle(probe);insets=[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].join(' / ')}finally{probe.remove()}
+ const describe=(label,n)=>{if(!n)return label+': —';const r=n.getBoundingClientRect(),c=getComputedStyle(n);return label+': '+dims(r.width,r.height)+' @ '+round(r.x)+','+round(r.y)+' | scroll '+round(n.scrollTop)+'/'+round(Math.max(0,n.scrollHeight-n.clientHeight))+' '+c.overflowY+' '+c.position};
+ const rc=getComputedStyle(root),bc=getComputedStyle(body);let scene='—';try{const m=rc.backgroundImage.match(/url\(["']?([^"'()]+)["']?\)/);if(m)scene=decodeURIComponent(new URL(m[1],location.href).pathname.split('/').pop())}catch{}
+ return ['Goldy AI English '+ENGLISH_RELEASE,'OS: '+os,'standalone: '+(typeof navigator.standalone==='boolean'?String(navigator.standalone):'—')+' | display: '+mode,'screen: '+dims(screen.width,screen.height)+' | inner: '+dims(innerWidth,innerHeight),'VV: '+(vv?dims(vv.width,vv.height)+' @ '+round(vv.offsetLeft)+','+round(vv.offsetTop)+' scale '+round(vv.scale):'—'),'safe top/right/bottom/left: '+insets,'viewport: '+meta('viewport'),'Apple capable: '+meta('apple-mobile-web-app-capable')+' | bar: '+meta('apple-mobile-web-app-status-bar-style'),'theme-color: '+meta('theme-color'),'window scroll: '+round(window.scrollX)+','+round(window.scrollY),describe('html',root),describe('body',body),describe('main',document.querySelector('main')),describe('iframe',frame),'scene: '+scene+' | '+rc.backgroundAttachment+' / '+rc.backgroundSize,'canvas: '+rc.backgroundColor+' | body: '+bc.backgroundColor].join('\n');
 }
+function renderFullscreenDiagnostics(host,actions=host){
+ const panel=node('div','memory-fullscreen-diagnostics');panel.hidden=true;const toggle=btn(actions,L('全屏诊断','Fullscreen diagnostics'),()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)refresh()});toggle.setAttribute('aria-expanded','false');
+ const note=node('p','mt-meta',L('仅显示技术指标，无账号或学习内容，不上传；网页不能读取原生状态栏像素。','Technical readings only, no account or learning data and no upload. Web pages cannot read native status-bar pixels.'));
+ const report=node('pre','','');report.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.32 ui-monospace,monospace;margin:8px 0;padding:8px;border:1px solid var(--ga-edge);border-radius:8px';report.setAttribute('aria-live','polite');
+ const controls=node('div','memory-binding-actions'),status=node('p','mt-meta','');status.setAttribute('role','status');
+ function refresh(){report.textContent=readFullscreenEvidence();status.textContent=''}
+ btn(controls,L('重新读取','Refresh readings'),refresh);btn(controls,L('复制诊断','Copy diagnostics'),async()=>{try{await navigator.clipboard.writeText(report.textContent);status.textContent=L('诊断已复制','Diagnostics copied')}catch{try{const range=document.createRange();range.selectNodeContents(report);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)}catch{}status.textContent=L('请手动长按复制上方文字','Please copy the text above manually')}});
+ panel.append(note,report,controls,status);host.append(panel)
+}
+function renderAboutLocal(host){
+ host.append(node('strong','',L('金耀AI英语','Goldy AI English')),node('p','',L('英语课程、训练及学习记录。','English lessons, training and learning records.')),node('p','mt-meta',L('当前版本：','Current version: ')+ENGLISH_RELEASE));
+ const status=settingStatus(host),actions=node('div','memory-binding-actions memory-about-actions');host.append(actions);let onlineVersion=null,checking=false;
+ const update=btn(actions,L('立即更新','Update now'),()=>{
+  if(!onlineVersion||onlineVersion<=ENGLISH_RELEASE)return;
+  if(!location.pathname.endsWith('/index.html')&&!location.pathname.endsWith('/english/')){status.textContent=L('请先完成正在进行的编辑或同步并确认草稿已保存，再更新。','Finish editing or syncing and confirm the draft is saved before updating.');return}
+  // This is an explicit user action. The unique query bypasses every released Memory SW navigation allowlist.
+  location.replace(englishFreshUpdateUrl(location.href,Date.now()).href)
+ });
+ update.disabled=true;
+ async function checkUpdate(){
+  if(checking)return;checking=true;onlineVersion=null;update.disabled=true;status.textContent=L('正在检查…','Checking…');
+  try{const res=await fetch(englishFreshUpdateUrl(location.href,Date.now()),{cache:'no-store'});if(!res.ok)throw Error('unavailable');
+   const doc=new DOMParser().parseFromString(await res.text(),'text/html'),version=doc.querySelector('script[data-app="english"][data-version]')?.dataset.version;
+   if(!/^\d{8}-\d{4}$/.test(version||''))throw Error('missing version');onlineVersion=version;
+   status.textContent=L('线上版本：','Online version: ')+version+(version===ENGLISH_RELEASE?L('（已是最新）',' (up to date)'):version>ENGLISH_RELEASE?L('（有新版本）',' (update available)'):L('（线上版本较旧）',' (online version is older)'));update.disabled=version<=ENGLISH_RELEASE;
+  }catch{status.textContent=L('无法确认线上版本，请稍后重试。','Could not verify online version. Try again.')}finally{checking=false}
+ }
+ btn(actions,L('检查更新','Check updates'),checkUpdate);
+ renderFullscreenDiagnostics(host,actions)
+}
+function renderContactLocal(host){const email='goldyyangapps@gmail.com';host.append(node('p','',L('意见建议及问题反馈','Suggestions and issue feedback')),node('p','',email));const msg=settingStatus(host);btn(host,L('复制联系邮箱','Copy email address'),async()=>{try{await navigator.clipboard.writeText(email);msg.textContent=L('已复制邮箱','Email copied')}catch{msg.textContent=email}})}
+
+function renderLocal(row){
+ const id=row[0],o=window.GoldyOnboarding;
+ if(current==='angel'){mountGallery(row);return}
+ if(current==='security'&&(id==='privacy'||id==='cache')){renderProfile(id==='privacy'?'security':'cache');return}
+ const section=node('section','memory-inline-setting');section.append(node('h3','',label(row)));content.append(section);
+ if(current==='account'){
+  if(id==='identity'){renderAccountLocal(section,o);return}
+  if(id==='about'){renderAboutLocal(section);return}
+  if(id==='share'){renderShareLocal(section);return}
+  if(id==='contact'){renderContactLocal(section);return}
+ }
+ if(current==='ai'){
+  if(id==='gemini'){waitInline(()=>typeof window.GoldyGeminiAuth?.mount==='function',()=>renderGeminiBinding(section));return}
+  if(id==='gem'){section.append(node('p','mt-meta',L('在聊天顶部点击魔法蛋切换 Gemini 或 Gem。','Tap the magic egg at the top of chat to choose Gemini or Gem.')));link(section,'打开 Gem','Open Gem','english-gem.html');return}
+  if(id==='voice'){para(section,'点话筒直接录音，再点结束并在本机转成文字；直接点发送可完成录音、转写并发送文字。录音不上传，首次需要下载约41MB本机模型及运行库，后续复用缓存。系统麦克风权限由设备管理；朗读由顶部喇叭控制。','Tap the microphone to record, then tap again to transcribe locally. Tap Send to finish and send the text. Audio is not uploaded; first use downloads a local model and runtime (~41 MB), cached for reuse. Device microphone permission is system-managed; the chat speaker controls read-aloud.');return}
+  if(id==='local'){para(section,'Gem 本地模式使用现有英语规则练习，不自动切换至 Gemini；通用本地模型尚未配置时会明确提示。','Gem Local uses existing English practice rules. It never switches automatically to Gemini; a missing general local model is reported explicitly.');link(section,'打开 Gem','Open Gem','english-gem.html');return}
+ }
+ if(current==='security'&&id==='lock'){para(section,'AI英语尚未接入独立的应用锁屏功能。请使用设备系统的锁屏与解锁保护；现有账号及数据设置保持不变。','English has no connected app-specific screen lock yet. Use your device lock and unlock protection; account and data settings are unchanged.');return}
+ if(current==='settings'){
+  if(id==='theme'){waitInline(()=>!!window.GoldyOnboarding?.profile?.getThemes,()=>renderMemoryThemes(section,window.GoldyOnboarding));return}
+  if(id==='language'){for(const [key,z] of [['zh','简体中文'],['en','English']])btn(section,z,()=>o?.setLanguage?.(key));return}
+  if(id==='time'){section.append(node('p','mt-meta',L('英语学习记录沿用设备本地时间。记忆的时间分类规则不适用于英语课程。','English learning records use device-local time. Memory time classification does not apply to English lessons.')));section.append(node('p','mt-meta',Intl.DateTimeFormat().resolvedOptions().timeZone));return}
+  if(id==='guide'||id==='install'){renderGuide(section);return}
+  if(id==='voice'){waitInline(()=>typeof window.WMGlobalSettings?.speedControlMarkup==='function',()=>{const host=node('div','english-my-speed');host.innerHTML=window.WMGlobalSettings.speedControlMarkup();section.append(host)});return}
+  if(id==='shortcuts'){grid.hidden=false;grid.style.removeProperty('display');grid.dataset.englishMyGrid='true';section.append(grid);return}
+ }
+ if(current==='backup'){
+  const status=node('p','english-my-sync-status',syncLabel());status.setAttribute('role','status');section.append(status);
+  const local=node('label','memory-target'),locked=node('input');locked.type='checkbox';locked.checked=true;locked.disabled=true;local.append(locked,node('span','',L('本机（必保留）','Local device (always retained)')));section.append(local);
+  para(section,'本机与已有官方学习同步保持不变。个人云盘用于管理个人文件，不存储英语应用数据。','Existing local and official learning sync remains unchanged. Personal Drive manages personal files, not English application data.');
+  if(id==='migration')para(section,'登录同一个已验证的 Goldy Account，可由现有学习同步服务恢复可用记录；旧测试记录不会被导入。','Sign in to the same verified Goldy Account to restore available records via existing learning sync; old test records are not imported.');
+  const actions=node('div','memory-binding-actions');section.append(actions);btn(actions,'管理账户','Manage account',()=>o?.openAccount?.());btn(actions,'下载学习记录备份','Download learning backup',()=>exportBackup(section));return;
+ }
+ para(section,'该入口暂未接通。','This feature is not yet connected.')
+}
+
 function render(keepModule=false){if(!shell)return;const driveFrame=current==='drive'&&content.querySelector('iframe[data-english-drive]');if(!keepModule&&!driveFrame){cleanupFrame();hideProfile();if(grid?.dataset.englishMyGrid){delete grid.dataset.englishMyGrid;gridAnchor.after(grid);grid.hidden=true;grid.style.setProperty('display','none','important')}}
- shell.dataset.primary=current;rail.hidden=current==='training';rail.replaceChildren();for(const row of (current==='training'?[]:group()[3])){const b=window.GoldyHomeCards.create();window.GoldyHomeCards.set(b,{id:row[0],label:label(row),icon:icons[row[0]]||icons[current]||icons.overview,selected:row[0]===sub,open:()=>{if(sub!==row[0]){const scroll=rail.scrollLeft;sub=row[0];render();rail.scrollLeft=scroll}}});b.classList.add('english-my-sub-card');b.setAttribute('aria-pressed',String(row[0]===sub));rail.append(b)}
+ shell.dataset.primary=current;rail.hidden=current==='training';rail.replaceChildren();for(const row of (current==='training'?[]:group()[3])){
+  const tile=node('div','memory-angel-tile');tile.dataset.shortcutId=row[0];
+  const card=window.GoldyHomeCards.create('a');
+  window.GoldyHomeCards.set(card,{id:row[0],label:label(row),icon:icons[row[0]]||'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 3h6v4H9zM8 12l2 2 4-4m-6 8h8"/>',href:'#',selected:row[0]===sub,open:e=>{e.preventDefault();if(sub!==row[0]){const scroll=rail.scrollLeft;sub=row[0];render();rail.scrollLeft=scroll}}});
+  tile.append(card);rail.append(tile);
+ }
+
  const row=selected();content.dataset.module=row[0];if(driveFrame){driveFrame.dataset.module=row[0];driveFrame.title=label(row);driveFrame.contentWindow.postMessage({type:'goldy:english-drive-view',view:row[0]==='drive-auth'?'auth':'cloud'},location.origin);window.dispatchEvent(new Event('goldy:english-my-layout'));return}if(!keepModule){content.replaceChildren();if(row[3]||row[0]==='practice'){moduleFrame(row)}else renderLocal(row)}else {const f=content.querySelector('iframe');if(f)f.title=label(row);const l=content.querySelector('.english-my-module-actions a');if(l)l.textContent=t('全屏打开','Open full screen')}window.dispatchEvent(new Event('goldy:english-my-layout'))
 }
 function open(id){if(!groupRows.some(g=>g[0]===id))return false;if(current===id&&shell?.dataset.ready)return true;current=id;try{sessionStorage.setItem('goldy.english.my.group.v1',id)}catch{}sub=group()[3][0][0];if(shell){shell.dataset.ready='yes';render();rail.scrollLeft=0}return true}
 function mount(home,oldGrid,helpers){if(shell)return;sourceLinks=helpers;grid=oldGrid;gridAnchor=document.createComment('original shortcut grid position');grid.before(gridAnchor);grid.hidden=true;grid.style.setProperty('display','none','important');originalStats=home.querySelector('.v48-stats');originalTools=home.querySelector('.side-tools');if(originalStats){originalStats.dataset.englishMyHidden='stats';originalStats.style.setProperty('display','none','important')}if(originalTools){originalTools.dataset.englishMyHidden='tools';for(const [k,v] of [['visibility','hidden'],['opacity','0'],['pointer-events','none']])originalTools.style.setProperty(k,v,'important')}
- shell=node('section','english-my-module-stack goldy-home-card-host');rail=node('nav','english-my-sub go-menu');rail.setAttribute('aria-label',t('二级菜单，左右滑动','Submenu, swipe horizontally'));content=node('div','english-my-content');shell.append(rail,content);home.append(shell);document.documentElement.dataset.englishMy='1';sub=group()[3][0][0];shell.dataset.ready='yes';render();
+ shell=node('section','english-my-module-stack goldy-home-card-host');rail=node('nav','english-my-sub go-menu goldy-home-skill-cards');rail.setAttribute('aria-label',t('二级菜单，左右滑动','Submenu, swipe horizontally'));content=node('div','english-my-content');shell.append(rail,content);home.append(shell);document.documentElement.dataset.englishMy='1';sub=group()[3][0][0];shell.dataset.ready='yes';render();
  for(const ev of ['goldy:languagechange','goldy:brand-languagechange'])window.addEventListener(ev,()=>{if(!shell)return;const old=rail.scrollLeft;render(!!content.querySelector('iframe'));rail.scrollLeft=old});
- for(const ev of ['goldy-learning-sync-status','goldy:account-settled'])window.addEventListener(ev,()=>{const n=shell?.querySelector('.english-my-sync-status');if(n)n.textContent=syncLabel();profile?.refresh?.()})
+ for(const ev of ['goldy-learning-sync-status','goldy:account-settled'])window.addEventListener(ev,()=>{const n=shell?.querySelector('.english-my-sync-status');if(n)n.textContent=syncLabel();profile?.refresh?.();if(current==='account'&&sub==='identity'&&shell?.isConnected)render()})
 }
 window.GoldyEnglishMy=Object.freeze({rows,icons,get active(){return current},open,mount,get stack(){return shell}});
 })();

@@ -1,0 +1,16 @@
+/* English-owned layout; common GA-NAV remains the only nav dimensions source. */
+:root{--ga-ink:#8a61ac;--ga-edge:#d9a7e9;--goldy-shell-theme-light:#fff5fb;--jm-theme:#8a61ac;--jm-edge:#d9a7e9;--jm-mid:#ecd8f2;--jm-soft:#fff5fb}
+#english-gem-settings{position:fixed;inset:8dvh auto auto 50%;transform:translateX(-50%);box-sizing:border-box;width:min(94vw,420px);max-height:78dvh;padding:14px;border:1px solid var(--ga-edge);border-radius:14px;background:#fff;color:var(--ga-ink);overflow:auto;box-shadow:0 8px 32px #0003;font:15px/1.5 system-ui,sans-serif}
+#english-gem-settings::backdrop{background:#0004}
+.eg-settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#english-gem-settings button,#english-gem-settings input{font:inherit;box-sizing:border-box;padding:8px 10px;min-height:40px;border:1px solid var(--ga-edge);border-radius:9px;color:var(--ga-ink);background:#fff}
+#english-gem-settings input:not([type=checkbox]){width:100%;min-width:0}
+#english-gem-settings form,#english-gem-settings .mkt-account,#english-gem-settings label{display:grid;gap:8px}
+#english-gem-settings [hidden]{display:none!important}
+#english-gem-settings a{color:var(--ga-ink)}
+/* Native visual viewport keeps the entire continuous conversation above keyboard. */
+.gem-shell{height:var(--eg-vh,100dvh);max-height:var(--eg-vh,100dvh)}
+/* Fixed nav overlays, so reserve exactly GA-NAV master height in the measured footer. */
+.gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:var(--goldy-nav-height)}
+.english-main-nav{pointer-events:auto}
+html[data-eg-keyboard] .gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:0}

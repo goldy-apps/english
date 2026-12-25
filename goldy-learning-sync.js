@@ -442,6 +442,12 @@
     connect, legacyAvailable, importLegacy, calendarDay,
     isCurrentAccount: uid => valid && Boolean(uid) && uid === account && uid === scope(),
     state: () => netState,
+    exportOwnedLearningBackup(){
+      if(!authorized())throw Error('Verified current learning account required');
+      const records=Object.create(null);for(const [key,value] of view)if(isKey(key)&&typeof value==='string')records[key]=value;
+      if(!authorized())throw Error('Account changed');
+      return {format:'goldy.english.learning-backup.v1',createdAt:new Date().toISOString(),records};
+    },
     resumeAccount() {
       const key = prefix + 'resume-account';
       try {

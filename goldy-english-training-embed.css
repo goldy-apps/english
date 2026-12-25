@@ -1,0 +1,11 @@
+/* Only the authorized same-origin embedded legacy training view. Preserve all PTE, results, stage, records and vocabulary controls. */
+html[data-goldy-training-embed],html[data-goldy-training-embed] body{background:transparent!important;background-image:none!important;min-height:0!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+html[data-goldy-training-embed] body > [data-goldy-header-anchor],html[data-goldy-training-embed] #goldy-nav,html[data-goldy-training-embed] .goldy-nav-space,html[data-goldy-training-embed] .me-stage-row,html[data-goldy-training-embed] #me-companions{display:none!important}
+html[data-goldy-training-embed] #app{box-sizing:border-box;width:100%!important;max-width:100%!important;margin:0!important;padding:0 4px 8px!important;min-height:0!important;height:auto!important;background:transparent!important}
+html[data-goldy-training-embed] #app > .top-bar{display:none!important}
+html[data-goldy-training-embed] .me-overview{min-height:0!important;height:auto!important;overflow:visible!important;padding-top:4px!important}
+html[data-goldy-training-embed] .me-home-stats{position:relative!important;inset:auto!important;transform:none!important;margin:0 auto!important}
+
+html[data-goldy-training-embed][data-goldy-fullscreen="english"]:has(body[data-goldy-english-me]){background:transparent!important;background-image:none!important;min-height:0!important}
+html[data-goldy-training-embed][data-goldy-fullscreen="english"] body[data-goldy-english-me]{background:transparent!important;background-image:none!important;min-height:0!important}
+html[data-goldy-training-embed] #app .me-overview{background:transparent!important;background-image:none!important}

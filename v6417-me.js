@@ -1,11 +1,11 @@
 /* V64.17: direct Me route and code-rendered personal dashboard. */
 (()=>{'use strict';
 if(document.getElementById('home-stage')){
- document.addEventListener('click',e=>{if(e.target.closest('.bottom-nav [data-tab="me"]')){e.preventDefault();e.stopImmediatePropagation();location.href='legacy-home.html?v=64.18';}},true);
- if(new URLSearchParams(location.search).get('tab')==='me')location.replace('legacy-home.html?v=64.18');
+ document.addEventListener('click',e=>{if(e.target.closest('.bottom-nav [data-tab="me"]')){e.preventDefault();e.stopImmediatePropagation();location.href='index.html?view=me';}},true);
+ if(new URLSearchParams(location.search).get('tab')==='me')location.replace('index.html?view=me');
  return;
 }
-if(!document.getElementById('app'))return;
+if(!document.getElementById('app')||document.documentElement.hasAttribute('data-goldy-training-embed'))return;
 const icon={home:'<path d="M6 17L20 5l14 12v17H6Z"/><path d="M15 34V23h10v11"/><path d="M20 14c-3-4-8 0-4 4l4 4 4-4c4-4-1-8-4-4Z"/>',growth:'<path d="M20 35V18"/><path d="M20 22C10 22 7 17 8 9c8-1 13 3 12 13Z"/><path d="M20 20c0-9 5-13 13-12 0 8-4 13-13 12Z"/>',class:'<rect x="5" y="6" width="12" height="12" rx="3"/><rect x="23" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="23" y="24" width="12" height="12" rx="3"/>',me:'<circle cx="20" cy="13" r="7"/><path d="M8 35v-3c0-8 5-13 12-13s12 5 12 13v3"/>'};
 const svg=k=>'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon[k]+'</svg>';
 

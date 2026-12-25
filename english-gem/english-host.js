@@ -56,7 +56,7 @@ function sync(){
  window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);
 }
 function clearSettings(){settingDestroy?.();settingDestroy=null;window.GoldyAccount?.clear?.();body.replaceChildren()}
-function openDialog(kind='overview'){settingsKind=kind;renderSettings(kind);if(!dialog.open)dialog.showModal()}
+function openDialog(kind='overview'){settingsKind=kind;renderSettings(kind);if(!dialog.open){if(document.documentElement.dataset.egInlineSettings==='1')dialog.show();else dialog.showModal()}}
 function renderSettings(kind='overview'){
  clearSettings();settingsKind=kind;
  dialog.querySelector('[data-eg-title]').textContent=t('Gem 设置','Gem settings');dialog.querySelector('[data-eg-close]').textContent=t('关闭','Close');
@@ -103,10 +103,10 @@ dialog.querySelector('[data-eg-close]').addEventListener('click',()=>dialog.clos
 document.addEventListener('click',e=>{const b=e.target.closest('[data-english-nav]');if(b){e.preventDefault();navigate(b.dataset.englishNav)}});
 window.addEventListener('goldy:account-state',sync);window.addEventListener('goldy:account-settled',sync);window.GoldyAccount?.whenReady?.().then(sync).catch(()=>{});sync();
 if(read(KEY)==='en')window.GoldyGem.setLanguage('en');else window.GoldyGem.setLanguage('zh');
-function syncViewport(){const h=window.visualViewport?.height||innerHeight;const root=document.documentElement;root.style.setProperty('--eg-vh',Math.round(h)+'px');const keyboard=!!window.visualViewport&&innerHeight-h>120&&document.activeElement?.tagName==='TEXTAREA';root.toggleAttribute('data-eg-keyboard',keyboard);document.querySelector('.english-main-nav').hidden=keyboard}
+function syncViewport(){window.GoldyEnglishGemViewport?.()}
 function syncPalette(){let scene='forest-stairs';try{scene=JSON.parse(localStorage.getItem('wm-companions-v39')||'{}').scene||scene}catch{}const colors=scene.startsWith('coast')?['#33568D','#B0C8E3','#F2F7FF','#C6DDF5']:scene==='forest'?['#286745','#9CC8A5','#F3FFF2','#C5E5C5']:['#934C6C','#E6B8CD','#FFF4F6','#F3CBDC'];const root=document.documentElement;for(const [name,v] of [['--ga-ink',colors[0]],['--ga-edge',colors[1]],['--goldy-shell-theme-light',colors[2]],['--jm-theme',colors[0]],['--jm-edge',colors[1]],['--jm-soft',colors[2]],['--jm-mid',colors[3]]])root.style.setProperty(name,v)}
 syncPalette();window.addEventListener('storage',syncPalette);window.addEventListener('pageshow',syncPalette);
 const deep=new URL(location.href).searchParams.get('settings');if(['1','gemini','voice','account'].includes(deep))openDialog(deep==='1'?'overview':deep);
-window.visualViewport?.addEventListener('resize',syncViewport);window.addEventListener('resize',syncViewport);syncViewport();
+syncViewport();
 window.addEventListener('pagehide',()=>{session?.cancel.abort();settingDestroy?.()});
 })();

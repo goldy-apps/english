@@ -31,3 +31,15 @@ html[data-english-my] #home-stage #home-view [data-english-my-hidden="tools"]{vi
    No second-tier controls or enclosing panel on this primary destination. */
 html[data-english-my] #home-stage #home-view .english-my-module-stack[data-primary="training"] .english-my-sub{display:none!important}
 html[data-english-my] #home-stage #home-view .english-my-module-stack[data-primary="training"] .english-my-content{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+/* Live module surfaces, no extra navigation buttons. */
+html[data-english-my] .english-my-scene-grid,html[data-english-my] .english-my-theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-scene-card,html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-theme-card,html[data-english-my] #home-stage #home-view .english-my-module-stack .goldy-cal-choice{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:auto!important;min-height:44px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px;border-radius:10px;background:#fff;color:var(--ge-ink);border:1px solid var(--ge-edge);font:inherit;cursor:pointer}
+html[data-english-my] .english-my-scene-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:7px}
+html[data-english-my] .english-my-scene-card[aria-pressed=true],html[data-english-my] .english-my-theme-card[aria-pressed=true]{outline:2px solid var(--ge-ink);outline-offset:1px}
+html[data-english-my] .english-my-theme-dot{display:block;width:50px;height:50px;border-radius:50%;border:1px solid var(--ge-edge)}
+html[data-english-my] .english-my-account .mkt-account,html[data-english-my] .english-my-speed{display:block;position:static;inset:auto;width:100%;box-sizing:border-box}
+html[data-english-my] .english-my-field{display:grid;gap:4px;margin:8px 0}
+html[data-english-my] .english-my-field input,html[data-english-my] .english-my-share-url{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--ge-edge);border-radius:8px;padding:8px;background:#fff;color:var(--ge-ink);font:inherit}
+html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-account button,html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-speed button{position:static!important;inset:auto!important;transform:none!important;min-height:44px;height:auto!important;max-width:100%;white-space:normal}
+html[data-english-my] .english-my-content[data-module="drive-home"],html[data-english-my] .english-my-content[data-module="drive-auth"]{padding:4px}
+

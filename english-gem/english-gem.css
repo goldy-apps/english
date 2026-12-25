@@ -9,8 +9,22 @@
 #english-gem-settings [hidden]{display:none!important}
 #english-gem-settings a{color:var(--ga-ink)}
 /* Native visual viewport keeps the entire continuous conversation above keyboard. */
-.gem-shell{height:var(--eg-vh,100dvh);max-height:var(--eg-vh,100dvh)}
+html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+body{display:block;background:#7da6e8}
+.gem-shell[data-app="english-gem"]{
+  position:fixed;top:var(--eg-vtop,0px);left:50%;margin:0;
+  transform:translateX(-50%);
+  /* This transform establishes the same fixed-position containing block for GA-NAV.
+     The master retains its own exact 50px height and 5px bottom padding. */
+  height:100vh;height:var(--eg-vh,100dvh);max-height:var(--eg-vh,100dvh)
+}
+html[data-eg-keyboard] .english-main-nav{display:none!important}
 /* Fixed nav overlays, so reserve exactly GA-NAV master height in the measured footer. */
 .gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:var(--goldy-nav-height)}
 .english-main-nav{pointer-events:auto}
 html[data-eg-keyboard] .gem-shell[data-app="english-gem"]>.gem-footer{padding-bottom:0}
+
+html[data-eg-inline-settings],html[data-eg-inline-settings] body{height:auto!important;min-height:0!important;overflow:auto!important;background:transparent!important}
+html[data-eg-inline-settings] .gem-shell{display:none!important}
+html[data-eg-inline-settings] #english-gem-settings{position:static!important;transform:none!important;inset:auto!important;width:100%;max-width:none;max-height:none;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;padding:8px}
+html[data-eg-inline-settings] [data-eg-close]{display:none!important}

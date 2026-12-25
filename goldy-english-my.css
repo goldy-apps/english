@@ -1,0 +1,33 @@
+/* English local only. Other apps use the unchanged shared-home projection. */
+html[data-english-my] #home-stage #home-view [data-english-my-hidden="stats"]{display:none!important}
+html[data-english-my] #home-stage #home-view #goldy-home-skills:not([data-english-my-grid]){display:none!important}
+html[data-english-my] #home-stage #home-view .english-my-module-stack{position:absolute;top:var(--go-my-top,80%);left:50%;transform:translateX(-50%);width:min(calc(100% - 16px),660px);box-sizing:border-box;z-index:10;pointer-events:auto;display:block}
+html[data-english-my] .english-my-sub{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;width:100%;padding:5px 0 8px;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+html[data-english-my] .english-my-sub::-webkit-scrollbar{display:none}
+html[data-english-my] .english-my-sub .english-my-sub-card{flex:0 0 clamp(55px,14.5vw,78px);width:auto;min-width:0;height:54px;gap:2px;font-size:clamp(10px,2.8vw,12px);scroll-snap-align:start;touch-action:pan-x pan-y}
+html[data-english-my] .english-my-sub .english-my-sub-card svg{width:23px;height:23px}
+html[data-english-my] .english-my-sub .english-my-sub-card[aria-pressed=true]{background:var(--ge-mid,#ead6fa);border-color:var(--ge-ink,#815b9b)}
+html[data-english-my] .english-my-content{box-sizing:border-box;padding:12px 10px;background:color-mix(in srgb,var(--ge-light,#fff5fb) 82%,transparent);border:1px solid var(--ge-edge,#d9a7e9);border-radius:14px;color:var(--ge-ink,#654280);min-width:0;overflow-wrap:anywhere;min-height:80px}
+html[data-english-my] .english-my-content .english-my-heading{margin:0 0 8px;font-size:17px}
+html[data-english-my] .english-my-note{margin:8px 0;font-size:14px;line-height:1.55}
+html[data-english-my] .english-my-action{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;border:1px solid var(--ge-edge,#e1b7e8);background:var(--ge-light,#fff5fb);color:var(--ge-ink,#654280);border-radius:10px;text-decoration:none;padding:8px 12px;margin:4px;font:inherit;cursor:pointer}
+html[data-english-my] .english-my-frame-wrap{display:block;min-width:0}
+html[data-english-my] .english-my-module-actions{display:flex;justify-content:flex-end}
+html[data-english-my] .english-my-frame{display:block;border:0;width:100%;height:min(74dvh,760px);background:transparent;border-radius:10px}
+html[data-english-my] .english-my-content #goldy-home-skills[data-english-my-grid]{position:static!important;transform:none!important;width:100%!important;height:auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:64px!important;margin:0!important;padding:0!important}
+html[data-english-my] .english-my-content .goldy-profile{max-width:100%;min-width:0}
+@media(prefers-reduced-motion:reduce){html[data-english-my] .english-my-sub{scroll-behavior:auto}}
+
+html[data-english-my] #home-stage #home-view .english-my-content .english-my-module-actions a.english-my-action{position:static!important;inset:auto!important;transform:none!important;display:inline-flex!important;height:auto!important;width:auto!important}
+html[data-english-my] #home-stage #home-view .english-my-content .english-my-action{position:static!important;inset:auto!important;transform:none!important}
+
+/* Existing .go-menu is absolute within the angel plane; the second tier is deliberately in flow. */
+html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-sub.go-menu{position:relative!important;inset:auto!important;transform:none!important;z-index:1!important;margin:0!important;width:100%!important;height:auto!important}
+html[data-english-my] #home-stage #home-view .english-my-module-stack .english-my-content{position:relative!important;inset:auto!important;transform:none!important}
+
+html[data-english-my] #home-stage #home-view [data-english-my-hidden="tools"]{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+
+/* Training is the sole exception: original cards retain their own backgrounds.
+   No second-tier controls or enclosing panel on this primary destination. */
+html[data-english-my] #home-stage #home-view .english-my-module-stack[data-primary="training"] .english-my-sub{display:none!important}
+html[data-english-my] #home-stage #home-view .english-my-module-stack[data-primary="training"] .english-my-content{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}

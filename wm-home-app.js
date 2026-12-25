@@ -269,7 +269,7 @@ function globalAccountReturn(){
  try{
   const url=new URL(value,location.origin);
   const appRoot=new URL('./',location.href);
-  const allowed=new Set(['index.html','word-match.html','sentence-game.html','assessment.html','course-guide.html','walkman.html','speaking-study.html','reading-study.html','writing-study.html','growth-road.html','learning-stats.html','level-road.html','level-activities.html']);
+  const allowed=new Set(['index.html','english-gem.html','word-match.html','sentence-game.html','assessment.html','course-guide.html','walkman.html','speaking-study.html','reading-study.html','writing-study.html','growth-road.html','learning-stats.html','level-road.html','level-activities.html']);
   const file=url.pathname.slice(appRoot.pathname.length);
   return url.origin===location.origin&&url.pathname.startsWith(appRoot.pathname)&&(file===''||allowed.has(file))?url.href:null;
  }catch{return null;}
@@ -566,7 +566,7 @@ function drawHome(){
  app.classList.remove('beach-home');
  const summary={...data,pteScores:{...data.pteScores}};
  for(const skill of skills){const estimate=window.WMPracticeAssessment?.summary(skill.id);if(estimate)summary.pteScores[skill.id]=estimate.score;}
- app.innerHTML=`${header(Boolean(window.WMAuth?.user))}<section class="section me-overview"><div class="me-stage-row"><div id="me-companions" aria-label="My angel and golden egg"></div></div>${meAbilityStats(data)}</section>${pteSummary(summary)}`;
+ app.innerHTML=`${header(Boolean(window.WMAuth?.user))}<section class="section me-overview">${document.documentElement.hasAttribute('data-goldy-training-embed')?'':'<div class="me-stage-row"><div id="me-companions" aria-label="My angel and golden egg"></div></div>'}${meAbilityStats(data)}</section>${pteSummary(summary)}`;
  app.querySelector('.me-home-stats')?.after(WMCEFR.renderSteps(WMCEFR.forLesson(WMClassGroups.currentLevel())?.id));
  window.dispatchEvent(new Event('goldy-me-render'));
 }

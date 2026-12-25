@@ -1,15 +1,15 @@
 /* GA-BRAND: canonical bilingual identities; never route by display name. */
 (()=>{'use strict';const config={
-  "revision": "20261225-0805",
+  "revision": "20261225-1328",
   "apps": {
     "english": {
       "id": "english",
       "brand": {
-        "zh": "金耀魔法英语",
-        "en": "Goldy Magic English"
+        "zh": "金耀AI英语",
+        "en": "Goldy AI English"
       },
       "desktop": {
-        "zh": "金耀魔法英语",
+        "zh": "金耀AI英语",
         "en": "Goldy English"
       },
       "languageKey": "goldy.english.interface-language",
@@ -43,11 +43,11 @@
     "drive": {
       "id": "drive",
       "brand": {
-        "zh": "金耀魔法云盘",
-        "en": "Goldy Magic Drive"
+        "zh": "金耀AI云盘",
+        "en": "Goldy AI Drive"
       },
       "desktop": {
-        "zh": "金耀魔法云盘",
+        "zh": "金耀AI云盘",
         "en": "Goldy Drive"
       },
       "languageKey": "goldy.drive.interface-language",
@@ -81,11 +81,11 @@
     "period": {
       "id": "period",
       "brand": {
-        "zh": "金耀魔法生理期",
-        "en": "Goldy Magic Period"
+        "zh": "金耀AI生理期",
+        "en": "Goldy AI Period"
       },
       "desktop": {
-        "zh": "金耀魔法生理期",
+        "zh": "金耀AI生理期",
         "en": "Goldy Period"
       },
       "languageKey": "goldy.period.ui",
@@ -100,11 +100,11 @@
     "marketing": {
       "id": "marketing",
       "brand": {
-        "zh": "金耀魔法营销",
-        "en": "Goldy Magic Marketing"
+        "zh": "金耀AI营销",
+        "en": "Goldy AI Marketing"
       },
       "desktop": {
-        "zh": "金耀魔法营销",
+        "zh": "金耀AI营销",
         "en": "Goldy Marketing"
       },
       "languageKey": "goldy.marketing.ui",
@@ -119,12 +119,12 @@
     "memory": {
       "id": "memory",
       "brand": {
-        "zh": "金耀魔法记忆",
-        "en": "Goldy Magic Memory"
+        "zh": "AI记忆",
+        "en": "Goldy AI Memory"
       },
       "desktop": {
-        "zh": "金耀魔法记忆",
-        "en": "Goldy Memory"
+        "zh": "AI记忆",
+        "en": "Goldy AI Memory"
       },
       "languageKey": "goldy.notepad.lang",
       "home": "/memory/",
@@ -138,11 +138,11 @@
     "world": {
       "id": "world",
       "brand": {
-        "zh": "金耀魔法世界",
-        "en": "Goldy Magic World"
+        "zh": "金耀AI世界",
+        "en": "Goldy AI World"
       },
       "desktop": {
-        "zh": "金耀魔法世界",
+        "zh": "金耀AI世界",
         "en": "Goldy World"
       },
       "languageKey": "goldy.world.interface-language",
@@ -209,6 +209,25 @@
         "en": "/angel/manifest-en.webmanifest"
       },
       "notificationIcon": "/angel/angel-icon-192.png",
+      "wakeEnabled": false
+    },
+    "resume": {
+      "id": "resume",
+      "brand": {
+        "zh": "金耀AI简历",
+        "en": "Goldy AI Resume"
+      },
+      "desktop": {
+        "zh": "金耀AI简历",
+        "en": "Goldy Resume"
+      },
+      "languageKey": "goldy.resume.interface-language",
+      "home": "/resume/",
+      "manifest": {
+        "zh": "/resume/manifest-zh.webmanifest",
+        "en": "/resume/manifest-en.webmanifest"
+      },
+      "notificationIcon": "/resume/resume-icon-192.png",
       "wakeEnabled": false
     }
   }

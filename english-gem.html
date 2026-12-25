@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f2f0fa">
+  <meta name="theme-color" content="#EDE2FA">
+  <meta name="apple-mobile-web-app-title" content="Goldy English">
+  <meta name="application-name" content="Goldy English">
+  <link rel="manifest" href="goldy-icons-f065b48025.webmanifest?v=20261216-ga-install-locale-r2">
+  <link rel="apple-touch-icon" sizes="180x180" href="goldy-icon-f065b48025-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Gem · Goldy AI English</title>
   <script>
-  // In normal PWA use, the fixed layout viewport owns the shell and common navigation.
-  // visualViewport can report a shorter height even without the keyboard on iOS.
-  // Only apply visualViewport geometry while an actual editing keyboard is present.
+  // Use the same non-fixed document canvas as the normal English home.
+  // Only apply visual viewport geometry while an actual editing keyboard is present.
   (() => {
     const root=document.documentElement, vv=window.visualViewport;
+    root.toggleAttribute('data-eg-standalone',navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
     try{if(parent!==window&&parent.location.origin===location.origin&&parent.location.pathname.startsWith('/english/')&&new URLSearchParams(location.search).get('inlineSettings')==='1')root.dataset.egInlineSettings='1'}catch{}
     function sync(){
       const unzoomed=vv && Math.abs(vv.scale-1)<0.01;
@@ -29,7 +33,7 @@
       }
       root.toggleAttribute('data-eg-keyboard',keyboard);
       const nav=document.querySelector('.english-main-nav');
-      if(nav)nav.hidden=keyboard;
+      if(nav)nav.hidden=keyboard||root.dataset.egInlineSettings==='1';
     }
     window.GoldyEnglishGemViewport=sync;
     vv?.addEventListener('resize',sync);
@@ -42,12 +46,12 @@
     sync();
   })();
   </script>
-  <link rel="stylesheet" href="./english-gem/gem.css?v=20261226-1005">
+  <link rel="stylesheet" href="./english-gem/gem.css?v=20261226-1016">
   <style>.gem-shell{--gem-logo:url("/memory/jm/assets/logo-master.jpeg?v=20261224-2027")}</style>
 <link rel="stylesheet" href="/memory/jm/gem-composer.css?v=20261226-0720">
-<link rel="stylesheet" href="/english/shared/chrome/current/goldy-nav.css"><link rel="stylesheet" href="./english-gem/english-gem.css?v=20261226-1005"></head>
-<body data-goldy-chrome-follow>
-  <main class="gem-shell" data-preview="false" data-app="english-gem" data-state="chat" data-angel-scene="awake" data-bound="false" data-task-action="hold_egg" data-egg-phase="idle" data-version="20261226-1005">
+<link rel="stylesheet" href="./v6418-ui.css?v=20261216-nav50-single-master"><link rel="stylesheet" href="./english-gem/english-gem.css?v=20261226-1016"></head>
+<body data-goldy-chrome-follow data-goldy-english-nav-host>
+  <main class="gem-shell" data-preview="false" data-app="english-gem" data-state="chat" data-angel-scene="awake" data-bound="false" data-task-action="hold_egg" data-egg-phase="idle" data-version="20261226-1016">
     <img class="gem-cloud-bg" src="/memory/jm/assets/goldy-background-500.webp?v=20261226-0720" alt="">
     <header class="gem-top">
       <div class="gem-tools left">
@@ -114,7 +118,7 @@
       </button>
     </form>
 
-    <nav class="english-main-nav" data-goldy-main-nav aria-label="主菜单"><button type="button" data-english-nav="gem" class="active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3c-3 0-6 7-6 11a6 6 0 0 0 12 0c0-4-3-11-6-11ZM6 12C3 11 2 8 1 6c2 2 4 2 6 3M18 12c3-1 4-4 5-6-2 2-4 2-6 3M2 11c1 3 2 4 4 5m16-5c-1 3-2 4-4 5M12 9l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></svg><span>Gem</span></button><button type="button" data-english-nav="match"><svg viewBox="0 0 40 40"><path d="M20 35V18"/><path d="M20 22C10 22 7 17 8 9c8-1 13 3 12 13Z"/><path d="M20 20c0-9 5-13 13-12 0 8-4 13-13 12Z"/></svg><span>配对</span></button><button type="button" data-english-nav="class"><svg viewBox="0 0 40 40"><rect x="5" y="6" width="12" height="12" rx="3"/><rect x="23" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="23" y="24" width="12" height="12" rx="3"/></svg><span>课堂</span></button><button type="button" data-english-nav="home"><svg viewBox="0 0 40 40"><path d="M6 17L20 5l14 12v17H6Z"/><path d="M15 34V23h10v11"/><path d="M20 14c-3-4-8 0-4 4l4 4 4-4c4-4-1-8-4-4Z"/></svg><span>我的</span></button></nav>
+
 
     </div><!-- gem-footer -->
 
@@ -131,12 +135,14 @@
       </div>
       <div class="gem-drawer-nav"><button type="button" data-english-nav="gem">Gem</button><button type="button" data-english-nav="home">我的</button></div><small class="gem-drawer-label">置顶</small><a class="gem-pinned" href="https://goldyai.top/" target="_blank" rel="noopener noreferrer">Goldy Apps ↗</a><small class="gem-drawer-label">聊天</small><input type="search" data-history-search placeholder="搜索聊天" aria-label="搜索聊天" hidden><div class="gem-history-list" data-history-list></div><div class="gem-drawer-bottom"><button type="button" data-drawer-new>＋ 新建</button><div><button type="button" data-drawer-search aria-label="搜索聊天">⌕</button><button type="button" data-drawer-settings aria-label="我的设置">⚙</button></div></div></aside>
 
-  </main><dialog id="english-gem-settings" aria-label="Gem 设置"><div class="eg-settings-head"><strong data-eg-title>Gem 设置</strong><button type="button" data-eg-close>关闭</button></div><div id="eg-settings-body"></div></dialog>
+  </main>
+    <nav id="goldy-nav" class="english-main-nav" data-goldy-main-nav aria-label="Main navigation 主导航"><a href="english-gem.html" data-page="home" data-english-nav="gem" aria-label="Gem Gem" class="active" aria-current="page"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-6 0-11 11-11 18a11 11 0 0 0 22 0C31 15 26 4 20 4ZM9 22C3 20 2 15 1 11c4 1 7 4 9 6m21 5c6-2 7-7 8-11-4 1-7 4-9 6M20 15l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z"/></svg><span>Gem</span></a><a href="word-match.html" data-page="growth" data-english-nav="match" aria-label="Match 配对"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 35V18"/><path d="M20 22C10 22 7 17 8 9c8-1 13 3 12 13Z"/><path d="M20 20c0-9 5-13 13-12 0 8-4 13-13 12Z"/></svg><span>配对</span></a><a href="sentence-game.html" data-page="class" data-english-nav="class" aria-label="Class 课堂"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="6" width="12" height="12" rx="3"/><rect x="23" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="23" y="24" width="12" height="12" rx="3"/></svg><span>课堂</span></a><a href="index.html?view=me" data-page="me" data-english-nav="home" aria-label="Me 我的"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="13" r="7"/><path d="M8 35v-3c0-8 5-13 12-13s12 5 12 13v3"/></svg><span>我的</span></a></nav>
+<dialog id="english-gem-settings" aria-label="Gem 设置"><div class="eg-settings-head"><strong data-eg-title>Gem 设置</strong><button type="button" data-eg-close>关闭</button></div><div id="eg-settings-body"></div></dialog>
 
   <script defer src="/memory/jm/wm-microsoft-voice.js?v=20261224-2327"></script>
   <script defer src="/common-code/audio/ga-voice-config.js"></script>
   <script defer src="/common-code/audio/releases/20261222-2012/ga-audio.js"></script>
   <script defer src="/common-code/audio/releases/20261223-1217/ga-private-provider.js"></script>
-  <script defer src="./english-gem/gem-composer.js?v=20261226-1005"></script>
-  <script defer src="/english/shared/chrome/current/goldy-account.js?goldy-rev=20261220-1525"></script><script defer src="/common-code/ai/current/goldy-gemini-auth.js?v=20261225-0031"></script><script defer src="./english-gem/gem.js?v=20261226-1005"></script>
-<script defer src="./english-gem/english-host.js?v=20261226-1005"></script></body></html>
+  <script defer src="./english-gem/gem-composer.js?v=20261226-1016"></script>
+  <script defer src="/english/shared/chrome/current/goldy-account.js?goldy-rev=20261220-1525"></script><script defer src="/common-code/ai/current/goldy-gemini-auth.js?v=20261225-0031"></script><script defer src="./english-gem/gem.js?v=20261226-1016"></script>
+<script defer src="./english-gem/english-host.js?v=20261226-1016"></script></body></html>

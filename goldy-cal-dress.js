@@ -167,7 +167,22 @@ function installWardrobe(C){
  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
  window.addEventListener('goldy:languagechange',()=>{refreshEntry();if(dlg.open||inlineHost?.isConnected)render()});window.addEventListener('resize',()=>equalHeight(renderEpoch));refreshEntry();
 }
-window.GoldyCalDress={path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.x+1072*r.w/1184,NEW_TOP+r.y+216*r.h/1448]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=1;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
+// Memory 0807 real gallery, using this app’s existing English companion/asset adapter.
+function memoryMountChoices(host,kind,locale,rerender){
+ const C=window.WMCompanions,s=C.read(),en=locale==='en',doc=host.ownerDocument;
+ const names={white:['初始素装','Simple Outfit'],gold:['金羽蓝晶','Golden Feathers'],new:['金边圣袍','Golden Robe'],cal_angel:['卡乐天使','Cal Angel'],jack_angel:['Jack','Jack'],ice_cat:['魔法小猫','Magic Cat'],phoenix:['小凤凰','Phoenix'],koala:['考拉','Koala']};
+ const grid=doc.createElement('div');grid.className='goldy-cal-grid memory-angel-gallery';host.append(grid);
+ const items=kind==='scene'?C.scenes.map(([id,name])=>({id,name})):kind==='dress'?OUTFITS.map(id=>({id,name:id})):C.catalog.filter(c=>c.kind===(kind==='pet'?'pet':'baby')&&c.id!=='magic_egg');
+ for(const item of items){const id=item.id,b=doc.createElement('button'),box=doc.createElement('div'),im=doc.createElement('img'),caption=doc.createElement('span');b.type='button';b.className='goldy-cal-choice';b.dataset.choice=id;box.className='goldy-portrait';box.dataset.kind=kind;
+ const label=names[id]?.[en?1:0]||item.name;im.alt=label;caption.textContent=label;box.append(im);b.append(box,caption);grid.append(b);
+ const chosen=kind==='scene'?s.scene===id:kind==='dress'?selected(s.slots[0])===id:kind==='pet'?s.slots.includes(id):s.slots[0]===id;b.setAttribute('aria-pressed',String(chosen));
+ if(kind==='scene')im.src=C.sceneFile(id,id!=='forest-stairs');
+ else if(kind==='dress'||kind==='angel-select'){const actor=kind==='dress'?s.slots[0]:id;const mode=kind==='dress'?id:selected(actor);void pathAsync(kind==='dress'?'thumb':'portrait',mode,actor).then(url=>{if(im.isConnected){if(url)im.src=url;else im.alt=label+' — '+(en?'Image unavailable':'素材暂不可用')}}).catch(()=>{im.alt=label});}
+ else C.setImage(im,id);
+ b.onclick=()=>{const state=C.read();if(kind==='scene')state.scene=id;else if(kind==='dress')setSelected(state.slots[0]===JACK?JACK:CAL,id);else if(kind==='angel-select')state.slots[0]=id;else state.slots=state.slots.includes(id)?state.slots.filter(x=>x!==id):[state.slots[0],id];C.save(state);rerender()};}
+}
+
+window.GoldyCalDress={memoryMountChoices,path,pathAsync,setImage,clear,installWardrobe,selected,get ready(){return pathAsync('wing1')},sideWidth:(actor=active())=>selected(actor)==='new'?NEW_SIDE_W:W,geometry:{width:W,height:H,bounds:[OX+4,28,OX+1082,1410],logicalCenter:OX+543},geometryFor:mode=>({width:W,height:H+(mode==='new'?NEW_TOP:0),bounds:[OX+4,28+(mode==='new'?NEW_TOP:0),OX+1082,1410+(mode==='new'?NEW_TOP:0)],logicalCenter:OX+543}),sideHeight:(actor=active())=>selected(actor)==='new'?NEW_SIDE_H:H,gem:(actor=active())=>{const mode=selected(actor);if(mode==='new'){const r=newBodyRect(3,1184,1448);return [OX+r.x+1072*r.w/1184,NEW_TOP+r.y+216*r.h/1448]}if(mode==='white')return [OX+982+WHITE_BODY_DX,171];const sc=1;return [OX+491+(970-491)*sc-20,448+(255-448)*sc]}};
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;prefs=readPrefs();window.dispatchEvent(new Event('wm-companions-change'))});
 // Ensure both actors use the same outfit engine, even on pages without the v64 loader.
 const C=window.WMCompanions;if(C){const prior=C.setImage.bind(C);C.setImage=function(img,id,action='idle'){if(ACTORS.includes(id))return setImage(img,action,id);if(img?.dataset.goldyCalDress==='1'){clear(img);delete img.dataset.goldyCalDress;delete img.dataset.goldyOutfit}return prior(img,id,action)}}

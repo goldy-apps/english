@@ -193,8 +193,14 @@ function makeActBar(text,publicText=false){
     if(!voicePlayer)voicePlayer=new window.GoldyAudio({privateProvider:window.GoldyPrivateVoice?.getAudio});
     voicePlayer.onState=value=>{if(value==='ready')done()};
     voicePlayer.onError=err=>{done();if(err?.name!=='AbortError')notice.textContent=t('统一语音暂不可用，请稍后重试。','Unified voice is temporarily unavailable. Try again.')};
-    const locale=/[\u4e00-\u9fff]/.test(text)?'zh-CN':'en-GB';
-    const items=[];for(let i=0;i<text.length;i+=1000)items.push({text:text.slice(i,i+1000),locale});
+    // The paired English and Chinese lines use their own existing voice locales.
+    // Retain existing privacy/account/consent and playback controls.
+    const items=[];
+    for(const line of String(text).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+      const locale=/[\u3400-\u9fff]/.test(line)?'zh-CN':'en-GB';
+      // Keep Unicode characters intact at the original 1000-character chunk limit.
+      const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});
+    }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
   });speakButton.dataset.speak='';bar.appendChild(speakButton);
@@ -287,7 +293,7 @@ async function submit(){
     if(result.ok!==false&&submittedThread===conversationId){try{await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}}
     if(result.actionResult?.committed){root.dataset.finished='true';q('[data-auto-status]')?.replaceChildren(t('已完成','Completed'))}
   }catch(err){
-    if(token===generation&&!aborter.signal.aborted)append(t('消息未得到确认，请检查连接。','No confirmed response. Check connection.'),'',false,{engineMode:submittedEngine});
+    if(token===generation&&!aborter.signal.aborted)append('No confirmed response. Check your connection.\n消息未得到确认，请检查连接。','',false,{engineMode:submittedEngine});
   }finally{
     if(token===generation){controller=null;taskDetail='';if(root.dataset.finished==='true'){current='chat';root.dataset.state='chat';root.dataset.finished='true';update();safeDelay(()=>{if(token===generation&&root.dataset.finished==='true'){delete root.dataset.finished;state('chat')}},1000)}else{state('chat');update()}}
   }
@@ -380,7 +386,7 @@ q('[data-auto-speak]')?.addEventListener('click',()=>{
 function applyLanguage(value){
  const en=value==='en'||String(value).startsWith('en-');document.documentElement.lang=en?'en':'zh-CN';
  Object.assign(stateNames,{chat:t('陪伴','Chat'),thinking:t('思考','Thinking'),work:t('工作','Working'),reminder:t('提醒','Reminder'),sleep:t('待机','Resting')});
- const labels=[['[data-greeting]','你好呀！今天想练习什么英语？',"Hi! What English would you like to practise?"],['[data-drawer-new]','新建','New'],['[data-history-search]','搜索对话','Search chats']];
+ const labels=[['[data-drawer-new]','新建','New'],['[data-history-search]','搜索对话','Search chats']];
  for(const [sel,zh,english] of labels){const el=q(sel);if(!el)continue;if(el.tagName==='INPUT')el.placeholder=t(zh,english);else el.textContent=t(zh,english)}
  for(const [page,zh,english] of [['gem','Gem','Gem'],['match','配对','Match'],['class','课堂','Class'],['home','我的','Me']]){const el=q('.english-main-nav [data-english-nav="'+page+'"] span');if(el)el.textContent=t(zh,english)}
  const langBtn=q('[data-lang]');if(langBtn){langBtn.querySelector('span').textContent=en?'EN':'中';langBtn.title=t('切换至 English','Switch to 简体中文');langBtn.setAttribute('aria-label',langBtn.title)}

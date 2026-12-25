@@ -17,15 +17,23 @@ const btn=(label,fn,cls)=>{const a=node('button',cls,label);a.type='button';a.ad
 function guard(ctx){if(!ctx||session!==ctx||ctx.cancel.signal.aborted||!ready()||uid()!==ctx.account)throw Error('English account changed')}
 function valid(frame){return frame===window&&!!session&&ready()&&uid()===session.account&&!session.cancel.signal.aborted}
 function modelNotice(){window.GoldyGem.notify(t('Gemini 尚未绑定或暂不可用，请先验证原 Goldy Account。','Gemini is not connected or currently unavailable. Verify your Goldy Account first.'))}
+// One English line followed by its equivalent Chinese line. UI language
+// controls only interface labels, never the learning reply language.
+function bilingual(en,zh){return en+'\n'+zh}
 function localReply(text){
- const z=/[\u3400-\u9fff]/.test(text)||language()==='zh';
- if(/^(hi|hello|hey|你好|嗨)[！!。,. ]*$/i.test(text))return z?'你好！我是 Gem，英语本地练习助手。我们可以练词汇、现在时和日常口语。':'Hello! I’m Gem, your local English practice assistant. We can practise vocabulary, present tense and daily conversation.';
- if(/^(?:(?:你是谁|你叫什么|who are you|what is your name|what's your name)[?？!]*)$/i.test(text))return z?'我是 Gem，本机规则练习助手。Gemini 是你明确选择并授权后使用的云端语言模型。':'I’m Gem, a local rule-based practice assistant. Gemini is a cloud language model used only when you explicitly select and authorize it.';
- if(/保存|删除|修改|读我的|记录|提醒|同步|云盘|save|delete|remind|sync|my data|my notes/i.test(text))return z?'这里是英语对话，我不会读取或修改学习记录、AI记忆或云盘。你的训练记录仍由原英语功能管理。':'This is English chat. I cannot read or modify learning records, AI Memory or cloud-drive data. The original English learning features still manage your records.';
- if(/词汇|单词|vocabulary|word|quiz/i.test(text))return z?'词汇练习：She is very ___ (kind / cold) to her neighbours. 哪个词更适合表示“友善”？答案：kind（友善的）；cold 表示寒冷或冷淡。试着用 kind 再造一句。':'Vocabulary practice: She is very ___ (kind / cold) to her neighbours. Answer: kind, meaning friendly and helpful. Try writing another sentence using kind.';
- if(/语法|时态|现在时|grammar|tense/i.test(text))return z?'现在时练习：I play football every Sunday. 把 I 改为 she，答案是 She plays football every Sunday. 一般现在时第三人称单数通常加 -s。':'Present simple: I play football every Sunday. Change I to she: She plays football every Sunday. For most verbs, add -s in the third-person singular.';
- if(/口语|日常|对话|speaking|conversation|dialogue/i.test(text))return z?'口语练习：A: Could I have a coffee, please? B: Certainly. Would you like milk? 请你扮演 A，用英语回答。':'Conversation practice: A: Could I have a coffee, please? B: Certainly. Would you like milk? Reply as A in English.';
- return z?'我目前是本机规则练习助手，不是通用语言模型。你可以说“词汇练习”“一般现在时”或“日常口语”，或者明确切换到已绑定的 Gemini 继续自由问答。':'I’m currently a local rule-based practice assistant, not a general language model. Try “vocabulary quiz,” “present tense,” or “daily conversation,” or explicitly switch to your connected Gemini for open-ended questions.';
+ const q=text.trim();
+ if(/^(?:早上好|早安|good morning)[！!。,. ]*$/i.test(q))return bilingual('Good morning! How’s your day going so far?','早上好！今天过得怎么样？');
+ if(/^(?:下午好|good afternoon)[！!。,. ]*$/i.test(q))return bilingual('Good afternoon! What have you been up to today?','下午好！你今天都做了些什么？');
+ if(/^(?:晚上好|good evening)[！!。,. ]*$/i.test(q))return bilingual('Good evening! How was your day?','晚上好！今天过得怎么样？');
+ if(/^(?:hi|hello|hey|你好|嗨)[！!。,. ]*$/i.test(q))return bilingual('Hi! How’s everything going?','你好呀！最近怎么样？');
+ if(/^(?:你好吗|你怎么样|how are you|how are you doing|how's it going)[?？!。 ]*$/i.test(q))return bilingual('I’m doing well, thanks! How about you? You can say, “I’m great, thank you.”','我很好，谢谢！你呢？你可以用英语说：“我很好，谢谢你。”');
+ if(/^(?:谢谢|谢谢你|thanks|thank you|thank you very much)[！!。,. ]*$/i.test(q))return bilingual('You’re welcome! Keep practising a little every day.','不客气！每天坚持练习一点点。');
+ if(/^(?:(?:你是谁|你叫什么|who are you|what is your name|what's your name)[?？!]*)$/i.test(q))return bilingual('I’m Gem, your local English practice partner. For open-ended conversation, you can explicitly choose your connected Gemini.','我是 Gem，你的本地英语练习伙伴。如果想自由深入地聊天，可以主动切换到已绑定的 Gemini。');
+ if(/保存|删除|修改|读我的|记录|提醒|同步|云盘|save|delete|remind|sync|my data|my notes/i.test(q))return bilingual('This is English chat. I cannot read or modify your learning records, AI Memory or cloud-drive data. Your learning records remain managed by the existing English features.','这里是英语对话，我不会读取或修改学习记录、AI记忆或云盘。你的训练记录仍由原英语功能管理。');
+ if(/词汇|单词|vocabulary|word|quiz/i.test(q))return bilingual('Vocabulary practice: She is very ___ (kind / cold) to her neighbours.','词汇练习：她对邻居非常___（友善／冷淡）。')+'\n\n'+bilingual('Answer: kind, meaning friendly and helpful. Try writing another sentence using kind.','答案：kind，意思是友善、乐于助人。试着用这个词再造一句。');
+ if(/语法|时态|现在时|grammar|tense/i.test(q))return bilingual('Present simple: I play football every Sunday.','一般现在时：我每个星期日都踢足球。')+'\n\n'+bilingual('Change I to she: She plays football every Sunday. For most verbs, add -s in the third-person singular.','把 I 换成 she：她每个星期日都踢足球。一般现在时第三人称单数的动词通常加 -s。');
+ if(/口语|日常|对话|speaking|conversation|dialogue/i.test(q))return bilingual('A: Could I have a coffee, please?','A：请给我一杯咖啡，好吗？')+'\n\n'+bilingual('B: Certainly. Would you like milk?','B：当然。你需要加牛奶吗？')+'\n\n'+bilingual('Now try replying as A in English.','现在请你扮演 A，用英语回答。');
+ return bilingual('I can help with local vocabulary, grammar and daily conversation exercises. For a personalised answer to this question, explicitly switch to your connected Gemini.','我可以在本机帮你练单词、语法和日常口语。如果想针对这个问题进行自由问答，请主动切换到已绑定的 Gemini。');
 }
 async function send(req){
  const ctx=session;guard(ctx);
@@ -33,17 +41,22 @@ async function send(req){
  const selected=mode;busy=true;
  try{
   if(selected==='autonomous')return {ok:true,text:localReply(String(req.text||''))};
-  if(!ctx.account||!user()?.emailVerified||!window.GoldyGeminiAuth?.getAdapter)return {ok:false,text:t('Gemini 授权暂不可用，未发送。','Gemini authorization unavailable; nothing was sent.')};
+  if(!ctx.account||!user()?.emailVerified||!window.GoldyGeminiAuth?.getAdapter)return {ok:false,text:bilingual('Gemini authorization is unavailable. Nothing was sent.','Gemini 授权暂不可用，未发送。')};
   req.onStatus?.(t('正在核对 Gemini 授权…','Checking Gemini authorization…'));
-  const adapter=await window.GoldyGeminiAuth.getAdapter(ctx.account);guard(ctx);if(!adapter||req.signal?.aborted)return {ok:false,text:t('Gemini 授权暂不可用，未发送。','Gemini authorization unavailable; nothing was sent.')};
+  const adapter=await window.GoldyGeminiAuth.getAdapter(ctx.account);guard(ctx);if(!adapter||req.signal?.aborted)return {ok:false,text:bilingual('Gemini authorization is unavailable. Nothing was sent.','Gemini 授权暂不可用，未发送。')};
   // Only the message just submitted in explicitly selected Gemini mode is sent. No transcript history or learning/private-app data.
-  const text='You are Gemini, an English-learning conversational partner. Reply naturally to the user in their language. Do not claim access to private files, learning records, memory, or actions in other applications. Text replies only.\n\nUser: '+String(req.text||'');
+  const text='You are Gemini in Goldy AI English, a warm, natural bilingual conversational partner. Answer the actual question first, whether the user speaks Chinese or English. ALWAYS give every short English sentence or paragraph followed immediately on its own new line by its accurate, natural Simplified Chinese equivalent. Separate pairs with a blank line. Do not use language headings or mix the two languages on a single line. Use clear conversational English; adapt to the user’s ability. When useful, gently add one short corrected phrase or alternative in the same bilingual format, without interrupting the conversation or forcing a lesson. Both languages must convey the same meaning. This applies even if the user asks in only one language or changes the interface language. No unrelated lesson or repetitive self-introduction. Do not claim access to private files, learning records, memory, or actions in other applications. Text replies only.\n\nUser: '+String(req.text||'');
   req.onStatus?.(t('等待 Gemini 回复…','Waiting for Gemini…'));
   const out=await adapter.send({text,uid:ctx.account,signal:req.signal});guard(ctx);
   if(req.signal?.aborted)throw Error('Cancelled');
   const reply=typeof out?.text==='string'?out.text.trim():'';
-  return reply?{ok:true,text:reply}:{ok:false,text:t('Gemini 未返回有效回复，请重试。','Gemini returned no confirmed reply; please try again.')};
- }catch(e){guard(ctx);if(req.signal?.aborted)throw e;return {ok:false,text:t('Gemini 请求未得到确认；没有切换到 Gem 或调用其他模型。','Gemini request was not confirmed; no automatic switch to Gem or another model.')}}
+  if(!reply)return {ok:false,text:bilingual('Gemini returned no confirmed reply. Please try again.','Gemini 未返回有效回复，请重试。')};
+  const lines=reply.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const hasEnglish=lines.some(x=>/[A-Za-z]{2,}/.test(x)&&!/[\u3400-\u9fff]/.test(x));
+  const hasChinese=lines.some(x=>/[\u3400-\u9fff]/.test(x));
+  if(!hasEnglish||!hasChinese)return {ok:true,text:reply+'\n\n'+bilingual('Gemini’s reply was not fully bilingual. You can ask it to answer again in both languages.','Gemini 的回复未包含完整双语。你可以请它再用中英双语回答。')};
+  return {ok:true,text:reply};
+ }catch(e){guard(ctx);if(req.signal?.aborted)throw e;return {ok:false,text:bilingual('Gemini’s response was not confirmed. No automatic switch to Gem or another model was made.','Gemini 请求未得到确认；没有切换到 Gem 或调用其他模型。')}}
  finally{busy=false}
 }
 function sync(){

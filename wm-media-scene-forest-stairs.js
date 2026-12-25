@@ -1,1 +1,1 @@
-window.WMGameMedia.install({"v39-scene-forest-stairs-thumb.webp":new URL("v39-scene-forest-stairs-thumb.webp",document.currentScript.src).href,"v39-scene-forest-stairs.webp":new URL("v39-scene-forest-stairs-legacy.webp",document.currentScript.src).href});
+window.WMGameMedia.install({"v39-scene-forest-stairs-thumb.webp":new URL("v39-scene-forest-stairs.webp?v=20261214-1713",document.currentScript.src).href,"v39-scene-forest-stairs.webp":new URL("v39-scene-forest-stairs.webp?v=20261214-1713",document.currentScript.src).href});

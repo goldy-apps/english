@@ -69,6 +69,27 @@ function sync(){
  window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);
 }
 function clearSettings(){settingDestroy?.();settingDestroy=null;window.GoldyAccount?.clear?.();body.replaceChildren()}
+function layoutDiagnostic(){
+ const d=document.documentElement, v=window.visualViewport, nav=document.querySelector('.english-main-nav');
+ const probe=document.createElement('div');
+ probe.style.cssText='position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);height:100lvh;box-sizing:border-box;';
+ document.body.append(probe);
+ const c=getComputedStyle(probe), round=n=>Number.isFinite(n)?Math.round(n):null;
+ const lines=[
+ 'Version: '+shell.dataset.version,
+ 'Standalone: '+(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),
+ 'Screen: '+round(screen.width)+' × '+round(screen.height),
+ 'Inner: '+round(innerWidth)+' × '+round(innerHeight),
+ 'Visual: '+round(v?.width)+' × '+round(v?.height)+'; offset '+round(v?.offsetTop),
+ 'Document: '+round(d.clientHeight)+'; scroll '+round(d.scrollHeight),
+ 'Large viewport: '+round(probe.getBoundingClientRect().height),
+ 'Safe top/bottom: '+c.paddingTop+' / '+c.paddingBottom,
+ 'Shell bottom: '+round(shell.getBoundingClientRect().bottom),
+ 'Navigation bottom: '+round(nav?.getBoundingClientRect()?.bottom),
+ 'Keyboard: '+d.hasAttribute('data-eg-keyboard')
+ ];
+ probe.remove();return lines.join('\n');
+}
 function openDialog(kind='overview'){settingsKind=kind;renderSettings(kind);if(!dialog.open){if(document.documentElement.dataset.egInlineSettings==='1')dialog.show();else dialog.showModal()}}
 function renderSettings(kind='overview'){
  clearSettings();settingsKind=kind;
@@ -93,6 +114,10 @@ function renderSettings(kind='overview'){
  body.append(btn(t('Goldy Account','Goldy Account'),()=>renderSettings('account')),btn(t('Gemini 授权','Gemini authorization'),()=>renderSettings('gemini')),btn(t('语音设置','Voice settings'),()=>renderSettings('voice')));
  body.append(btn(t('中文 / English','English / 中文'),()=>{const value=language()==='zh'?'en':'zh';setLanguage(value);renderSettings()}));
  body.append(btn(t('我的','Me'),()=>navigate('home')));
+ const details=node('details','eg-layout-diagnostic'),summary=node('summary','',t('全屏诊断','Fullscreen diagnostic')),pre=node('pre');
+ pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;';
+ details.append(summary,pre);details.addEventListener('toggle',()=>{if(details.open)pre.textContent=layoutDiagnostic()});body.append(details);
+
 }
 function setLanguage(value){if(!['zh','en'].includes(value)||!write(KEY,value))return false;write(KEY+'.explicit-choice','1');window.GoldyGem.setLanguage(value);document.documentElement.lang=value==='en'?'en':'zh-CN';return true}
 function navigate(route){if(!ROUTES[route]||route==='gem'||window.GoldyGemInput?.canLeave?.()===false)return;location.href=ROUTES[route]}

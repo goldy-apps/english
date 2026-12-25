@@ -8,17 +8,43 @@
 #english-gem-settings form,#english-gem-settings .mkt-account,#english-gem-settings label{display:grid;gap:8px}
 #english-gem-settings [hidden]{display:none!important}
 #english-gem-settings a{color:var(--ga-ink)}
-/* The normal shell fills the layout viewport. Do NOT anchor to a short
-   visualViewport value unless an editing keyboard really exists. No transform:
-   GA-NAV's fixed positioning belongs to the viewport, not a shorter shell. */
-html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
-body{display:block;background:transparent}
-.gem-shell[data-app="english-gem"]{
-  position:fixed;inset:0;margin:0;width:100%;height:auto;max-height:none;
-  transform:none;background:transparent;
+/* Match the real English Home/Me document (not a viewport-fixed shell).
+   The standalone WebKit root must be able to paint its large viewport.
+   Normal browser and software keyboard use the dynamic viewport; no guessed
+   screen.height/safe-area delta and no additional navigation height. */
+html:has(body[data-goldy-chrome-follow]){
+  position:static!important;height:100%;min-height:100dvh;overflow-x:clip;
+  overflow-y:auto;background-attachment:scroll!important;
+  background-size:cover!important;background-position:center top!important;
+  background-color:#EDE2FA!important;overscroll-behavior:none;
 }
+body[data-goldy-chrome-follow]{
+  position:relative!important;inset:auto!important;display:block;
+  height:auto;min-height:100dvh;margin:0!important;overflow:visible;
+  background-color:transparent!important;
+}
+.gem-shell[data-app="english-gem"]{
+  position:absolute;inset:0 0 auto;margin:0;width:100%;height:100dvh;min-height:0;
+  max-height:none;transform:none;background:transparent;
+}
+html[data-eg-standalone]:not([data-eg-keyboard]):has(body[data-goldy-chrome-follow]),
+html[data-eg-standalone]:not([data-eg-keyboard]) body[data-goldy-chrome-follow]{
+  min-height:100lvh!important;
+}
+/* Like Home/Me, the bottom safe area is painted with the actual scene,
+   not a separate colored or white strip. No additional vertical nav padding. */
+html[data-eg-standalone]:not([data-eg-keyboard]):not([data-eg-inline-settings]) body[data-goldy-chrome-follow]::after{
+  content:"";position:fixed;left:0;right:0;bottom:0;
+  height:env(safe-area-inset-bottom,0px);pointer-events:none;z-index:0;
+  background-image:url("/memory/jm/assets/goldy-background-500.webp?v=20261226-0720");
+  background-size:100vw auto;background-position:center bottom;background-repeat:no-repeat;
+  background-color:#EDE2FA;
+}
+/* The original Home/Me frame also paints the large root but places
+   interactive content inside the dynamic viewport. Keep GA-NAV viewport-fixed.
+   This avoids moving valid controls into an OS-owned non-interactive strip. */
 html[data-eg-keyboard] .gem-shell[data-app="english-gem"]{
-  inset:var(--eg-vtop,0px) 0 auto;height:var(--eg-vh,100dvh);
+  position:absolute;top:var(--eg-vtop,0px);height:var(--eg-vh,100dvh);
 }
 html[data-eg-keyboard] .english-main-nav{display:none!important}
 /* GA-NAV remains the single source for 50px and all dimensions. */
@@ -62,7 +88,10 @@ html .gem-shell[data-app="english-gem"] .gem-recent :is(.gem-history-item,.gem-s
   background:transparent!important;box-shadow:none!important;
 }
 .gem-shell[data-app="english-gem"] .gem-recent .gem-history-item button{border:0!important;background:transparent!important}
-html[data-eg-inline-settings],html[data-eg-inline-settings] body{height:auto!important;min-height:0!important;overflow:auto!important;background:transparent!important}
+html[data-eg-inline-settings],html[data-eg-inline-settings]:has(body[data-goldy-chrome-follow]),html[data-eg-inline-settings] body[data-goldy-chrome-follow]{height:auto!important;min-height:0!important;overflow:auto!important;background:transparent!important}
 html[data-eg-inline-settings] .gem-shell{display:none!important}
 html[data-eg-inline-settings] #english-gem-settings{position:static!important;transform:none!important;inset:auto!important;width:100%;max-width:none;max-height:none;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;padding:8px}
 html[data-eg-inline-settings] [data-eg-close]{display:none!important}
+
+/* Body-level canonical navigation is outside the clipped chat shell, as on My. */
+html[data-eg-inline-settings] body[data-goldy-chrome-follow] > #goldy-nav{display:none!important}

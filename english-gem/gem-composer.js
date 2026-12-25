@@ -8,7 +8,7 @@ const t=(zh,en)=>document.documentElement.lang.startsWith('zh')?zh:en;
 const say=(zh,en)=>{if(notice)notice.textContent=t(zh,en)};
 const el=(tag,props={})=>Object.assign(document.createElement(tag),props);
 const btn=(title,handler,css='')=>{const b=el('button',{type:'button',textContent:title,className:css});b.addEventListener('click',handler);return b};
-const plus=btn('+',()=>{syncMenu();menu.hidden=!menu.hidden},'gem-btn gem-plus');plus.setAttribute('aria-label','添加 / Add');send.insertAdjacentElement('beforebegin',plus);
+const plus=q('.gem-plus')||btn('',()=>{},'gem-btn gem-plus');plus.setAttribute('aria-label','添加 / Add');if(!plus.isConnected){plus.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';send.insertAdjacentElement('beforebegin',plus)}plus.addEventListener('click',()=>{syncMenu();menu.hidden=!menu.hidden});
 cam.setAttribute('aria-label','拍照 / Camera');cam.replaceChildren();cam.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13.5" r="3.5"/></svg>');
 const picker=(accept,capture)=>{const p=el('input',{type:'file',hidden:true});if(accept)p.accept=accept;if(capture)p.setAttribute('capture',capture);form.append(p);return p};
 const camera=picker('image/*','environment'),photo=picker('image/*'),file=picker('');

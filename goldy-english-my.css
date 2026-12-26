@@ -3,10 +3,10 @@ html[data-english-my] #home-stage #home-view [data-english-my-hidden="stats"]{di
 html[data-english-my] #home-stage #home-view #goldy-home-skills:not([data-english-my-grid]){display:none!important}
 html[data-english-my] #home-stage #home-view .english-my-module-stack{position:absolute;top:var(--go-my-top,80%);left:50%;transform:translateX(-50%);width:min(calc(100% - 16px),660px);box-sizing:border-box;z-index:10;pointer-events:auto;display:block}
 /* Memory 0807 angel-home/shared-home.js exact secondary row geometry; selector scoped to English. */
-html[data-english-my] #home-stage #home-view .english-my-sub{width:min(96%,440px)!important;display:grid;grid-template-columns:none!important;grid-template-rows:clamp(47px,13cqw,65px);grid-auto-flow:column;grid-auto-columns:calc((100% - 6 * var(--memory-card-gap))/7);--memory-card-gap:clamp(3px,.9cqw,5px);gap:var(--memory-card-gap);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;padding:5px 0 7px;box-sizing:border-box;scroll-snap-type:x proximity}
+html[data-english-my] #home-stage #home-view .english-my-sub{width:min(96cqw,100%,440px)!important;display:grid;grid-template-columns:none!important;grid-template-rows:clamp(47px,13cqw,65px);grid-auto-flow:column;grid-auto-columns:calc((100% - 6 * var(--memory-card-gap))/7);--memory-card-gap:clamp(3px,.9cqw,5px);gap:var(--memory-card-gap);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x pan-y;padding:5px 0 7px;box-sizing:border-box;scroll-snap-type:x proximity}
 html[data-english-my] .english-my-sub::-webkit-scrollbar{display:none}
 html[data-english-my] .english-my-sub .memory-angel-tile{position:relative;min-width:0;scroll-snap-align:start}
-html[data-english-my] .english-my-sub .memory-angel-tile .go-card{touch-action:pan-x pan-y;-webkit-touch-callout:none;user-select:none;min-width:0;background:color-mix(in srgb,var(--go-light) 48%,transparent)!important}
+html[data-english-my] .english-my-sub .memory-angel-tile .go-card{touch-action:pan-x pan-y;-webkit-touch-callout:none;user-select:none;min-width:0;background:var(--goldy-page-bg,var(--ge-page,#fff))!important}
 html[data-english-my] .english-my-sub .memory-angel-tile .go-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:clamp(8px,2.6cqw,11px)}
 html[data-english-my] .english-my-sub .memory-angel-tile .go-card svg{width:clamp(17px,5cqw,23px);height:clamp(17px,5cqw,23px)}
 html[data-english-my] #home-stage #home-view .english-my-sub .memory-angel-tile .go-card[aria-current=true]{border:1px solid var(--go-ink)!important;background:var(--go-edge,#e9c584)!important;color:var(--go-ink,#79521e)!important;box-shadow:none!important}
@@ -105,3 +105,27 @@ html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stac
 }
 /* Keep the original welcome cloud near the angel, never over the training statistics. */
 html[data-english-my] #home-stage[data-english-training-cloud-covered]:has(.english-my-module-stack[data-primary="training"]) #home-view #goldy-angel-speech{visibility:hidden!important}
+
+/* Exact Memory edit controls, scoped to the English secondary row. */
+html[data-english-my] .english-my-sub[data-goldy-editing] .memory-angel-tile .go-card{touch-action:none;cursor:grab}
+html[data-english-my] .english-my-sub[data-goldy-editing] .go-card{animation:memory-angel-jiggle .24s ease-in-out infinite alternate}
+html[data-english-my] .english-my-sub[data-goldy-editing] .memory-angel-tile:nth-child(even) .go-card{animation-delay:-.12s}
+@keyframes memory-angel-jiggle{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+html[data-english-my] .english-my-sub[data-goldy-editing] .go-card{animation:none}}
+html[data-english-my] .english-my-sub .memory-angel-minus{position:absolute;left:0;top:0;width:28px;height:28px;display:grid;place-items:center;z-index:3;border:0;background:none;padding:0;touch-action:manipulation}
+html[data-english-my] .english-my-sub .memory-angel-minus:before{content:'';width:18px;height:18px;box-sizing:border-box;border:1px solid rgba(255,255,255,.9);border-radius:50%;background:#929095}
+html[data-english-my] .english-my-sub .memory-angel-minus:after{content:'';position:absolute;width:8px;height:2px;border-radius:2px;background:white}
+html[data-english-my] .english-my-sub .memory-angel-minus:disabled{opacity:.4}
+html[data-english-my] .english-my-module-stack .memory-angel-edit-controls{position:absolute;top:-30px;right:3%;z-index:31;display:flex;gap:5px;pointer-events:auto}
+html[data-english-my] .english-my-module-stack .memory-angel-edit-controls button{border:1px solid var(--goldy-edge,#d9a7e9);border-radius:12px;background:var(--goldy-light,#fff5fb);color:var(--goldy-deep,#79521e);padding:4px 8px;font-size:12px;min-height:28px}
+html[data-english-my] .english-my-module-stack .memory-angel-edit-controls[hidden],html[data-english-my] .english-my-sub .memory-angel-minus[hidden]{display:none!important}
+
+html[data-english-my] #home-stage #home-view .english-my-sub .memory-angel-tile .go-card[aria-current=true] :is(.go-label,svg){color:var(--go-ink)!important}
+html[data-english-my] #home-stage #home-view .english-my-sub[data-goldy-editing] .memory-angel-tile .go-card{touch-action:none;animation:memory-angel-jiggle .24s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){html[data-english-my] #home-stage #home-view .english-my-sub[data-goldy-editing] .memory-angel-tile .go-card{animation:none!important}}
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll{top:var(--english-training-header-inset,env(safe-area-inset-top,0px))!important;bottom:var(--goldy-nav-height)!important;padding-bottom:0!important}
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll > .v48-world{margin-top:calc(0px - var(--english-training-header-inset,env(safe-area-inset-top,0px)))!important}
+html[data-english-my] #home-stage[data-english-my-content-covered]:has(.english-my-module-stack[data-primary]:not([data-primary="training"])) #home-view #goldy-angel-speech{visibility:hidden!important}
+html[data-english-my] .english-my-content[data-module] .english-my-frame[data-english-learning-embed]{border-radius:0}
+html[data-english-my] .english-my-content[data-module] .english-my-frame[data-english-learning-embed]{overflow:hidden}
+html[data-english-my] .english-my-content .memory-privacy-content .gp-back{display:none!important}

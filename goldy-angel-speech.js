@@ -26,6 +26,7 @@
   const x=Math.max(5,Math.min(r.width-w-5,mx+19))+10,y=Math.max(minY,my-h-22)-5;
   set(overlay,'--gas-x',x);set(overlay,'--gas-y',y);set(overlay,'--gas-w',w);set(overlay,'--gas-h',h);
   const training=root.querySelector('.english-my-module-stack[data-primary="training"] iframe');root.toggleAttribute('data-english-training-cloud-covered',!!training&&training.getBoundingClientRect().top<=r.top+y+h+4);
+  const myStack=root.querySelector('.english-my-module-stack[data-primary]:not([data-primary="training"])');root.toggleAttribute('data-english-my-content-covered',!!myStack&&myStack.getBoundingClientRect().top<=r.top+y+h+4);
   const sx=x+w*.18,sy=y+h*.87,ex=mx+12,ey=my-3;
   [0.38,0.76].forEach((t,i)=>{set(tails[i],'--gas-tx',sx+(ex-sx)*t);set(tails[i],'--gas-ty',sy+(ey-sy)*t);set(tails[i],'--gas-size',(i?7:12)*.8)});
   if(phase==='idle')speak();

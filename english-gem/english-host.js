@@ -34,14 +34,14 @@ function localReply(text){
  if(/词汇|单词|vocabulary|word|quiz/i.test(q))return bilingual('Vocabulary practice: She is very ___ (kind / cold) to her neighbours.','词汇练习：她对邻居非常___（友善／冷淡）。')+'\n\n'+bilingual('Answer: kind, meaning friendly and helpful. Try writing another sentence using kind.','答案：kind，意思是友善、乐于助人。试着用这个词再造一句。');
  if(/语法|时态|现在时|grammar|tense/i.test(q))return bilingual('Present simple: I play football every Sunday.','一般现在时：我每个星期日都踢足球。')+'\n\n'+bilingual('Change I to she: She plays football every Sunday. For most verbs, add -s in the third-person singular.','把 I 换成 she：她每个星期日都踢足球。一般现在时第三人称单数的动词通常加 -s。');
  if(/口语|日常|对话|speaking|conversation|dialogue/i.test(q))return bilingual('A: Could I have a coffee, please?','A：请给我一杯咖啡，好吗？')+'\n\n'+bilingual('B: Certainly. Would you like milk?','B：当然。你需要加牛奶吗？')+'\n\n'+bilingual('Now try replying as A in English.','现在请你扮演 A，用英语回答。');
- return bilingual('I can help with local vocabulary, grammar and daily conversation exercises. For a personalised answer to this question, explicitly switch to your connected Gemini.','我可以在本机帮你练单词、语法和日常口语。如果想针对这个问题进行自由问答，请主动切换到已绑定的 Gemini。');
+ return bilingual('Could you tell me a little more? You can also give me a sentence to practise.','能再说具体一点吗？也可以发给我一句英文，或者选点餐、旅行、购物来练习。');
 }
 async function send(req){
  const ctx=session;guard(ctx);
  if(req.uid!==ctx.owner||req.sessionVersion!==ctx.version||req.signal?.aborted||busy)throw Error('Invalid English session');
  const selected=mode;busy=true;
  try{
-  if(selected==='autonomous')return {ok:true,text:localReply(String(req.text||''))};
+  if(selected==='autonomous')return {ok:true,text:window.EnglishTutor.respond(req,localReply)};
   if(!ctx.account||!user()?.emailVerified||!window.GoldyGeminiAuth?.getAdapter)return {ok:false,text:bilingual('Gemini authorization is unavailable. Nothing was sent.','Gemini 授权暂不可用，未发送。')};
   req.onStatus?.(t('正在核对 Gemini 授权…','Checking Gemini authorization…'));
   const adapter=await window.GoldyGeminiAuth.getAdapter(ctx.account);guard(ctx);if(!adapter||req.signal?.aborted)return {ok:false,text:bilingual('Gemini authorization is unavailable. Nothing was sent.','Gemini 授权暂不可用，未发送。')};
@@ -60,7 +60,7 @@ async function send(req){
  }catch(e){guard(ctx);if(req.signal?.aborted)throw e;return {ok:false,text:bilingual('Gemini’s response was not confirmed. No automatic switch to Gem or another model was made.','Gemini 请求未得到确认；没有切换到 Gem 或调用其他模型。')}}
  finally{busy=false}
 }
-function sync(){if(bfcacheRestore)return;if(!ready()){if(session&&!session.cancel.signal.aborted){session.cancel.abort();window.GoldyGem.unbindProvider()}shell.dataset.englishAccount='restoring';return}const account=uid(),owner=account?'uid:'+account:guest,sameOwner=session?.owner===owner;if(sameOwner&&!session.cancel.signal.aborted)return;if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}if(!sameOwner)mode='autonomous';session={account,owner,version:++version,cancel:new AbortController()};shell.dataset.englishAccount=account?'signed-in':'guest';window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);}
+function sync(){if(bfcacheRestore)return;if(!ready()){if(session&&!session.cancel.signal.aborted){session.cancel.abort();window.GoldyGem.unbindProvider()}shell.dataset.englishAccount='restoring';return}const account=uid(),owner=account?'uid:'+account:guest,sameOwner=session?.owner===owner;if(sameOwner&&!session.cancel.signal.aborted)return;if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}if(!sameOwner){window.EnglishTutor.reset();mode='autonomous';}session={account,owner,version:++version,cancel:new AbortController()};shell.dataset.englishAccount=account?'signed-in':'guest';window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);}
 function clearSettings(){settingDestroy?.();settingDestroy=null;window.GoldyAccount?.clear?.();body.replaceChildren()}
 function layoutDiagnostic(){
  const d=document.documentElement, v=window.visualViewport, nav=document.querySelector('.english-main-nav');

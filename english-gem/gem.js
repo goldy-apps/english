@@ -190,7 +190,7 @@ function makeActBar(text,publicText=false){
     if(window.GoldyGemInput?.isBusy?.()){notify(t('录音或转写进行中，完成后可以朗读。','Recording or transcription is active. Playback is available afterward.'));return;}
     if(preview){if(notice)notice.textContent=t('统一语音尚未接通','Unified voice is not connected');return;}
     if(activeSpeakBtn===b){stopSpeech();return}
-    stopSpeech();
+    if(activeSpeakBtn||voicePlayer?.session)stopSpeech();
     const done=()=>{if(activeSpeakBtn===b){b.classList.remove('is-active');activeSpeakBtn=null}};
     activeSpeakBtn=b;b.classList.add('is-active');
     if(!window.GoldyAudio||!window.WMMicrosoftVoice){done();notice.textContent=t('统一语音暂不可用，请稍后重试。','Unified voice is unavailable. Try again.');return}
@@ -207,12 +207,13 @@ function makeActBar(text,publicText=false){
     // Retain existing privacy/account/consent and playback controls.
     const items=[];
     for(const line of String(text).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+      if(/^第 .*段 · 跟读/.test(line))continue;
       const locale=/[\u3400-\u9fff]/.test(line)?'zh-CN':'en-GB';
       // Keep Unicode characters intact at the original 1000-character chunk limit.
       const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});
     }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-    voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
+    if(!voicePlayer.unlockURL)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
   });speakButton.dataset.speak='';bar.appendChild(speakButton);
   const copyButton=mk(t('复制','Copy'),cIcon,async(b)=>{
     try{await navigator.clipboard.writeText(text);const sp=b.querySelector('span');if(sp){const old=sp.textContent;sp.textContent=t('已复制','Copied');setTimeout(()=>{sp.textContent=old},1200)}}catch{}
@@ -290,6 +291,7 @@ async function submit(voiceText=null,voiceEngine=null){
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
  const before=session,threadBefore=conversationId,engineBefore=engineMode;
  preparingSend=true;try{
+  if(autoSpeak&&voicePlayer&&!activeSpeakBtn&&!window.GoldyGemInput?.isBusy?.())voicePlayer.unlock();
   if(window.GoldyGemInput?.canFinish?.()){
    const ok=await window.GoldyGemInput.finishForSubmit();
    if(!ok||session!==before||threadBefore!==conversationId||engineBefore!==engineMode||controller||switching)return;
@@ -310,7 +312,9 @@ async function submit(voiceText=null,voiceEngine=null){
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
     const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction});
-    if(result.ok!==false&&submittedThread===conversationId){try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}}
+    if(result.ok!==false&&submittedThread===conversationId){
+      if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}
+      try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();}
     if(result.actionResult?.committed){root.dataset.finished='true';q('[data-auto-status]')?.replaceChildren(t('已完成','Completed'))}
   }catch(err){
     if(token===generation&&!aborter.signal.aborted)append('No confirmed response. Check your connection.\n消息未得到确认，请检查连接。','',false,{engineMode:submittedEngine});
@@ -378,7 +382,7 @@ window.GoldyGem=Object.freeze({
     verifiedCaps.clear();
     if(capabilities.includes('text'))verifiedCaps.add('text');
     const saved=loadThreads(session.uid);threads=saved.threads;conversationId=saved.active;storeInvalid=!!saved.invalid;ensureThread();persistThreads();
-    applyEngine(window.parent.GoldyEnglishGemHost?.getMode?.(window)||'autonomous');autoSpeak=readStored(session.uid,voiceKey(session.uid),'0')==='1'&&!!window.GoldyPrivateVoice?.hasConsent?.(window.GoldyEnglishGemHost?.voiceAccount(window)?.uid);syncAutoSpeak();
+    applyEngine(window.parent.GoldyEnglishGemHost?.getMode?.(window)||'autonomous');autoSpeak=readStored(session.uid,voiceKey(session.uid),'0')==='1'&&!!window.GoldyPrivateVoice?.hasConsent?.(window.GoldyEnglishGemHost?.voiceAccount(window)?.uid);if(autoSpeak&&!voicePlayer&&window.GoldyAudio)voicePlayer=new window.GoldyAudio({privateProvider:window.GoldyPrivateVoice?.getAudio});syncAutoSpeak();
     input.value=loadDraft(session.uid);resize();activeThread()?.messages.forEach(m=>{if(m&&typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});scrollToLatest();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();renderThreads();
     notice.textContent=storeInvalid?t('历史数据格式待核对，未覆盖原件。','Saved history needs verification; originals not overwritten.'):verifiedCaps.has('text')?'':t('英语对话暂未就绪','English chat not ready');
     syncOnboardCard();syncAuthStatus();update();welcomeAngel();

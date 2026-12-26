@@ -1,6 +1,6 @@
 {
-  "name": "金耀魔法英语",
-  "short_name": "金耀魔法英语",
+  "name": "AI英语",
+  "short_name": "AI英语",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

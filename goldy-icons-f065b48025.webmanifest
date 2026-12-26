@@ -1,6 +1,6 @@
 {
-  "name": "Goldy English",
-  "short_name": "Goldy English",
+  "name": "Goldy AI English",
+  "short_name": "Goldy AI English",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

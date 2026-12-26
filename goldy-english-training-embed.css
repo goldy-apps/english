@@ -9,3 +9,12 @@ html[data-goldy-training-embed] .me-home-stats{position:relative!important;inset
 html[data-goldy-training-embed][data-goldy-fullscreen="english"]:has(body[data-goldy-english-me]){background:transparent!important;background-image:none!important;min-height:0!important}
 html[data-goldy-training-embed][data-goldy-fullscreen="english"] body[data-goldy-english-me]{background:transparent!important;background-image:none!important;min-height:0!important}
 html[data-goldy-training-embed] #app .me-overview{background:transparent!important;background-image:none!important}
+
+
+/* Embedded training contains only its existing learning business cards.
+   Standalone legacy routes retain the original shared header/guide/footers. */
+html[data-goldy-training-embed] :is(#goldy-release-version,#goldy-onboarding,[data-goldy-header-anchor],#goldy-nav,#goldy-english-nav,#v62-game-nav,[data-goldy-main-nav],.goldy-nav-space){display:none!important}
+html[data-goldy-training-embed] body[data-goldy-english-me] #app .angel-skills > .bilingual-head > h2{transform:none!important}
+html[data-goldy-training-embed] body[data-goldy-english-me] #app .angel-skills > .pte-grid{margin-top:0!important}
+/* No duplicate blank outer section. Original .pte-card/metrics/CEFR business visuals stay untouched. */
+html[data-goldy-training-embed] #app .me-overview{margin:0!important;box-shadow:none!important}

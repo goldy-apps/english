@@ -283,13 +283,14 @@ function renderThreads(){
 
 }
 let preparingSend=false;
-async function submit(){
- if(preparingSend||controller)return;
+async function submit(voiceText=null,voiceEngine=null){
+ if(preparingSend||controller||switching)return;
+ if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
  preparingSend=true;try{if(window.GoldyGemInput?.isBusy?.()&& !await window.GoldyGemInput.finishForSubmit())return;}finally{preparingSend=false}
-  const text=input.value.trim();if(!text||send.disabled)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4);
+  const text=(voiceText===null?input.value:voiceText).trim();if(!text||(voiceText===null&&send.disabled)||storeInvalid)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4);
   if(!preview&&(!provider||!session||!verifiedCaps.has('text')))return;
-  if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine})){saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
-  standbyAngel();append(text,'user',!preview);input.value='';saveDraft(session?.uid||null,'');resize();
+  if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine})){if(voiceText!==null){input.value=[input.value,text].filter(Boolean).join('\n');resize();update()}saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
+  standbyAngel();append(text,'user',!preview);if(voiceText===null){input.value='';saveDraft(session?.uid||null,'');resize()}
   if(preview){
     append(t('本地预览：消息未发送至 Gemini。','Local preview: message was not sent to Gemini.'),'note');
     state('chat');update();return;
@@ -300,7 +301,7 @@ async function submit(){
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
     const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction});
-    if(result.ok!==false&&submittedThread===conversationId){try{await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}}
+    if(result.ok!==false&&submittedThread===conversationId){try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}}
     if(result.actionResult?.committed){root.dataset.finished='true';q('[data-auto-status]')?.replaceChildren(t('已完成','Completed'))}
   }catch(err){
     if(token===generation&&!aborter.signal.aborted)append('No confirmed response. Check your connection.\n消息未得到确认，请检查连接。','',false,{engineMode:submittedEngine});
@@ -316,7 +317,7 @@ send.addEventListener('click',()=>void submit());
 // Preserve editing on the compatibility mouse down, never cancel touch pointerdown:
 // mobile WebKit would suppress the real click and swallow a mic/send tap.
 // Keyboard Tab interaction and the existing click handlers stay untouched.
-q('.gem-composer').addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0&&e.target.closest('button:is(.gem-send,.gem-plus,[data-attach],[data-voice])'))e.preventDefault()});
+q('.gem-composer').addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0&&e.target.closest('button:is(.gem-send,.gem-plus,[data-attach],[data-voice],.eg-cancel-voice,.eg-speech-locale)'))e.preventDefault()});
 // Pointer/touch editing uses the existing normal border/caret; hardware Tab retains a visible focus marker.
 document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-eg-hardware-focus'),true);
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-eg-hardware-focus','')},true);
@@ -342,6 +343,8 @@ window.addEventListener('goldy:gem-recording-start',stopSpeech);
 window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,
+  canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend,
+  submitVoice:(phrase,mode)=>{if(typeof phrase==='string'&&phrase.trim())void submit(phrase,mode)},
   reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
   setState:state,

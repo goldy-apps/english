@@ -96,16 +96,58 @@ html[data-eg-inline-settings] [data-eg-close]{display:none!important}
 /* Body-level canonical navigation is outside the clipped chat shell, as on My. */
 html[data-eg-inline-settings] body[data-goldy-chrome-follow] > #goldy-nav{display:none!important}
 
-/* The transparent surface remains unchanged; use a real scrollport bounded by
-   the measured live header/footer, rather than allowing messages under them.
-   No spacer duplicates the inset and the header/identity stays untouched. */
+/* Continuous scroll from behind the same translucent chrome. The live measured
+   header/footer heights are spacers INSIDE the scrollport (not clip boundaries);
+   the first and final messages can always be brought entirely into view. */
 .gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat{
-  inset:var(--gem-header-bottom,120px) 0 var(--gem-footer-height,130px);
-  padding:8px 14px 12px;scroll-padding-block:8px 12px;
-  overflow-y:auto;overflow-x:hidden;overflow-anchor:none;
+  inset:0;min-height:0;margin:0;padding:0 14px;overflow-y:auto;overflow-x:hidden;
+  scroll-padding-block:calc(var(--gem-header-bottom,120px) + 12px) calc(var(--gem-footer-height,130px) + 12px);
+  overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
 .gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::before,
-.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::after{content:none;display:none}
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::after{
+  content:"";display:block;flex:none;pointer-events:none
+}
+.gem-shell[data-app="english-gem"] .gem-chat::before{height:var(--gem-header-bottom,120px)}
+.gem-shell[data-app="english-gem"] .gem-chat::after{height:var(--gem-footer-height,130px)}
+/* Like the supplied Dot reference, the overlay softens the content directly
+   behind its controls, while the actual messages remain unmasked and scroll.
+   Only the overlay's own translucent effect fades out; neither header nor chat
+   is clipped/masked. This keeps icons readable over a passing long message. */
+.gem-shell[data-app="english-gem"] .gem-top{
+  background:transparent!important;isolation:isolate;
+}
+.gem-shell[data-app="english-gem"] .gem-top::before{
+  content:""!important;display:block!important;position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:color-mix(in srgb,var(--jm-soft,#fff5fb) 23%,transparent);
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  mask-image:linear-gradient(to bottom,#000 65%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 65%,transparent 100%);
+}
+.gem-shell[data-app="english-gem"] .gem-recent :is(.gem-history-item,.gem-suggestion){
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)
+}
+/* Only one small control, floating directly above the existing measured
+   footer. Its hit area is 44px; message layout and composer don't reflow. */
+.gem-shell[data-app="english-gem"] .gem-jump-latest{
+  position:absolute;left:50%;bottom:calc(var(--gem-footer-height,130px) + 9px);
+  transform:translateX(-50%);z-index:7;width:44px;height:44px;min-width:44px;
+  padding:0;display:grid;place-items:center;isolation:isolate;
+  color:var(--jm-theme,#33568d);background:transparent;border:0;
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest::before{
+  content:"";position:absolute;inset:3px;border-radius:50%;z-index:-1;
+  border:1px solid var(--jm-edge,#b0c8e3);
+  background:color-mix(in srgb,var(--jm-soft,#f2f7ff) 82%,transparent);
+  box-shadow:0 2px 5px #0001;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest svg{
+  width:23px;height:23px;stroke:currentColor;stroke-width:1.8;
+  fill:none;stroke-linecap:round;stroke-linejoin:round;
+}
+.gem-shell[data-app="english-gem"] .gem-jump-latest[hidden],
+.gem-shell[data-app="english-gem"][data-gem-inline-settings] .gem-jump-latest{display:none!important}
 /* Same thin outline in idle and pointer-focused editing; the inner textarea
    does not acquire a browser/UA glow. Do not hide a hardware keyboard's focus. */
 .gem-shell[data-app="english-gem"] .gem-composer{

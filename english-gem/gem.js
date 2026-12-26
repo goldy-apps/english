@@ -3,28 +3,39 @@
 const root=document.querySelector('.gem-shell');if(!root)return;
 const preview=root.dataset.preview==='true';
 const q=s=>root.querySelector(s), chat=q('.gem-chat'), input=q('textarea'), send=q('.gem-send'), panel=q('.gem-panel'), notice=q('.gem-notice');
-const topBar=q('.gem-top'),footerBar=q('.gem-footer');
-function nearChatEnd(){return chat.scrollHeight-chat.clientHeight-chat.scrollTop<=32}
+const topBar=q('.gem-top'),footerBar=q('.gem-footer'),jumpLatest=q('[data-jump-latest]');
+const END_EPSILON=8;
+function nearChatEnd(){return chat.scrollHeight-chat.clientHeight-chat.scrollTop<=END_EPSILON}
+function syncLatestButton(){if(jumpLatest)jumpLatest.hidden=!chat.clientHeight||nearChatEnd()||Boolean(root.dataset.gemInlineSettings)||Boolean(q('.gem-history-panel')&&!q('.gem-history-panel').hidden)}
+function scrollToLatest(){chat.scrollTop=Math.max(0,chat.scrollHeight-chat.clientHeight);syncLatestButton()}
+chat.addEventListener('scroll',syncLatestButton,{passive:true});
+jumpLatest?.addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0)e.preventDefault()});
+jumpLatest?.addEventListener('click',scrollToLatest);
 let measuredTop=-1,measuredFooter=-1,previousChatHeight=0;
 function measureGemOverlay(){
- if(!topBar||!footerBar||root.dataset.gemInlineSettings)return;
- const priorScroll=chat.scrollTop, height=chat.clientHeight, bounds=root.getBoundingClientRect();
- const pin=nearChatEnd()||(previousChatHeight>0&&height!==previousChatHeight&&chat.scrollHeight-previousChatHeight-priorScroll<=32);
+ if(!topBar||!footerBar||root.dataset.gemInlineSettings){syncLatestButton();return}
+ const priorScroll=chat.scrollTop,height=chat.clientHeight,bounds=root.getBoundingClientRect();
+ const pin=nearChatEnd()||(previousChatHeight>0&&height!==previousChatHeight&&chat.scrollHeight-previousChatHeight-priorScroll<=END_EPSILON);
  const heightChanged=height!==previousChatHeight;previousChatHeight=height;
  const top=Math.max(0,Math.ceil(topBar.getBoundingClientRect().bottom-bounds.top));
  const bottom=Math.max(0,Math.ceil(bounds.bottom-footerBar.getBoundingClientRect().top));
- if(top===measuredTop&&bottom===measuredFooter){if(heightChanged&&pin)chat.scrollTop=chat.scrollHeight;return}
+ if(top===measuredTop&&bottom===measuredFooter){if(heightChanged&&pin)scrollToLatest();else syncLatestButton();return}
+ const topDelta=measuredTop<0?0:top-measuredTop;
  measuredTop=top;measuredFooter=bottom;
  root.style.setProperty('--gem-header-bottom',top+'px');root.style.setProperty('--gem-footer-height',bottom+'px');
- // Expanded input, attachments, keyboard or work status must not hide the final reply
- // or send a reader back to the end while they are reading an earlier message.
- if(pin)chat.scrollTop=chat.scrollHeight;else chat.scrollTop=priorScroll
+ // The internal leading spacer changes by topDelta. Preserve the visible
+ // history position; an already-pinned reader follows the newest content.
+ if(pin)scrollToLatest();else if(priorScroll>0)chat.scrollTop=Math.max(0,priorScroll+topDelta);
+ syncLatestButton();
 }
-if(typeof ResizeObserver==='function'){const overlayObserver=new ResizeObserver(measureGemOverlay);for(const el of [topBar,footerBar,root])if(el)try{overlayObserver.observe(el,{box:'border-box'})}catch{overlayObserver.observe(el)}}
+if(typeof ResizeObserver==='function'){const overlayObserver=new ResizeObserver(measureGemOverlay);for(const el of [topBar,footerBar,root,chat])if(el)try{overlayObserver.observe(el,{box:'border-box'})}catch{overlayObserver.observe(el)}}
 if(typeof MutationObserver==='function'){
  const layoutObserver=new MutationObserver(measureGemOverlay);
  layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['style','data-eg-keyboard']});
  layoutObserver.observe(root,{attributes:true,attributeFilter:['data-gem-inline-settings']});
+ // New/changed messages may grow without resizing the scrollport. This
+ // observer updates only visibility, never autoscrolls on behalf of a reader.
+ new MutationObserver(syncLatestButton).observe(chat,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']});
 }
 window.addEventListener('resize',measureGemOverlay);window.visualViewport?.addEventListener('resize',measureGemOverlay);measureGemOverlay();
 const isZh=()=>(document.documentElement.lang||'').startsWith('zh');
@@ -215,7 +226,7 @@ function makeActBar(text,publicText=false){
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
 function author(mode){const el=document.createElement('span');el.className='gem-author';el.textContent=mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
 function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
-  const pin=kind==='user'||nearChatEnd();
+  const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
   if(kind!=='user'&&kind!=='note'&&kind!=='notice'&&typeof document.createElement==='function'&&chat.appendChild){
     const w=document.createElement('div');w.className='gem-msg-wrap';
@@ -225,7 +236,7 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
   }else{
     chat.appendChild(p);
   }
-  if(pin)chat.scrollTop=chat.scrollHeight;
+  if(pin)scrollToLatest();else syncLatestButton();
   if(!skipPersist)recordMsg(text,kind,meta);
   return p.parentNode?.querySelector?.('[data-speak]')||null;
 }
@@ -238,7 +249,7 @@ function ask(message,choices,signal){
  let done=false;const finish=value=>{if(done)return;done=true;signal?.removeEventListener('abort',cancel);row.remove();resolve(value)};
  const cancel=()=>finish(false);signal?.addEventListener('abort',cancel,{once:true});
  for(const [label,value] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>finish(value);row.append(b)}
- chat.scrollTop=chat.scrollHeight;
+ scrollToLatest();
  })
 }
 new MutationObserver(()=>{const message=notice.textContent.trim();if(message){notice.textContent='';notify(message)}}).observe(notice,{childList:true,characterData:true,subtree:true});
@@ -246,7 +257,7 @@ function resize(){input.style.height='42px';input.style.height=Math.min(128,Math
 function update(){input.disabled=!preview&&!session;send.disabled=(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
 function abort(){generation++;standbyAngel();workAppearance=-1;taskDetail='';delete root.dataset.finished;safeClear(idleTimer);safeClear(wakeTimer);safeClear(eggTimer);safeClear(autoSleepTimer);safeClear(seqTimer1);safeClear(seqTimer2);safeClear(idleMotionTimer);safeClear(flightTimer);delete root.dataset.flight;if(controller)controller.abort();controller=null;update()}
 function syncOnboardCard(){root.dataset.bound=String(verifiedCaps.has('text'))}
-function clear(){abort();stopSpeech();chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;notice.textContent=''}
+function clear(){abort();stopSpeech();chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;syncLatestButton();notice.textContent=''}
 function ensureThread(){let row=activeThread();if(row)return row;row={id:newId(),title:t('新对话','New chat'),messages:[],created:Date.now(),updated:Date.now()};threads.push(row);conversationId=row.id;if(session?.uid&&!storeInvalid)journalWrite(session.uid,{kind:'create',threadId:row.id,title:row.title,created:row.created,ts:row.created});return row}
 function switchThread(id,{create=false}={}){
  if(!session||controller||(create&&storeInvalid)||window.GoldyGemInput?.canLeave?.()===false)return false;
@@ -254,7 +265,7 @@ function switchThread(id,{create=false}={}){
  if(conversationId)saveDraft(session.uid,input.value);window.GoldyGemInput?.reset?.();
  if(create){conversationId=null;ensureThread()}else{conversationId=id}
  clear();const row=activeThread();(row?.messages||[]).forEach(m=>{if(typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});
- input.value=loadDraft(session.uid);resize();chat.scrollTop=chat.scrollHeight;persistThreads();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();syncOnboardCard();renderThreads();update();return true
+ input.value=loadDraft(session.uid);resize();scrollToLatest();persistThreads();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();syncOnboardCard();renderThreads();update();return true
 }
 function deleteThread(id){if(!session||controller||storeInvalid||window.GoldyGemInput?.canLeave?.()===false)return;const row=threads.find(x=>x.id===id&&!x.deleted);if(!row)return;row.deleted=Date.now();if(!journalWrite(session.uid,{kind:'delete',threadId:id,ts:row.deleted})){delete row.deleted;renderThreads();return}persistThreads();if(id===conversationId){const next=threads.find(x=>!x.deleted);switchThread(next?.id,{create:!next})}else{persistThreads();renderThreads()}}
 function renderThreads(){
@@ -357,7 +368,7 @@ window.GoldyGem=Object.freeze({
     if(capabilities.includes('text'))verifiedCaps.add('text');
     const saved=loadThreads(session.uid);threads=saved.threads;conversationId=saved.active;storeInvalid=!!saved.invalid;ensureThread();persistThreads();
     applyEngine(window.parent.GoldyEnglishGemHost?.getMode?.(window)||'autonomous');autoSpeak=readStored(session.uid,voiceKey(session.uid),'0')==='1'&&!!window.GoldyPrivateVoice?.hasConsent?.(window.GoldyEnglishGemHost?.voiceAccount(window)?.uid);syncAutoSpeak();
-    input.value=loadDraft(session.uid);resize();activeThread()?.messages.forEach(m=>{if(m&&typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});chat.scrollTop=chat.scrollHeight;window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();renderThreads();
+    input.value=loadDraft(session.uid);resize();activeThread()?.messages.forEach(m=>{if(m&&typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});scrollToLatest();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();renderThreads();
     notice.textContent=storeInvalid?t('历史数据格式待核对，未覆盖原件。','Saved history needs verification; originals not overwritten.'):verifiedCaps.has('text')?'':t('英语对话暂未就绪','English chat not ready');
     syncOnboardCard();syncAuthStatus();update();welcomeAngel();
   },
@@ -373,7 +384,7 @@ window.GoldyGem=Object.freeze({
 
 // ---- 9:20 UI Controls (history drawer, bilingual toggle, host auth status dialog) ----
 const histPanel=q('.gem-history-panel'), histList=q('[data-history-list]');
-function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}}
+function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}syncLatestButton()}
 q('[data-history]')?.addEventListener('click',()=>showDrawer(histPanel.hidden));
 q('[data-history-close]')?.addEventListener('click',()=>showDrawer(false));
 q('[data-drawer-backdrop]')?.addEventListener('click',()=>showDrawer(false));
@@ -399,7 +410,7 @@ function applyLanguage(value){
  const langBtn=q('[data-lang]');if(langBtn){langBtn.querySelector('span').textContent=en?'EN':'中';langBtn.title=t('切换至 English','Switch to 简体中文');langBtn.setAttribute('aria-label',langBtn.title)}
  const uiLabels=[['[data-history]','历史对话','Chat history'],['[data-new]','新建对话','New chat'],['[data-chat-search]','搜索对话','Search chats'],['[data-drawer-search]','搜索对话','Search chats'],['[data-settings]','设置','Settings'],['[data-history-close]','关闭','Close'],['[data-drawer-backdrop]','关闭历史对话','Close chat history'],['[data-drawer-settings]','我的设置','My settings']];
  for(const [sel,z,e] of uiLabels){const b=q(sel);if(b){b.setAttribute('aria-label',t(z,e));if(sel==='[data-history-close]')b.textContent=t(z,e)}}
- syncAutoSpeak();syncEngine();renderThreads();syncOnboardCard();
+ if(jumpLatest){const label=t('回到最新消息','Jump to latest message');jumpLatest.setAttribute('aria-label',label);jumpLatest.title=label}syncAutoSpeak();syncEngine();renderThreads();syncOnboardCard();
 }
 q('[data-lang]')?.addEventListener('click',()=>{const value=isZh()?'en':'zh';const host=window.parent?.GoldyEnglishGemHost;if(host?.setLanguage&&!host.setLanguage(window,value)){notify(t('暂时无法切换语言。','Could not switch language.'));return}applyLanguage(value)});
 

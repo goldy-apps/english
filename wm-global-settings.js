@@ -28,6 +28,7 @@
   function updateControls() {
     document.querySelectorAll('[data-goldy-speed]').forEach(input => { input.value = speed.toFixed(1); });
     document.querySelectorAll('[data-goldy-speed-value]').forEach(output => { output.textContent = speed.toFixed(1) + '×'; });
+    document.querySelectorAll('[data-goldy-multi-voice]').forEach(input=>{input.value=window.WMMicrosoftVoice?.multilingualVoice?.()||''});
   }
   function setSpeed(value) {
     speed = clampSpeed(value);
@@ -40,6 +41,22 @@
     window.dispatchEvent(new CustomEvent('goldy:reading-speedchange', { detail: { speed } }));
     return speed;
   }
+  const MULTILINGUAL_CHOICES=[['','沿用原有声音 · Keep current voices'],['zh-CN-XiaoxiaoMultilingualNeural','晓晓 · Xiaoxiao'],['zh-CN-XiaoyouMultilingualNeural','晓悠 · Xiaoyou'],['zh-CN-YunyiMultilingualNeural','云逸 · Yunyi'],['zh-CN-YunfanMultilingualNeural','云帆 · Yunfan']];
+  let previewPlayer=null;
+  function voiceControlsMarkup(){
+    if(window.WMMicrosoftVoice?.voiceApp?.()!=='english')return '';
+    const selected=window.WMMicrosoftVoice.multilingualVoice();
+    return `<section class="gws-speed" aria-label="双语朗读音色 · Bilingual reading voice"><strong>双语朗读音色 · Bilingual voice</strong><p class="gws-note">同一声音朗读普通话及美式英语 · Mandarin and US English</p><select data-goldy-multi-voice aria-label="双语朗读音色 · Bilingual reading voice" style="width:100%;min-height:40px;margin:6px 0;font:inherit;border-radius:8px;padding:6px">${MULTILINGUAL_CHOICES.map(([v,label])=>`<option value="${v}" ${selected===v?'selected':''}>${label}</option>`).join('')}</select><div style="display:flex;gap:6px"><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="zh-CN">试听中文</button><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="en-US">Preview English</button></div><p class="gws-note" data-goldy-voice-status role="status" aria-live="polite"></p></section>`;
+  }
+  async function previewSelectedVoice(button){
+    const voice=window.WMMicrosoftVoice;if(voice?.voiceApp?.()!=='english')return;
+    const locale=button.dataset.goldyVoicePreview;if(!['zh-CN','en-US'].includes(locale))return;
+    const status=button.closest('section')?.querySelector('[data-goldy-voice-status]');
+    previewPlayer?.destroy();const player=new voice(new Audio());previewPlayer=player;
+    if(status)status.textContent='正在播放 · Playing…';
+    try{await player.play(locale==='zh-CN'?'你好，欢迎使用金耀智能。':'Hello, welcome to Goldy AI.',locale,1);if(previewPlayer===player&&status)status.textContent='';}
+    catch(e){if(previewPlayer===player&&status)status.textContent=e?.name==='AbortError'?'':'试听失败，请重试 · Preview unavailable';}
+  }
   function speedControlMarkup() {
     return `<section class="gws-speed" aria-label="Reading Speed 朗读语速">
       <strong>Reading Speed</strong><p class="gws-zh">朗读语速</p>
@@ -48,7 +65,7 @@
       <div class="gws-marks"><span>慢速</span><span>正常</span><span>快速</span></div>
       <button class="gws-reset" type="button" data-goldy-speed-reset>恢复默认语速</button>
       <p class="gws-note">调整后全局生效，自动保存</p>
-    </section>`;
+    </section>${voiceControlsMarkup()}`;
   }
   function ensureDialog() {
     let dialog = document.getElementById('goldy-global-settings');
@@ -130,11 +147,13 @@
     return;
   }
 
+  document.addEventListener('change',event=>{if(!event.target.matches('[data-goldy-multi-voice]'))return;const voice=window.WMMicrosoftVoice;if(voice?.voiceApp?.()!=='english')return;previewPlayer?.destroy();previewPlayer=null;if(!voice.setMultilingualVoice(event.target.value)){const status=event.target.closest('section')?.querySelector('[data-goldy-voice-status]');if(status)status.textContent='未保存，请重试 · Not saved';}updateControls();});
   document.addEventListener('input', event => {
     if (event.target.matches('[data-goldy-speed]')) setSpeed(event.target.value);
   });
   document.addEventListener('click', event => {
     if (event.target.closest('[data-goldy-speed-reset]')) setSpeed(DEFAULT_SPEED);
+    const voicePreview=event.target.closest('[data-goldy-voice-preview]');if(voicePreview){void previewSelectedVoice(voicePreview);return;}
     const legacySettings = event.target.closest('[data-route="settings"]');
     if (legacySettings) { event.preventDefault(); event.stopImmediatePropagation(); open(); return; }
     if (event.target.closest('#settings') && !window.__goldyAllowNativeSettingsClick) {

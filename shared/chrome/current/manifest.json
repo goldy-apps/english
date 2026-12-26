@@ -157,7 +157,7 @@
   },
   "policy": "Use live paths for approved shared chrome follow mode. Fixed source archives immutable. Edit approved shared release once, switch current pointers together, refresh after Pages deploy; pinned older consumers do not automatically update. No other app automatically migrated. The complete integration recipe is authoritative for new and migrating consumers; previous consumers are not automatically rewritten. New consumers use the single live.loader; old consumers must migrate once. No per-app edits for subsequent shared dependency changes within this contract.",
   "compatibility": "Shared header supports optional adapter.themePalette per-app color overrides and GoldyOnboarding.setTheme(id) for app scene callbacks; English default unchanged.",
-  "dependencyRevision": "20261225-2227",
+  "dependencyRevision": "20261226-1713",
   "integration": {
     "authoritative": true,
     "documentation": "/english/shared/chrome/current/INTEGRATION.md",

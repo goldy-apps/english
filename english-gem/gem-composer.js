@@ -1,7 +1,6 @@
 (() => {
 'use strict';
 const root=document.querySelector('.gem-shell');if(!root)return;
-const workerURL=new URL('/memory/jm/gem-whisper-worker.js',location.href);workerURL.search='?v=20261225-2101'; // Local audio-to-text worker; never upload audio.
 const q=s=>root.querySelector(s),form=q('.gem-composer'),text=q('textarea'),notice=q('.gem-notice'),mic=q('[data-voice]'),send=q('.gem-send'),cam=q('[data-attach]');
 if(!form||!text||!mic||!send||!cam)return;
 const t=(zh,en)=>document.documentElement.lang.startsWith('zh')?zh:en;
@@ -18,85 +17,80 @@ const selections=new WeakMap();
 function choose(p){menu.hidden=true;if(!key){say('请先登录并打开对话。','Sign in and open a conversation first.');return}selections.set(p,{ctx:key,n:epoch});p.click()}
 cam.addEventListener('click',()=>choose(camera));
 const drafts=el('div',{className:'gem-input-drafts',hidden:true}),saved=el('div',{className:'gem-input-saved',hidden:true});form.insertAdjacentElement('beforebegin',drafts);drafts.insertAdjacentElement('beforebegin',saved);
-const recbar=el('div',{className:'gem-recorder',hidden:true}),play=el('audio',{controls:true,preload:'metadata',hidden:true}),convert=btn('',()=>void recoverRecording()),discard=btn('',()=>void confirmRemove()),hideRecovery=btn('',()=>{endJob();detachRecording();showRecording()}),caption=el('p',{className:'gem-record-caption',textContent:''});caption.setAttribute('role','status');recbar.append(play,convert,discard,hideRecovery,caption);drafts.insertAdjacentElement('beforebegin',recbar);
+const recbar=el('div',{className:'gem-recorder',hidden:true}),play=el('audio',{controls:true,preload:'metadata',hidden:true}),convert=btn('',()=>void recoverRecording()),discard=btn('',()=>void confirmRemove()),hideRecovery=btn('',()=>{detachRecording();showRecording()}),caption=el('p',{className:'gem-record-caption',textContent:''});caption.setAttribute('role','status');recbar.append(play,convert,discard,hideRecovery,caption);drafts.insertAdjacentElement('beforebegin',recbar);
 const MAX_FILES=8,MAX_FILE=20*1024*1024,MAX_TOTAL=60*1024*1024,DB='goldy.english.gem-input.v1',STORE='items';
-let dbPromise,key=null,epoch=0,legacyRow=null,recording=null,recURL=null,worker=null,jobId=0,urls=[],renderSeq=0;
-let recordingSession=null,transcription=null,micAcquire=null;
+let dbPromise,key=null,epoch=0,legacyRow=null,recording=null,recURL=null,urls=[],renderSeq=0;
+let recordingSession=null,transcription=null,micAcquire=null,voiceState=null,voiceRefresh=0,availabilityAbort=null,consentPending=null;
 const status=(zh,en)=>window.GoldyGem?.setVoiceStatus?.(zh?t(zh,en):'');
 const tell=(zh,en)=>{if(window.GoldyGem?.notify)window.GoldyGem.notify(t(zh,en));else say(zh,en)};
 const busy=()=>!!recordingSession||!!transcription;
+const CONSENT_VERSION='20261226-azure-stt-v1',MAX_SECONDS=45,MAX_SAMPLES=720000;
+const STT_ORIGINS=new Set(['https://wordmatch-voice.442599013.workers.dev','https://voice.goldyai.top']);
+function getEndpoint(){try{const existing=new URL(window.GoldyVoiceConfig.privateEndpoint);if(!STT_ORIGINS.has(existing.origin)||existing.pathname!=='/ga-audio-private-v1')return null;return existing.origin+'/ga-gem-stt-v1'}catch{return null}}
+function voiceIdentity(){return window.GoldyEnglishGemHost?.voiceAccount(window)||null}
+const languageKey='goldy.english.gem.speech-locale.v1:',revokedKey='goldy.english.gem.speech-revoked.v1:';
+const revoked=new Set();function localRevoked(uid){try{return revoked.has(uid)||localStorage.getItem(revokedKey+uid)==='1'}catch{return revoked.has(uid)}}
+function rememberRevoked(uid,value){if(value)revoked.add(uid);else revoked.delete(uid);try{if(value)localStorage.setItem(revokedKey+uid,'1');else localStorage.removeItem(revokedKey+uid)}catch{}}
+function spokenLocale(uid){try{const value=localStorage.getItem(languageKey+uid);if(['zh-CN','en-GB'].includes(value))return value}catch{}return document.documentElement.lang.startsWith('zh')?'zh-CN':'en-GB'}
+const speechLocale=btn('',()=>{const u=voiceIdentity();if(!u||busy())return;try{localStorage.setItem(languageKey+u.uid,spokenLocale(u.uid)==='zh-CN'?'en-GB':'zh-CN')}catch{tell('无法保存语音语言，请重试。','Could not save voice language. Retry.')}syncMic()},'gem-btn eg-speech-locale');mic.insertAdjacentElement('beforebegin',speechLocale);
+const disclosure=el('div',{className:'eg-voice-disclosure',hidden:true}),disclosureText=el('span'),approveCloud=btn('',()=>{void startDictation(true)}),declineCloud=btn('',()=>{disclosure.hidden=true});
+disclosure.setAttribute('role','group');disclosure.append(disclosureText,approveCloud,declineCloud);form.insertAdjacentElement('beforebegin',disclosure);
+const cancelVoice=btn('×',()=>cancelRecording(),'gem-btn eg-cancel-voice');cancelVoice.hidden=true;mic.insertAdjacentElement('beforebegin',cancelVoice);
+function syncDisclosure(){disclosureText.textContent=t('停止后，语音经 Goldy 发给 Microsoft Azure 转文字；音频不保存为附件，只把文字发给当前助手。免费额度用完即暂停，不自动收费；每次最长45秒，可在语音设置撤销。','After stopping, Goldy sends audio to existing Microsoft Azure for transcription. No audio attachment is saved; only text goes to the selected assistant. Free allowance only; pauses when exhausted, no automatic paid escalation. 45 seconds max; revoke in voice settings.');approveCloud.textContent=t('启用并开始录音','Enable and record');declineCloud.textContent=t('取消','Cancel')}
+function fail(code){const e=Error(code);e.code=code;throw e}
+async function abortable(p,signal){if(!signal)return p;if(signal.aborted)fail('cancelled');let abort;try{return await Promise.race([p,new Promise((_,reject)=>{abort=()=>reject(Object.assign(Error('cancelled'),{code:'cancelled'}));signal.addEventListener('abort',abort,{once:true})})])}finally{if(abort)signal.removeEventListener('abort',abort)}}
+function contextValid(ctx,n,uid){return owned(ctx)&&n===epoch&&voiceIdentity()?.uid===uid}
+async function cloudRequest(path,{ctx,n,user,method='GET',body,locale,requestId,signal}){const endpoint=getEndpoint();if(!endpoint||!user?.uid||!contextValid(ctx,n,user.uid)||signal?.aborted)fail('auth');const token=await abortable(user.getIdToken(),signal);if(typeof token!=='string'||!token||!contextValid(ctx,n,user.uid)||signal?.aborted)fail('auth');const headers={Authorization:'Bearer '+token,Accept:'application/json'};if(body!==undefined)headers['Content-Type']=locale?'audio/wav':'application/json';if(requestId)headers['X-Goldy-Request-Id']=requestId;const url=endpoint+path+(locale?'?locale='+encodeURIComponent(locale):'');let response;try{response=await fetch(url,{method,headers,body,signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})}catch(e){if(signal?.aborted)fail('cancelled');fail('network')}if(!contextValid(ctx,n,user.uid)||signal?.aborted)fail('cancelled');let result;try{result=await response.json()}catch{fail('service')}if(!response.ok||result?.ok!==true){const allowed=['auth','consent','budget','rate','duplicate','invalid','empty','service','timeout','disabled','locale','cancelled'];fail(allowed.includes(result?.code)?result.code:'service')}return result}
+function tellCloudError(code){const messages={auth:['请先登录并验证 Goldy Account，未发送。','Sign in to a verified Goldy Account; nothing sent.'],consent:['语音授权未生效或已撤销，未发送。','Voice consent unavailable or revoked; nothing sent.'],budget:['语音可用额度已用完，未发送。仍可输入文字。','Voice allowance reached; nothing sent. Typed chat remains available.'],rate:['语音服务正忙或达到服务额度，请稍后重试。未发送。','Voice service busy or rate limited. Try later; nothing sent.'],duplicate:['录音请求已处理或结果不明，未重复发送。','Voice request handled or uncertain; no repeat sent.'],empty:['没有识别到有效语音，未发送。','No speech recognized; nothing sent.'],invalid:['录音长度或格式不受支持，未发送。','Audio duration or format unavailable; nothing sent.'],timeout:['转写超时，未发送。','Transcription timed out; nothing sent.'],network:['语音服务无法连接，未发送。','Voice service could not connect; nothing sent.'],disabled:['云语音尚未开通，未发送。','Cloud voice is not enabled; nothing sent.'],loading:['正在核对语音授权，请稍等。','Checking voice authorization.'],locale:['请选择主要语音语言，未发送。','Select the main spoken language; nothing sent.'],service:['云端转写未完成，未发送。请重试或使用键盘话筒。','Cloud transcription did not finish; nothing sent. Retry or use keyboard dictation.']};const m=messages[code]||messages.service;if(code!=='cancelled')tell(...m)}
+async function refreshVoice(){const ctx=key,n=epoch,user=voiceIdentity(),refresh=++voiceRefresh;availabilityAbort?.abort();voiceState=user?.uid?{uid:user.uid,loading:true,available:false,consent:false}:null;syncMic();if(!ctx||!user?.uid)return;const controller=new AbortController();availabilityAbort=controller;const timer=setTimeout(()=>controller.abort(),8000);try{const r=await cloudRequest('/availability',{ctx,n,user,signal:controller.signal});if(contextValid(ctx,n,user.uid)&&refresh===voiceRefresh){voiceState={uid:user.uid,available:r.available===true&&r.maxSeconds===MAX_SECONDS&&r.consentVersion===CONSENT_VERSION,consent:r.consent===true&&r.consentVersion===CONSENT_VERSION&&!localRevoked(user.uid),serverConsent:r.consent===true&&r.consentVersion===CONSENT_VERSION};syncMic()}}catch(e){if(contextValid(ctx,n,user.uid)&&refresh===voiceRefresh){voiceState={uid:user.uid,available:false,consent:false,error:controller.signal.aborted?'timeout':e.code||'service'};syncMic()}}finally{clearTimeout(timer);if(availabilityAbort===controller)availabilityAbort=null}}
+async function setVoiceConsent(allow,user=voiceIdentity(),ctx=key,n=epoch,signal){if(!user?.uid||!ctx)fail('auth');voiceRefresh++;availabilityAbort?.abort();const r=await cloudRequest('/consent',{ctx,n,user,method:'POST',body:JSON.stringify({version:CONSENT_VERSION,allow}),signal});if(r.consentVersion!==CONSENT_VERSION||r.consent!==allow)fail('consent');if(contextValid(ctx,n,user.uid)){rememberRevoked(user.uid,!allow);voiceState={uid:user.uid,available:r.available===true,consent:allow,serverConsent:allow};syncMic()}return allow}
+async function revokeCloud(){if(busy())cancelRecording();const ctx=key,n=epoch,user=voiceIdentity();if(!user?.uid)return false;rememberRevoked(user.uid,true);voiceState={uid:user.uid,available:false,consent:false,serverConsent:voiceState?.serverConsent||voiceState?.consent};syncMic();const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);try{await setVoiceConsent(false,user,ctx,n,ctrl.signal);return true}catch(e){tellCloudError(e.code||'service');return false}finally{clearTimeout(timer)}}
 function syncMic(){
  const phase=recordingSession?.phase||(transcription?'transcribing':'');
- mic.setAttribute('aria-pressed',String(!!recordingSession));mic.setAttribute('aria-label',recordingSession?t('结束录音并转文字','Stop and transcribe'):t('录音转文字','Record audio'));
+ mic.setAttribute('aria-pressed',String(!!recordingSession));mic.setAttribute('aria-label',recordingSession?t('结束录音并发送','Stop and send'):t('录音转文字','Record audio'));
+ const user=voiceIdentity(),locale=spokenLocale(user?.uid||'');speechLocale.disabled=!!phase||!user;speechLocale.textContent=locale==='zh-CN'?'中':'EN';speechLocale.setAttribute('aria-label',locale==='zh-CN'?t('主要语音中文，点击切换英文','Chinese speech; tap for English'):t('主要语音英文，点击切换中文','English speech; tap for Chinese'));
+ cancelVoice.hidden=!phase;cancelVoice.setAttribute('aria-label',t('取消录音或转写','Cancel recording or transcription'));
  if(phase)mic.dataset.dictationState=phase;else delete mic.dataset.dictationState;
  syncSend();
 }
 function releaseStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop()}catch{}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}}
 function cancelRecording(){
- const r=recordingSession;recordingSession=null;if(r){clearTimeout(r.timer);try{if(r.rec?.state!=='inactive')r.rec.stop()}catch{}releaseStream(r.stream);r.resolve?.(false)}
- if(transcription){clearTimeout(transcription.timer);transcription.resolve?.(false);transcription=null;endJob()}
+ const r=recordingSession;recordingSession=null;if(r){clearTimeout(r.timer);r.chunks.length=0;if(r.rec){r.rec.ondataavailable=r.rec.onstop=r.rec.onerror=null}try{if(r.rec?.state!=='inactive')r.rec.stop()}catch{}releaseStream(r.stream);r.resolve?.(false)}
+ if(transcription){const tr=transcription;transcription=null;clearTimeout(tr.timer);tr.controller.abort();tr.resolve?.(false)}if(consentPending){consentPending.controller.abort();consentPending=null}
  status('','');syncMic()
 }
-function appendTranscript(phrase){const previous=text.value;const join=previous&&!/\s$/.test(previous)&&(!/[\u3400-\u9fff]$/.test(previous)||!/[\u3400-\u9fff]/.test(phrase[0]))?' ':'';text.value=previous+join+phrase;text.dispatchEvent(new Event('input',{bubbles:true}))}
-async function startDictation(){
+function captureError(e,phase){if(e?.name==='NotAllowedError'||e?.name==='SecurityError')tell('麦克风权限被系统拒绝或当前网页环境不允许。检查系统权限后重试；也可使用键盘话筒。','Microphone denied by the system or unavailable in this page context. Check permission, or use keyboard dictation.');else if(e?.name==='NotFoundError')tell('未检测到麦克风。','No microphone was found.');else if(e?.name==='NotReadableError'||e?.name==='AbortError')tell('麦克风设备暂无法读取，可能正在被其他应用使用。','Microphone is unavailable or in use.');else if(e?.name==='InvalidStateError'&&phase==='permission')tell('账号或页面状态尚未就绪，请重新打开对话。','Account or page is not ready. Reopen this conversation.');else if(phase==='recorder')tell('麦克风已连接，但录音器无法启动。请重试或使用键盘话筒。','Microphone connected but recorder failed to start. Retry or use keyboard dictation.');else tell('无法连接麦克风，请重试或使用键盘话筒。','Could not connect to the microphone. Retry or use keyboard dictation.')}
+async function startDictation(explicitConsent=false){
  if(!key||text.disabled){tell('请先打开可编辑的对话。','Open an editable conversation first.');return}
  if(recordingSession){if(recordingSession.phase==='recording')void finishRecording();return}
- if(transcription||micAcquire||root.dataset.state==='thinking'||root.dataset.state==='work')return;
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){tell('当前设备不支持应用内录音，可使用手机键盘话筒。','Recording is unavailable. You can use your keyboard microphone.');return}
- const ctx=key,n=epoch;
- const r={ctx,n,phase:'starting',chunks:[],stream:null,rec:null};recordingSession=r;
- r.finished=new Promise(resolve=>r.resolve=resolve);syncMic();
- if(!owned(ctx)||n!==epoch||recordingSession!==r){if(recordingSession===r)cancelRecording();return}
- if(recording){endJob();detachRecording();showRecording()}
- status('等待麦克风权限…','Waiting for microphone permission…');
- window.dispatchEvent(new Event('goldy:gem-recording-start'));
- try{
- const host=window.parent?.GoldyEnglishGemHost;
- const request=host?.requestMicrophone?host.requestMicrophone(window):navigator.mediaDevices.getUserMedia({audio:true});
- micAcquire=request;let stream;try{stream=await request}finally{if(micAcquire===request)micAcquire=null}
- if(recordingSession!==r||!owned(ctx)||n!==epoch){releaseStream(stream);return}r.stream=stream;
- const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(x=>MediaRecorder.isTypeSupported?.(x));
- const rec=r.rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
- rec.ondataavailable=e=>{if(e.data.size)r.chunks.push(e.data)};
- rec.onerror=()=>{if(recordingSession===r){cancelRecording();tell('录音未完成，请重试。','Recording failed. Please try again.')}};
- rec.onstop=()=>{releaseStream(stream);clearTimeout(r.timer);if(recordingSession!==r)return;recordingSession=null;
- const blob=new Blob(r.chunks,{type:rec.mimeType||r.chunks[0]?.type||mime||'audio/mp4'});if(!blob.size||!owned(ctx)||n!==epoch){r.resolve(false);status('','');syncMic();return}
- void transcribeBlob(blob,ctx,n).then(r.resolve);
- };
- rec.start();r.phase='recording';r.timer=setTimeout(()=>void finishRecording(),120000);syncMic();status('正在录音…','Recording…')
- }catch(e){if(recordingSession===r){cancelRecording();tell('无法开启麦克风，请检查系统权限后重试。','Could not open microphone. Check device permission and try again.')}}
+ if(transcription||micAcquire||!window.GoldyGem?.canStartVoice?.())return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){tell('当前设备或网页环境不支持应用内录音，可使用手机键盘话筒。','Recording is unavailable in this device or page context. Use your keyboard microphone.');return}
+ const user=voiceIdentity();if(!user?.uid){tellCloudError('auth');return}if(!voiceState||voiceState.uid!==user.uid||!voiceState.available){if(!voiceState||voiceState.error)void refreshVoice();tellCloudError(voiceState?.loading?'loading':voiceState?.error||'disabled');return}
+ if(!voiceState.consent&&explicitConsent!==true){syncDisclosure();disclosure.hidden=false;return}
+ disclosure.hidden=true;const ctx=key,n=epoch,engine=window.GoldyGem.getEngineMode(),locale=spokenLocale(user.uid);
+ const r={ctx,n,engine,locale,user,phase:'starting',chunks:[],stream:null,rec:null,deliberate:false};recordingSession=r;r.finished=new Promise(resolve=>r.resolve=resolve);syncMic();
+ if(!contextValid(ctx,n,user.uid)||recordingSession!==r){if(recordingSession===r)cancelRecording();return}if(recording){detachRecording();showRecording()}
+ status('等待麦克风权限…','Waiting for microphone permission…');window.dispatchEvent(new Event('goldy:gem-recording-start'));
+ // Consent and capture begin in parallel on the user's one deliberate first-use click; audio cannot leave until verified receipt.
+ if(!voiceState.consent){const controller=new AbortController(),pending={controller,promise:null};consentPending=pending;const timer=setTimeout(()=>controller.abort(),8000);pending.promise=setVoiceConsent(true,user,ctx,n,controller.signal).then(()=>true).catch(()=>false).finally(()=>{clearTimeout(timer);if(consentPending===pending)consentPending=null});r.consent=pending.promise}else r.consent=Promise.resolve(true);
+ let phase='permission';try{
+ // Reset playback-only AudioSession before getUserMedia; otherwise WebKit can reject without prompting.
+ try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
+ const host=window.parent?.GoldyEnglishGemHost,request=host?.requestMicrophone?host.requestMicrophone(window):navigator.mediaDevices.getUserMedia({audio:true});micAcquire=request;let stream;try{stream=await request}finally{if(micAcquire===request)micAcquire=null}
+ if(recordingSession!==r||!contextValid(ctx,n,user.uid)){releaseStream(stream);return}r.stream=stream;phase='recorder';
+ const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(x=>MediaRecorder.isTypeSupported?.(x));let rec;for(const mime of [...types,null]){try{rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);break}catch(e){if(mime===null)throw e}}r.rec=rec;
+ rec.ondataavailable=e=>{if(e.data.size)r.chunks.push(e.data)};rec.onerror=()=>{if(recordingSession===r){cancelRecording();tell('录音未完成，请重试。','Recording failed. Please try again.')}};
+ rec.onstop=()=>{releaseStream(stream);clearTimeout(r.timer);if(recordingSession!==r)return;recordingSession=null;const blob=new Blob(r.chunks,{type:rec.mimeType||r.chunks[0]?.type||'audio/mp4'});r.chunks.length=0;if(!r.deliberate||!blob.size||!contextValid(ctx,n,user.uid)){r.resolve(false);status('','');syncMic();if(!r.deliberate)tell('录音意外结束，未发送。','Recording ended unexpectedly; nothing sent.');return}void transcribeBlob(blob,ctx,n,{engine:r.engine,user,locale,consent:r.consent}).then(r.resolve)};
+ rec.start();r.phase='recording';r.timer=setTimeout(()=>{if(recordingSession===r){cancelRecording();tell('录音已达45秒上限并取消，未发送。','Recording reached the 45-second limit and was cancelled; nothing sent.')}},MAX_SECONDS*1000);syncMic();status('正在录音… 点击话筒或发送键结束（最长45秒）。','Recording… Tap microphone or send to finish (45-second max).')
+ }catch(e){if(recordingSession===r){cancelRecording();captureError(e,phase)}}
 }
-function finishRecording(){
- const r=recordingSession;if(!r)return transcription?.promise||Promise.resolve(true);
- if(r.phase==='starting'){return Promise.resolve(false)}
- if(r.phase==='recording'){r.phase='stopping';syncMic();status('正在结束录音…','Finishing recording…');
- try{r.rec.stop()}catch{cancelRecording();return Promise.resolve(false)}
- // Stop capture immediately, before decoding or model initialization.
- releaseStream(r.stream);clearTimeout(r.timer);r.timer=setTimeout(()=>{if(recordingSession===r){cancelRecording();tell('录音结束超时，请重试。','Recording could not finish. Try again.')}},5000)
- }
- return r.finished
-}
-function transcribeBlob(blob,ctx,n){
- const ticket={ctx,n,resolve:null,timer:null};ticket.promise=new Promise(resolve=>ticket.resolve=resolve);transcription=ticket;syncMic();
- const complete=(ok,phrase='')=>{if(transcription!==ticket)return;clearTimeout(ticket.timer);transcription=null;if(!ok)endJob();status('','');if(ok&&owned(ctx)&&n===epoch)appendTranscript(phrase);
- else if(owned(ctx)&&n===epoch){recording={id:id(),blob,volatile:true};showRecording();tell('转写未完成，录音暂时保留，可重试。','Transcription failed. Recording is retained temporarily for retry.')}
- syncMic();ticket.resolve(ok)};
- const watchdog=()=>{clearTimeout(ticket.timer);ticket.timer=setTimeout(()=>complete(false),300000)};watchdog();const j=++jobId;
- status('正在准备本机转写…','Preparing local transcription…');
- (async()=>{try{const samples=await decode(blob);if(transcription!==ticket||!owned(ctx)||n!==epoch)return;
- if(!worker)worker=new Worker(workerURL,{type:'module'});worker.onerror=()=>complete(false);
- worker.onmessage=({data})=>{if(transcription!==ticket||data.id!==j)return;
- if(data.type==='download'){watchdog();status('首次本机模型下载约41MB '+data.progress+'%','Local model (~41 MB) '+data.progress+'%')}
- if(data.type==='inference'){watchdog();status('正在转文字…','Transcribing…')}
- if(data.type==='error')complete(false);
- if(data.type==='result')complete(!!String(data.text||'').trim(),String(data.text||'').trim())
- };worker.postMessage({type:'transcribe',id:j,audio:samples},[samples.buffer])
- }catch{complete(false)}})();
- return ticket.promise
-}
-async function recoverRecording(){const ctx=key,row=recording;if(!ctx||!row||busy()||!owned(ctx))return;detachRecording();showRecording();await transcribeBlob(row.blob,ctx,epoch)}
+function finishRecording(){const r=recordingSession;if(!r)return transcription?.promise||Promise.resolve(false);if(r.phase==='starting')return Promise.resolve(false);if(r.phase==='recording'){r.deliberate=true;r.phase='stopping';syncMic();status('正在结束录音…','Finishing recording…');try{r.rec.stop()}catch{cancelRecording();return Promise.resolve(false)}releaseStream(r.stream);clearTimeout(r.timer);r.timer=setTimeout(()=>{if(recordingSession===r){cancelRecording();tell('录音结束超时，未发送。','Recording could not finish; nothing sent.')}},5000)}return r.finished}
+function audible(samples){if(samples.length<4800)return false;let n=0;for(const v of samples)if(Number.isFinite(v)&&Math.abs(v)>=0.004)n++;return n>=800}
+function pcmWav(samples){if(samples.length<4800||samples.length>MAX_SAMPLES)fail('invalid');const bytes=new Uint8Array(44+samples.length*2),d=new DataView(bytes.buffer),tag=(i,x)=>{for(let j=0;j<x.length;j++)bytes[i+j]=x.charCodeAt(j)};tag(0,'RIFF');d.setUint32(4,bytes.length-8,true);tag(8,'WAVE');tag(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);tag(36,'data');d.setUint32(40,samples.length*2,true);for(let i=0;i<samples.length;i++){const v=Math.max(-1,Math.min(1,Number.isFinite(samples[i])?samples[i]:0));d.setInt16(44+i*2,Math.round(v*(v<0?32768:32767)),true)}return bytes}
+function transcribeBlob(blob,ctx,n,opts){const ticket={ctx,n,resolve:null,timer:null,controller:new AbortController()};ticket.promise=new Promise(resolve=>ticket.resolve=resolve);transcription=ticket;syncMic();const complete=(ok,phrase='',reason='')=>{if(transcription!==ticket)return;clearTimeout(ticket.timer);transcription=null;status('','');syncMic();if(ok&&contextValid(ctx,n,opts.user.uid)&&!localRevoked(opts.user.uid))window.GoldyGem?.submitVoice?.(phrase,opts.engine);else if(owned(ctx)&&n===epoch)tellCloudError(reason||'service');ticket.resolve(ok)};ticket.timer=setTimeout(()=>{ticket.controller.abort();complete(false,'','timeout')},35000);status('正在准备语音…','Preparing speech…');(async()=>{let samples,wav;try{if(!await opts.consent)fail('consent');if(transcription!==ticket||!contextValid(ctx,n,opts.user.uid)||ticket.controller.signal.aborted)return;if(localRevoked(opts.user.uid))fail('consent');samples=await decode(blob);if(transcription!==ticket||!contextValid(ctx,n,opts.user.uid)||ticket.controller.signal.aborted)return;if(samples.length>MAX_SAMPLES)fail('invalid');if(!audible(samples))fail('empty');wav=pcmWav(samples);samples.fill(0);const requestId=crypto.randomUUID?.();if(!requestId)fail('service');status('正在转文字…','Transcribing…');const result=await cloudRequest('',{ctx,n,user:opts.user,method:'POST',body:wav,locale:opts.locale,requestId,signal:ticket.controller.signal});if(result.requestId!==requestId||result.locale!==opts.locale||typeof result.text!=='string'||result.text.length>8000)fail('service');const phrase=result.text.trim();if(!phrase)fail('empty');complete(true,phrase)}catch(e){if(e.code==='consent'&&contextValid(ctx,n,opts.user.uid)){voiceState={uid:opts.user.uid,available:true,consent:false};syncMic()}complete(false,'',e.code||'service')}finally{samples?.fill(0);wav?.fill(0)}})();return ticket.promise}
+async function recoverRecording(){tell('旧录音未自动上传；请保留旧档案或重新录音。','Saved recordings are not automatically uploaded. Keep the original or record again.')}
 async function confirmRemove(){if(!recording)return;if(recording.volatile){detachRecording();showRecording();return}const ctx=key,row=recording;const ok=await window.GoldyGem?.ask?.(t('删除这段已保存的旧录音？','Delete this saved recording?'),[[t('删除','Delete'),true],[t('取消','Cancel'),false]]);if(ok&&owned(ctx)&&recording===row)await removeRecording()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&recordingSession?.phase==='recording')void finishRecording()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy())cancelRecording()});
 const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 function db(){if(!dbPromise)dbPromise=new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore(STORE,{keyPath:['uid','conversation','id']});s.createIndex('context',['uid','conversation'],{unique:false})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(Error('Unavailable'))}).catch(e=>{dbPromise=null;throw e});return dbPromise}
 const same=(a,b)=>!!a&&!!b&&a[0]===b[0]&&a[1]===b[1],owned=ctx=>!!ctx&&ctx===key;
@@ -110,24 +104,24 @@ async function renderCards(){const ctx=key,seq=++renderSeq;releaseURLs();drafts.
 async function commitDraft(){const ctx=key;if(!ctx)return false;try{await mutate(ctx,(s,list)=>{if(!owned(ctx))throw Error('Account changed');for(const r of list)if(r.kind==='attachment'&&r.state==='draft')s.put({...r,state:'saved'})});if(owned(ctx))await renderCards();return true}catch{if(owned(ctx))say('附件仍未确认保存。','Attachment save unconfirmed.');return false}}
 function syncSend(){const has=!!text.value.trim()||!!recordingSession||!!transcription;plus.hidden=has;send.hidden=!has;if(has)menu.hidden=true}
 text.addEventListener('input',syncSend);new MutationObserver(syncSend).observe(send,{attributes:true,attributeFilter:['disabled']});document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!plus.contains(e.target))menu.hidden=true});
-function setContext(uid,conversation){if(!uid||!conversation){reset();return}const next=[String(uid),String(conversation)];if(same(next,key))return;reset();key=next;syncSend();void renderCards()}
-function endJob(){jobId++;if(worker){worker.terminate();worker=null}}
+function setContext(uid,conversation){if(!uid||!conversation){reset();return}const next=[String(uid),String(conversation)];if(same(next,key))return;reset();key=next;syncSend();void renderCards();void refreshVoice()}
+
 function detachRecording(){if(recURL){URL.revokeObjectURL(recURL);recURL=null}try{play.pause()}catch{}play.removeAttribute('src');play.load?.();recording=null}
-function reset(){epoch++;renderSeq++;key=null;menu.hidden=true;for(const p of [camera,photo,file]){p.value='';selections.delete(p)}cancelRecording();endJob();releaseURLs();drafts.replaceChildren();saved.replaceChildren();drafts.hidden=saved.hidden=true;detachRecording();legacyRow=null;recover.hidden=true;recover.style.display='none';recbar.hidden=true;mic.setAttribute('aria-pressed','false');syncSend()}
+function reset(){disclosure.hidden=true;voiceState=null;voiceRefresh++;availabilityAbort?.abort();availabilityAbort=null;epoch++;renderSeq++;key=null;menu.hidden=true;for(const p of [camera,photo,file]){p.value='';selections.delete(p)}cancelRecording();releaseURLs();drafts.replaceChildren();saved.replaceChildren();drafts.hidden=saved.hidden=true;detachRecording();legacyRow=null;recover.hidden=true;recover.style.display='none';recbar.hidden=true;mic.setAttribute('aria-pressed','false');syncSend()}
 function showRecording(){
  const row=recording;recbar.hidden=!row;
  if(!row)return;
- play.hidden=false;convert.hidden=false;discard.hidden=false;hideRecovery.hidden=false;
+ play.hidden=false;convert.hidden=true;discard.hidden=false;hideRecovery.hidden=false;
  convert.textContent=t('重新转写','Retry transcription');discard.textContent=t('删除旧录音','Delete old recording');hideRecovery.textContent=t('关闭','Close');convert.disabled=busy();
  if(!recURL){recURL=URL.createObjectURL(row.blob);play.src=recURL}
  caption.textContent='';
 }
-async function removeRecording(){const row=recording,ctx=key;if(!row||!ctx)return;endJob();try{await mutate(ctx,s=>{if(owned(ctx))s.delete([ctx[0],ctx[1],row.id])});if(owned(ctx)){detachRecording();await renderCards()}}catch{if(owned(ctx))say('旧录音未能删除。','Old recording not removed.')}}
+async function removeRecording(){const row=recording,ctx=key;if(!row||!ctx)return;try{await mutate(ctx,s=>{if(owned(ctx))s.delete([ctx[0],ctx[1],row.id])});if(owned(ctx)){detachRecording();await renderCards()}}catch{if(owned(ctx))say('旧录音未能删除。','Old recording not removed.')}}
 mic.setAttribute('aria-label',t('语音输入','Dictate'));
 mic.addEventListener('click',startDictation);
-async function decode(blob){const AC=window.AudioContext||window.webkitAudioContext,Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!Offline)throw Error('Audio decode unavailable');const ac=new AC();let audio;try{audio=await ac.decodeAudioData(await blob.arrayBuffer())}finally{await ac.close().catch(()=>{})}const off=new Offline(1,Math.max(1,Math.ceil(audio.duration*16000)),16000),src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start();return new Float32Array((await off.startRendering()).getChannelData(0))}
+async function decode(blob){const AC=window.AudioContext||window.webkitAudioContext,Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC||!Offline)throw Error('Audio decode unavailable');const ac=new AC();let audio;try{audio=await ac.decodeAudioData(await blob.arrayBuffer())}finally{await ac.close().catch(()=>{})}if(!Number.isFinite(audio.duration)||audio.duration>MAX_SECONDS)fail('invalid');const off=new Offline(1,Math.max(1,Math.ceil(audio.duration*16000)),16000),src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start();return new Float32Array((await off.startRendering()).getChannelData(0))}
 function canLeave(){if(busy()){tell('录音或转写还在进行；完成后可切换页面。','Recording or transcription is still active; switch after it completes.');return false}return true}
 function canFinish(){return !!recordingSession||!!transcription}
-function finishForSubmit(){return finishRecording()}
-window.GoldyGemInput=Object.freeze({setContext,reset,renderCards,commitDraft,canLeave,isBusy:busy,canFinish,finishForSubmit});window.addEventListener('pagehide',reset);syncMenu();syncSend();
+function finishForSubmit(){void finishRecording();return Promise.resolve(false)}
+window.GoldyGemInput=Object.freeze({setContext,reset,renderCards,commitDraft,canLeave,isBusy:busy,canFinish,finishForSubmit,refreshVoice,revokeCloud,getVoiceStatus:()=>voiceState?{...voiceState}:null});window.addEventListener('pagehide',reset);syncMenu();syncMic();new MutationObserver(()=>{syncMic();if(!disclosure.hidden)syncDisclosure()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();

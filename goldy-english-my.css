@@ -90,3 +90,18 @@ html[data-english-my] .english-my-content .memory-inline-setting button:not(.mem
 html[data-english-my] .english-my-content[data-module=drive-home],html[data-english-my] .english-my-content[data-module=drive-auth],html[data-english-my] .english-my-content[data-module=drive]{padding:0}
 html[data-english-my] .english-my-content .goldy-profile>.gp-title .gp-back{display:none}
 html[data-english-my] .english-my-content .goldy-profile{background:transparent}
+
+
+/* Training only: scroll the actual module between the existing header and GA-NAV.
+   Counter the top inset on the original 9:20 world, preserving angel/orbit coordinates.
+   The root scene remains full-screen; no extra panel or vertical safe-area shim. */
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary="training"]) #home-stage .v48-scroll{
+ top:var(--english-training-header-inset,env(safe-area-inset-top,0px))!important;
+ bottom:var(--goldy-nav-height)!important;
+ padding-bottom:0!important;
+}
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary="training"]) #home-stage .v48-scroll > .v48-world{
+ margin-top:calc(0px - var(--english-training-header-inset,env(safe-area-inset-top,0px)))!important;
+}
+/* Keep the original welcome cloud near the angel, never over the training statistics. */
+html[data-english-my] #home-stage[data-english-training-cloud-covered]:has(.english-my-module-stack[data-primary="training"]) #home-view #goldy-angel-speech{visibility:hidden!important}

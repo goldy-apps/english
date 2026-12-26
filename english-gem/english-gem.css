@@ -166,11 +166,23 @@ html[data-eg-hardware-focus] .gem-shell[data-app="english-gem"] .gem-composer te
 }
 html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-bottom:0!important}
 
-/* Cloud audio consent is inline, not an app permission popup. Only visible when needed. */
-.gem-shell[data-app="english-gem"] .eg-voice-disclosure{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;color:var(--jm-theme);background:var(--jm-soft);border:1px solid var(--jm-edge);border-radius:12px;font-size:13px;line-height:1.4}
-.gem-shell[data-app="english-gem"] .eg-voice-disclosure span{flex:1 1 100%}
-.gem-shell[data-app="english-gem"] .eg-voice-disclosure button{font:inherit;color:inherit;border:1px solid var(--jm-edge);border-radius:8px;padding:8px;background:transparent;min-height:40px}
-.gem-shell[data-app="english-gem"] :is(.eg-voice-disclosure,.eg-cancel-voice)[hidden]{display:none!important}
+
+/* Chat dictation and outgoing bubble interactions, aligned to accepted Resume 2319. */
+.gem-shell[data-app="english-gem"] .eg-cancel-voice[hidden]{display:none!important}
 .gem-shell[data-app="english-gem"] .gem-composer .eg-cancel-voice{min-width:40px;min-height:40px;font-size:24px;color:var(--jm-theme);background:transparent;border:0;box-shadow:none}
 
-.gem-shell[data-app="english-gem"] .gem-composer .eg-speech-locale{box-sizing:border-box;min-width:30px;width:30px;min-height:40px;height:40px;flex:0 0 30px;color:var(--jm-theme);background:transparent;border:0;box-shadow:none;font-weight:700;font-size:13px;padding:0}
+.gem-shell .gem-own{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;width:100%}
+.gem-own .gem-msg-actions{justify-content:flex-end}
+.gem-shell .gem-msg.user{background:color-mix(in srgb,var(--jm-mid) 50%,transparent)!important}
+.gem-shell :is(.gem-author,.gem-act-btn,.gem-tools button,.gem-identity strong,.gem-composer button,.gem-recent button),.english-main-nav .active{color:var(--jm-theme)!important}
+.gem-shell :is(.gem-composer,.gem-recent button){border-color:var(--jm-edge)!important}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]){
+ display:flex!important;align-items:center!important;gap:5px!important;position:relative;isolation:isolate}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]) :is(textarea,.gem-plus,.gem-mic,[data-attach]),
+.gem-shell .gem-composer .eg-dictate[hidden],.gem-shell .eg-dictate canvas[hidden]{display:none!important}
+.gem-shell .gem-composer .eg-dictate:not([hidden]){display:flex;align-items:center;flex:1 1 0;min-width:0;color:var(--jm-theme);height:40px;gap:9px;pointer-events:none;overflow:hidden}
+.eg-dictate canvas{flex:1 1 0;min-width:0;height:31px;width:100%}
+.eg-dictate span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]) :is(.eg-cancel-voice,.gem-send){display:grid!important;place-items:center;flex:0 0 40px!important;height:40px!important;padding:0!important;position:relative;z-index:4;pointer-events:auto!important;touch-action:manipulation}
+.gem-shell[data-app="english-gem"] .gem-composer .gem-send:not(:disabled){color:white!important;background:var(--jm-theme)!important;border-radius:50%}
+.gem-shell .gem-composer .gem-send svg{stroke:currentColor!important}

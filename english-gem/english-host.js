@@ -4,6 +4,7 @@ const ROUTES={gem:'english-gem.html',match:'word-match.html',class:'sentence-gam
 const shell=document.querySelector('.gem-shell'),dialog=document.getElementById('english-gem-settings'),body=document.getElementById('eg-settings-body');if(!shell||!dialog||!window.GoldyGem)return;
 const KEY='goldy.english.interface-language',GUESTKEY='goldy.english.gem.guest.v1';
 let session=null,version=0,mode='autonomous',busy=false,settingDestroy=null,settingsKind='overview',acquire=null;
+let bfcacheRestore=false,bfcacheGeneration=0;
 function read(key,store=localStorage){try{return store.getItem(key)}catch{return null}}
 function write(key,value,store=localStorage){try{store.setItem(key,value);return true}catch{return false}}
 const uid=()=>window.GoldyAccount?.state?.()?.uid||null;
@@ -59,15 +60,7 @@ async function send(req){
  }catch(e){guard(ctx);if(req.signal?.aborted)throw e;return {ok:false,text:bilingual('Gemini’s response was not confirmed. No automatic switch to Gem or another model was made.','Gemini 请求未得到确认；没有切换到 Gem 或调用其他模型。')}}
  finally{busy=false}
 }
-function sync(){
- if(!ready()){shell.dataset.englishAccount='restoring';return}
- const account=uid(),owner=account?'uid:'+account:guest;
- if(session?.owner===owner)return;
- if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}
- mode='autonomous';session={account,owner,version:++version,cancel:new AbortController()};
- shell.dataset.englishAccount=account?'signed-in':'guest';
- window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);
-}
+function sync(){if(bfcacheRestore)return;if(!ready()){if(session&&!session.cancel.signal.aborted){session.cancel.abort();window.GoldyGem.unbindProvider()}shell.dataset.englishAccount='restoring';return}const account=uid(),owner=account?'uid:'+account:guest,sameOwner=session?.owner===owner;if(sameOwner&&!session.cancel.signal.aborted)return;if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}if(!sameOwner)mode='autonomous';session={account,owner,version:++version,cancel:new AbortController()};shell.dataset.englishAccount=account?'signed-in':'guest';window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);}
 function clearSettings(){settingDestroy?.();settingDestroy=null;window.GoldyAccount?.clear?.();body.replaceChildren()}
 function layoutDiagnostic(){
  const d=document.documentElement, v=window.visualViewport, nav=document.querySelector('.english-main-nav');
@@ -101,7 +94,7 @@ function renderSettings(kind='overview'){
   body.append(btn(t('返回设置','Back to settings'),()=>renderSettings()));return;
  }
  if(kind==='voice'){
- const info=node('p','',t('点击话筒开始，再点结束录音并识别、发送给当前选定的 Gem 或 Gemini。语音经现有 Microsoft Azure 即时转写，不下载41MB模型、不保存音频附件。使用输入框旁中/EN选择主要语音；中英混说按选定语言识别。每次最长45秒，试点个人每天10分钟、总计每月4小时，现有免费额度不足时暂停，不自动升级收费。系统麦克风权限由设备控制。取消、静默、失败、超时不会发送。','Tap to record, tap again to stop, transcribe and send text to the selected Gem or Gemini. Existing Microsoft Azure transcribes without a 41 MB model download or audio attachment. Choose the main spoken language with 中/EN beside the composer; mixed speech uses the selected language. 45 seconds per clip; pilot allowance 10 minutes per person daily and 4 total hours monthly. Existing free quota may run out sooner; no automatic paid upgrade. System permissions remain device-controlled. Cancel, silence, error or timeout sends nothing.'));const state=node('p','',t('正在核对语音授权…','Checking voice authorization…'));const revoke=btn(t('撤销云语音授权','Revoke cloud voice consent'),async()=>{revoke.disabled=true;const ok=await window.GoldyGemInput?.revokeCloud?.();if(ok)state.textContent=t('已撤销。下次录音前需重新启用。','Revoked. Enable again before recording.');else state.textContent=t('未确认撤销，请重试。','Revocation unconfirmed; retry.');revoke.disabled=!!ok});revoke.hidden=true;body.append(info,state,revoke,btn(t('返回设置','Back to settings'),()=>renderSettings()));const display=()=>{if(!state.isConnected)return;const v=window.GoldyGemInput?.getVoiceStatus?.();state.textContent=v?.consent?t('云语音已授权。','Cloud voice authorized.'):v?.serverConsent?t('本机已停止，服务器撤销待确认。','Stopped on this device; server revocation unconfirmed.'):t('未确认云语音授权；首次录音可启用。','Cloud voice consent unconfirmed; enable on first recording.');revoke.hidden=!(v?.consent||v?.serverConsent)};void window.GoldyGemInput?.refreshVoice?.().then(display,display);display();return;
+ const info=node('p','',t('点话筒录音，点输入框右侧箭头转写并发送文字，点 × 取消。语音经现有 Microsoft Azure 即时转写，不下载41MB模型、不保存音频附件。沿用已选识别语言，未设置时跟随界面语言。每次最长45秒，试点个人每天10分钟、总计每月4小时，现有免费额度不足时暂停，不自动升级收费。系统麦克风权限由设备控制。取消、静默、失败、超时不会发送。','Tap to record, tap Send to transcribe and send text, or × to cancel. Existing Microsoft Azure transcribes without a 41 MB model download or audio attachment. Uses your saved language or the interface language. 45 seconds per clip; pilot allowance 10 minutes per person daily and 4 total hours monthly. Existing free quota may run out sooner; no automatic paid upgrade. System permissions remain device-controlled. Cancel, silence, error or timeout sends nothing.'));const state=node('p','',t('正在核对语音授权…','Checking voice authorization…'));const revoke=btn(t('撤销云语音授权','Revoke cloud voice consent'),async()=>{revoke.disabled=true;const ok=await window.GoldyGemInput?.revokeCloud?.();if(ok)state.textContent=t('已撤销。下次录音结束发送时可重新授权。','Revoked. Consent again when finishing the next recording.');else state.textContent=t('未确认撤销，请重试。','Revocation unconfirmed; retry.');revoke.disabled=!!ok});revoke.hidden=true;body.append(info,state,revoke,btn(t('返回设置','Back to settings'),()=>renderSettings()));const display=()=>{if(!state.isConnected)return;const v=window.GoldyGemInput?.getVoiceStatus?.();state.textContent=v?.consent?t('云语音已授权。','Cloud voice authorized.'):v?.serverConsent?t('本机已停止，服务器撤销待确认。','Stopped on this device; server revocation unconfirmed.'):t('未确认云语音授权；首次点发送时可授权。','Cloud voice consent unconfirmed; consent when finishing the first recording.');revoke.hidden=!(v?.consent||v?.serverConsent)};void window.GoldyGemInput?.refreshVoice?.().then(display,display);display();return;
  }
  if(['account','register','reset','verify'].includes(kind)){
   if(typeof window.GoldyAccount?.mount!=='function'){body.append(node('p','',t('账号暂不可用，请返回“我的”登录。','Account unavailable. Sign in from Me.')));return}
@@ -146,5 +139,5 @@ function syncPalette(){let scene='forest-stairs';try{scene=JSON.parse(localStora
 syncPalette();window.addEventListener('storage',syncPalette);window.addEventListener('pageshow',syncPalette);
 const deep=new URL(location.href).searchParams.get('settings');if(['1','gemini','voice','account'].includes(deep))openDialog(deep==='1'?'overview':deep);
 syncViewport();
-window.addEventListener('pagehide',()=>{session?.cancel.abort();settingDestroy?.()});
+window.addEventListener('pageshow',async event=>{if(!event.persisted)return;const generation=++bfcacheGeneration;bfcacheRestore=true;shell.dataset.englishAccount='restoring';session?.cancel.abort();window.GoldyGem.unbindProvider();try{await window.GoldyAccount?.whenReady?.();await new Promise(resolve=>requestAnimationFrame(resolve))}catch{}if(generation!==bfcacheGeneration)return;bfcacheRestore=false;sync()});window.addEventListener('pagehide',()=>{bfcacheGeneration++;bfcacheRestore=false;session?.cancel.abort();settingDestroy?.();settingDestroy=null});
 })();

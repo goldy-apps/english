@@ -138,7 +138,7 @@ function syncEngine(){
 }
 function applyEngine(mode){if(!['autonomous','gemini-collab'].includes(mode))return false;engineMode=mode;syncEngine();return true}
 async function requestEngine(mode){
- if(controller||switching||!session||window.GoldyGemInput?.isBusy?.())return false;
+ if(controller||switching||!session||window.GoldyGemInput?.canFinish?.())return false;
  panel.hidden=true;switching=true;syncEngine();
  try{const result=await window.parent.GoldyEnglishGemHost?.selectMode(window,mode);
  if(result==='selected')return applyEngine(mode);
@@ -214,12 +214,12 @@ function makeActBar(text,publicText=false){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
   });speakButton.dataset.speak='';bar.appendChild(speakButton);
-  bar.appendChild(mk(t('复制','Copy'),cIcon,async(b)=>{
+  const copyButton=mk(t('复制','Copy'),cIcon,async(b)=>{
     try{await navigator.clipboard.writeText(text);const sp=b.querySelector('span');if(sp){const old=sp.textContent;sp.textContent=t('已复制','Copied');setTimeout(()=>{sp.textContent=old},1200)}}catch{}
-  }));
-  bar.appendChild(mk(t('分享','Share'),shIcon,async()=>{
+  });copyButton.dataset.actionLabel='copy';bar.appendChild(copyButton);
+  const shareButton=mk(t('分享','Share'),shIcon,async()=>{
     try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);if(notice)notice.textContent=t('已复制分享内容','Copied to share')}}catch{}
-  }));
+  });shareButton.dataset.actionLabel='share';bar.appendChild(shareButton);speakButton.dataset.actionLabel='speak';
   return bar;
 }
 
@@ -232,7 +232,9 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
     const w=document.createElement('div');w.className='gem-msg-wrap';
     w.appendChild(author(meta.engineMode));w.appendChild(p);w.appendChild(makeActBar(text));
     chat.appendChild(w);
-  }else if(kind==='notice'){const w=document.createElement('div');w.className='gem-msg-wrap';w.append(author(meta.engineMode),p);chat.appendChild(w);
+  }else if(kind==='user'){
+    const wrap=document.createElement('div');wrap.className='gem-msg-wrap gem-own';wrap.append(p,makeActBar(text));chat.appendChild(wrap);
+  }else if(kind==='notice'||kind==='note'){const w=document.createElement('div');w.className='gem-msg-wrap';w.append(author(meta.engineMode),p,makeActBar(text));chat.appendChild(w);
   }else{
     chat.appendChild(p);
   }
@@ -241,11 +243,11 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
   return p.parentNode?.querySelector?.('[data-speak]')||null;
 }
 // App feedback is a normal non-persisted assistant chat message, not a banner.
-function notify(message){if(!message)return;return append(String(message),'notice',true)}
+function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);previous.querySelector('.gem-msg-actions')?.replaceWith(makeActBar(String(message)));chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
 function ask(message,choices,signal){
  return new Promise(resolve=>{if(signal?.aborted){resolve(false);return}
  const p=document.createElement('p');p.className='gem-msg notice';p.textContent=message;
- const row=document.createElement('div');row.className='gem-inline-options';const wrap=document.createElement('div');wrap.className='gem-msg-wrap';wrap.append(author(engineMode),p,row);chat.append(wrap);
+ const row=document.createElement('div');row.className='gem-inline-options';const wrap=document.createElement('div');wrap.className='gem-msg-wrap';wrap.append(author(engineMode),p,makeActBar(message),row);chat.append(wrap);
  let done=false;const finish=value=>{if(done)return;done=true;signal?.removeEventListener('abort',cancel);row.remove();resolve(value)};
  const cancel=()=>finish(false);signal?.addEventListener('abort',cancel,{once:true});
  for(const [label,value] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>finish(value);row.append(b)}
@@ -286,7 +288,14 @@ let preparingSend=false;
 async function submit(voiceText=null,voiceEngine=null){
  if(preparingSend||controller||switching)return;
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
- preparingSend=true;try{if(window.GoldyGemInput?.isBusy?.()&& !await window.GoldyGemInput.finishForSubmit())return;}finally{preparingSend=false}
+ const before=session,threadBefore=conversationId,engineBefore=engineMode;
+ preparingSend=true;try{
+  if(window.GoldyGemInput?.canFinish?.()){
+   const ok=await window.GoldyGemInput.finishForSubmit();
+   if(!ok||session!==before||threadBefore!==conversationId||engineBefore!==engineMode||controller||switching)return;
+   update()
+  }
+ }finally{preparingSend=false}
   const text=(voiceText===null?input.value:voiceText).trim();if(!text||(voiceText===null&&send.disabled)||storeInvalid)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4);
   if(!preview&&(!provider||!session||!verifiedCaps.has('text')))return;
   if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine})){if(voiceText!==null){input.value=[input.value,text].filter(Boolean).join('\n');resize();update()}saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
@@ -297,7 +306,7 @@ async function submit(voiceText=null,voiceEngine=null){
   }
   const token=++generation,identity=session,aborter=new AbortController();controller=aborter;state('thinking');update();
   try{
-    const result=await provider.send({text,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
+    const result=await provider.send({text,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
     const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction});
@@ -317,7 +326,7 @@ send.addEventListener('click',()=>void submit());
 // Preserve editing on the compatibility mouse down, never cancel touch pointerdown:
 // mobile WebKit would suppress the real click and swallow a mic/send tap.
 // Keyboard Tab interaction and the existing click handlers stay untouched.
-q('.gem-composer').addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0&&e.target.closest('button:is(.gem-send,.gem-plus,[data-attach],[data-voice],.eg-cancel-voice,.eg-speech-locale)'))e.preventDefault()});
+q('.gem-composer').addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0&&e.target.closest('button:is(.gem-send,.gem-plus,[data-attach],[data-voice],.eg-cancel-voice)'))e.preventDefault()});
 // Pointer/touch editing uses the existing normal border/caret; hardware Tab retains a visible focus marker.
 document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-eg-hardware-focus'),true);
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-eg-hardware-focus','')},true);
@@ -337,14 +346,13 @@ root.querySelectorAll('[data-egg-action]').forEach(b=>b.addEventListener('click'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=true;showDrawer(false)}});
 document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-settings],.gem-identity'))panel.hidden=true});
 window.addEventListener('storage',e=>{if(!session?.uid||storeInvalid||!e.key?.startsWith(journalPrefix(session.uid)))return;threads=mergeJournal(session.uid,threads);renderThreads()});
-window.addEventListener('pagehide',()=>{abort();stopSpeech();voicePlayer?.destroy();window.GoldyGemInput?.reset?.()});
+window.addEventListener('pagehide',()=>{abort();stopSpeech();voicePlayer?.destroy();voicePlayer=null;window.GoldyGemInput?.reset?.()});
 window.addEventListener('goldy:gem-recording-start',stopSpeech);
 
 window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend,
-  submitVoice:(phrase,mode)=>{if(typeof phrase==='string'&&phrase.trim())void submit(phrase,mode)},
   reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
   setState:state,
@@ -406,6 +414,7 @@ q('[data-auto-speak]')?.addEventListener('click',()=>{
 });
 function applyLanguage(value){
  const en=value==='en'||String(value).startsWith('en-');document.documentElement.lang=en?'en':'zh-CN';
+ for(const b of chat.querySelectorAll('[data-action-label]')){const span=b.querySelector('span'),labels={speak:t('朗读','Speak'),copy:t('复制','Copy'),share:t('分享','Share')};if(span)span.textContent=labels[b.dataset.actionLabel]||span.textContent;}
  Object.assign(stateNames,{chat:t('陪伴','Chat'),thinking:t('思考','Thinking'),work:t('工作','Working'),reminder:t('提醒','Reminder'),sleep:t('待机','Resting')});
  const labels=[['[data-drawer-new]','新建','New'],['[data-history-search]','搜索对话','Search chats']];
  for(const [sel,zh,english] of labels){const el=q(sel);if(!el)continue;if(el.tagName==='INPUT')el.placeholder=t(zh,english);else el.textContent=t(zh,english)}

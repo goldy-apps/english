@@ -161,7 +161,12 @@ function align(){pending=0;if(home.hidden){extra.style.height='0px';return}const
  if(img&&img.clientHeight&&img.clientWidth){if(img!==tracked){if(tracked)ro.unobserve(tracked);tracked=img;ro.observe(img)}const ip=img.offsetParent,ir=ip?.getBoundingClientRect(),top=(ir?ir.top+ip.clientTop-ip.scrollTop+img.offsetTop:img.getBoundingClientRect().top)-hr.top;const g=window.GoldyCalDress?.geometryFor?.(img.dataset.goldyOutfit);const h=g?.height||1520;const bounds=g?.bounds||[0,28,0,1410];const halo=top+img.clientHeight*bounds[1]/h;foot=top+img.clientHeight*bounds[3]/h;center=halo+(foot-halo)*.57;const header=root.querySelector('#goldy-onboarding .goldy-header-languages');if(header?.getBoundingClientRect().height){const headerBottom=header.getBoundingClientRect().bottom;statsShift=halo-(headerBottom-hr.top-(scroll?.scrollTop||0)+18);}}
  if(img&&img.clientHeight)placeHomeEgg(home,img,hr,foot);
  const orbitTop=Math.max(0,center-orbit.offsetHeight/2),firstTop=Math.max(foot+8,orbitTop+orbit.offsetHeight+12);
- if(my?.stack){px(home,'--go-orbit-top',orbitTop);px(home,'--go-my-top',firstTop);const end=firstTop+my.stack.offsetHeight+16;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';return}
+ if(my?.stack){
+  const rail=my.stack.querySelector('.english-my-sub');
+  const ab=img&&eggImageBox(img),ap=img&&eggSpritePixels(img);
+  const ankle=ab&&ap?ab.top-hr.top+ab.height*(ap.ankle+ap.bottom)/2:foot-(img?.clientHeight||hr.height*.55)*.045;
+  const myTop=rail?.offsetHeight?Math.max(orbitTop+orbit.offsetHeight+12,ankle-rail.offsetHeight/2):firstTop;
+  px(home,'--go-orbit-top',orbitTop);px(home,'--go-my-top',myTop);const end=myTop+my.stack.offsetHeight+16;const extend=Math.max(0,Math.ceil(end-hr.height));if(extra.style.height!==extend+'px')extra.style.height=extend+'px';return}
  const stat=home.querySelector('.v48-stats'),base=parseFloat(root.style.getPropertyValue('--goldy-stats-top'))||hr.height*.793;
  // 20261215-1910: use the visible foot as the accessory row anchor, not the A1 panel.
  // The 44px hit box contains a 36px capsule inset by 4px vertically.

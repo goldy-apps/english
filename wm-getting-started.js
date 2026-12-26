@@ -3,7 +3,7 @@
 const id='goldy-getting-started-1',titleEn='Lesson 1 · Getting Started';
 const sections=[
 ['01 · Welcome','欢迎',[
-['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],
+['Welcome to Goldy AI English.','欢迎来到AI英语。'],
 ['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],
 ['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']]],
 ['02 · English Levels','英语等级',[
@@ -188,7 +188,7 @@ function mount(root){
  else window.addEventListener('hashchange',()=>{if(location.hash==='#a1-assessment')openPractice();});
  window.addEventListener('pagehide',()=>cleanPractice?.());
 }
-const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpeech:en==='Match'?'n':'vocabulary'})),phrase:phrases.map((en,i)=>({id:'intro-phrase-'+i,en,zh:cards.find(x=>x[0]===en)?.[1]||''})),sentence:sections.flatMap(([, ,rows],si)=>rows.map(([en,zh],ri)=>({id:'intro-sentence-'+si+'-'+ri,en,zh}))),passage:[{id:'intro-passage-1',title:'Welcome to Goldy Magic English',titleZh:'欢迎来到金耀魔法英语',lines:[['Welcome to Goldy Magic English.','欢迎来到金耀魔法英语。'],['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']],format:'narrative',speaking:[0,1,2],writing:sections[0][2].map(([en,zh])=>[zh,en]),en:sections[0][2].map(row=>row[0]).join('\n'),zh:sections[0][2].map(row=>row[1]).join('\n'),reading:[{kind:'meaning',prompt:'What can you practise in this app? · 你可以在这款软件中练习什么？',options:['Listening, speaking, reading and writing · 听、说、读、写','Only writing · 只有写作','Only pronunciation · 只有发音'],correct:[0]}]}]};
+const practice={word:words.map(([en,zh],i)=>({id:'intro-word-'+i,en,zh,partOfSpeech:en==='Match'?'n':'vocabulary'})),phrase:phrases.map((en,i)=>({id:'intro-phrase-'+i,en,zh:cards.find(x=>x[0]===en)?.[1]||''})),sentence:sections.flatMap(([, ,rows],si)=>rows.map(([en,zh],ri)=>({id:'intro-sentence-'+si+'-'+ri,en,zh}))),passage:[{id:'intro-passage-1',title:'Welcome to Goldy AI English',titleZh:'欢迎来到AI英语',lines:[['Welcome to Goldy AI English.','欢迎来到AI英语。'],['This app helps you learn English step by step.','这款软件帮助你循序渐进地学习英语。'],['You can listen, speak, read and write as you learn.','你可以在学习过程中练习听、说、读、写。']],format:'narrative',speaking:[0,1,2],writing:sections[0][2].map(([en,zh])=>[zh,en]),en:sections[0][2].map(row=>row[0]).join('\n'),zh:sections[0][2].map(row=>row[1]).join('\n'),reading:[{kind:'meaning',prompt:'What can you practise in this app? · 你可以在这款软件中练习什么？',options:['Listening, speaking, reading and writing · 听、说、读、写','Only writing · 只有写作','Only pronunciation · 只有发音'],correct:[0]}]}]};
 
 const knowledgeQuestions=[
  ['What does Magic Classroom teach?','魔法课堂讲解什么？',['Words, phrases, sentences and knowledge points','Only account settings','Only exam results'],0],
@@ -448,6 +448,7 @@ const newContextMeanings={
  "we": "我们",
  "why": "为什么"
 };
+coverageGlosses.ai='人工智能（artificial intelligence）';
 const coverageSources=[titleEn,"Interface Vocabulary","What does mean Question of",...brandRows.map(row=>row[0]),...sections.flatMap(([title,,rows])=>[title,...rows.map(([en])=>en)]),...cards.map(([en])=>en),...interfaceTerms.map(([en])=>en),...knowledgeQuestions.flatMap(q=>[q[0],...q[2]])];
 const covered=new Set(practice.word.map(w=>w.en.toLowerCase()));
 const coverageContexts=new Map();
@@ -459,7 +460,7 @@ for(const source of coverageSources){
  }
 }
 // The glossary is append-only. Do not reassign question IDs or matching IDs if a paragraph changes.
-const coverageWords=Object.entries(coverageGlosses).map(([k,zh])=>({id:'intro-word-coverage-'+k,en:k==='cefr'?'CEFR':k==='chinese'?'Chinese':k,zh,sourceText:coverageContexts.get(k)||'',introCoverage:true}));
+const coverageWords=Object.entries(coverageGlosses).map(([k,zh])=>({id:'intro-word-coverage-'+k,en:k==='ai'?'AI':k==='cefr'?'CEFR':k==='chinese'?'Chinese':k,zh,sourceText:coverageContexts.get(k)||'',introCoverage:true}));
 practice.word.push(...coverageWords);
 const matchWord=practice.word.find(item=>item.en==='Match');
 const originalWords=practice.word.filter(item=>item!==matchWord&&!item.introCoverage);
@@ -467,7 +468,7 @@ const questionItems=[...originalWords,...originalPhrases,...practice.sentence,..
 // Reviewed distractor identities for the appended zero-base vocabulary questions.
 // Each pair is selected for semantic separation, not string inequality; do not recycle inflections or synonyms.
 const coverageDistractors=Object.freeze({"getting":["teaches","deletes"],"started":["hear","checks"],"welcome":["deletes","adjust"],"to":["from","your"],"this":["their","another"],"app":["halo","classroom"],"helps":["hear","deletes"],"you":["they","it"],"by":["after","or"],"can":["be","does"],"and":["if","or"],"as":["or","your"],"levels":["passages","audio"],"the":["their","an"],"learning":["halo","app"],"path":["exam","wisdom"],"uses":["hear","deletes"],"six":["two","four"],"cefr":["guardian","speed"],"with":["after","your"],"shown":["restarts","teaches"],"on":["from","your"],"your":["its","their"],"main":["personal","spoken"],"navigation":["wisdom","halo"],"opens":["hear","saved"],"page":["guardian","speed"],"classroom":["app","halo"],"personal":["new","blessed"],"settings":["guardian","knowledge"],"teaches":["saved","opens"],"words":["exam","halo"],"phrases":["guardian","wisdom"],"sentences":["exam","halo"],"knowledge":["halo","queue"],"points":["classroom","audio"],"each":["another","your"],"line":["wisdom","exam"],"its":["your","their"],"chinese":["personal","blessed"],"then":["correctly","not"],"practice":["halo","path"],"checks":["teach","opens"],"what":["they","your"],"have":["teaches","deletes"],"learned":["spoken","added"],"in":["after","your"],"an":["the","their"],"it":["you","they"],"use":["hear","restarts"],"move":["saved","hear"],"forward":["correctly","not"],"return":["teaches","adjust"],"finish":["hear","deletes"],"complete":["personal","hear"],"leave":["teaches","hear"],"a":["the","their"],"shows":["restarts","saved"],"mark":["guardian","playback"],"or":["and","if"],"try":["hear","saved"],"again":["correctly","not"],"after":["in","your"],"pairs":["hear","deletes"],"their":["your","its"],"meanings":["halo","queue"],"hear":["deletes","adjust"],"if":["and","or"],"make":["hear","teaches"],"will":["be","does"],"be":["teaches","deletes"],"added":["selected","hear"],"queue":["audio","wisdom"],"four":["six","two"],"skills":["halo","classroom"],"are":["restarts","teaches"],"light":["guardian","exam"],"of":["after","your"],"wisdom":["halo","path"],"blessed":["personal","new"],"awakening":["deletes","checks"],"guardian":["halo","speed"],"halo":["guardian","classroom"],"from":["on","your"],"personalised":["blessed","spoken"],"personalized":["blessed","spoken"],"mini-lessons":["halo","path"],"passages":["app","skills"],"section":["halo","guardian"],"revisit":["hear","deletes"],"mistakes":["halo","path"],"matching":["saved","exam"],"related":["spoken","new"],"lets":["hear","teaches"],"adjust":["hear","opens"],"playback":["guardian","wisdom"],"speed":["guardian","classroom"],"ranges":["guardian","wisdom"],"changes":["guardian","audio"],"not":["correctly","forward"],"another":["your","each"],"passage":["halo","wisdom"],"results":["halo","guardian"],"saved":["teaches","opens"],"when":["and","or"],"they":["you","it"],"point":["guardian","audio"],"mini-lesson":["guardian","halo"],"does":["hear","teaches"],"teach":["saved","opens"],"only":["correctly","forward"],"exam":["guardian","halo"],"which":["they","its"],"do":["hear","teaches"],"two":["six","four"],"audio":["guardian","wisdom"],"voices":["guardian","classroom"],"is":["teaches","deletes"],"reading-speed":["personal","blessed"],"range":["guardian","wisdom"],"change":["guardian","halo"],"no":["yes","their"],"yes":["no","their"],"plays":["restarts","teaches"],"spoken":["blessed","new"],"deletes":["hear","teaches"],"moves":["saved","opens"],"happens":["teaches","deletes"],"correctly":["not","forward"],"appears":["hear","deletes"],"restarts":["hear","teaches"],"selected":["hear","deletes"],"all":["your","another"],"new":["personal","spoken"]});
-const reviewedCoverageDistractors={...coverageDistractors,
+const reviewedCoverageDistractors={ai:["getting","welcome"],...coverageDistractors,
  favorites:['passages','skills'],repeats:['spoken','added'],loop:['app','knowledge'],
  sleep:['hear','deletes'],timer:['navigation','wisdom'],
  spelling:['page','halo'],pause:['adjust','teaches']

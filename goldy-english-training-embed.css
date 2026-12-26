@@ -18,3 +18,7 @@ html[data-goldy-training-embed] body[data-goldy-english-me] #app .angel-skills >
 html[data-goldy-training-embed] body[data-goldy-english-me] #app .angel-skills > .pte-grid{margin-top:0!important}
 /* No duplicate blank outer section. Original .pte-card/metrics/CEFR business visuals stay untouched. */
 html[data-goldy-training-embed] #app .me-overview{margin:0!important;box-shadow:none!important}
+
+/* Only the outer English scene owns the safe-area painting. */
+html:root[data-goldy-training-embed][data-goldy-fullscreen] body[data-goldy-english-me]::after,
+html:root[data-goldy-training-embed] body[data-goldy-english-me]::before{content:none!important;display:none!important;background:none!important}

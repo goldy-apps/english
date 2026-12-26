@@ -1,4 +1,4 @@
-/* Goldy Magic English — CAL 1550 wardrobe integration; no course/account/sync changes. */
+/* Goldy AI English — CAL 1550 wardrobe integration; no course/account/sync changes. */
 (()=>{'use strict';
 const V='20261214-1746', ROOT='angel-layers-0822/', KEY=window.GoldyHomeContext?.outfitKey||'goldy.english.cal.outfits.v2', CAL='cal_angel', JACK='jack_angel';
 // Retired second Jack: old saved selections already use the original Jack slot.

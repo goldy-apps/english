@@ -28,7 +28,7 @@ const {header} = (()=>{
 
 function header(logged=false){
  if(document.body.hasAttribute("data-goldy-english-me"))return "";
- return `<header class="top-bar"><div class="brand me-brand"><img src="goldy-magic-logo.png" alt="Goldy Magic English 金耀魔法英语"></div></header>`;
+ return `<header class="top-bar"><div class="brand me-brand"><img src="goldy-magic-logo.png" alt="Goldy AI English AI英语"></div></header>`;
 }
 
 return {header};
@@ -77,7 +77,7 @@ const skills=[
  {id:'writing',cn:'写作',en:'Writing',ability:'Guardian Halo',abilityCn:'守护之环',target:100,icon:'pencil'}
 ];
 function pteSummary(data){
- return `<section class="section angel-skills"><div class="bilingual-head"><h2>Angel Magic Skill Levels</h2></div><div class="pte-grid">${skills.map(s=>{
+ return `<section class="section angel-skills"><div class="bilingual-head"><h2>English Skill Levels</h2></div><div class="pte-grid">${skills.map(s=>{
  const record=window.WMPracticeAssessment?.summary(s.id);
  const score=record?record.score:0,mastered=record?record.mastered:0;
  const gap=Math.round(Math.max(0,100-score)*100)/100;
@@ -297,7 +297,7 @@ function authCrest(title,caption){
   <div class="wm-auth-orbit" aria-hidden="true">
    <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="24" stroke="currentColor" opacity=".6"/><circle cx="32" cy="32" r="20" stroke="currentColor" opacity=".3" stroke-dasharray="1 3"/><path d="M32 17c2.2 8.8 6.2 12.8 15 15-8.8 2.2-12.8 6.2-15 15-2.2-8.8-6.2-12.8-15-15 8.8-2.2 12.8-6.2 15-15Z" fill="currentColor"/><path d="M48 12v9m-4.5-4.5h9M15 43v8m-4-4h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
   </div>
-  <p class="wm-auth-brand">Goldy Magic English</p><h3>${title}</h3><p class="wm-auth-caption">${caption}</p>
+  <p class="wm-auth-brand">Goldy AI English</p><h3>${title}</h3><p class="wm-auth-caption">${caption}</p>
  </div>`;
 }
 function accountPanel(route){
@@ -319,7 +319,7 @@ function accountPanel(route){
  <p class="secondary-info">仅限以前用 Google 登录又没有游戏密码的玩家。请先登录原账号，再设游戏密码。不要重新注册。</p>
  <button class="secondary-action" type="button" data-auth="legacy-google"${disabled}>登录原账号 · Recover existing account</button></details>`;
  return `<section class="inner-panel wm-account" aria-label="账户">
- ${authCrest(register?'开启英语魔法之旅':'欢迎回到金耀魔法英语',register?'Create your learning account':'Welcome back, learner')}
+ ${authCrest(register?'开启英语魔法之旅':'欢迎回到AI英语',register?'Create your learning account':'Welcome back, learner')}
  ${message}
  <form class="wm-auth-fields" data-auth-form="${register?'signup':'login'}" novalidate>
  <label class="input-label" for="authEmail">邮箱 · Email</label><input id="authEmail" class="input" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
@@ -559,7 +559,7 @@ function meAbilityStats(data){
  let count=window.WMPracticeAssessment?.allSkillsMastered?.()||0;try{count=window.WMLearningStats?.summary('all').total??count}catch{}
  const exams=(Array.isArray(data.examScores)?data.examScores:[]).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100);
  const average=exams.length?(exams.reduce((a,b)=>a+b,0)/exams.length).toFixed(1).replace(/\.0$/,''):null;
- const entries=[['Magic Academy',cefr ? cefr.id+' · '+cefr.zh : '待分级','data-route="journey"','v57-level me-stage-value'],['Words Learned',count+' Words','data-learning-stats="true"','v57-score'],['Golden Radiance',average===null?'Pending':average+' Points','data-route="results"','v57-ability']];
+ const entries=[['English Academy',cefr ? cefr.id+' · '+cefr.zh : '待分级','data-route="journey"','v57-level me-stage-value'],['Words Learned',count+' Words','data-learning-stats="true"','v57-score'],['Golden Radiance',average===null?'Pending':average+' Points','data-route="results"','v57-ability']];
  return `<nav class="me-home-stats" aria-label="Learning abilities">${entries.map(([label,value,route,cls])=>{const stats=cls==='v57-score',tag=stats?'a':'button',attrs=stats?'href="learning-stats.html?v=64.56" data-learning-stats="true"':'type="button" '+route;return `<${tag} class="v57-stat ${cls}" ${attrs}><b>${label}</b><strong class="v57-value">${escapeHTML(value)}</strong><div class="v57-progress" aria-hidden="true"><div class="v57-progress-fill"></div></div></${tag}>`}).join('')}</nav>`;
 }
 function drawHome(){

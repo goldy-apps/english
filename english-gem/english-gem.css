@@ -95,3 +95,31 @@ html[data-eg-inline-settings] [data-eg-close]{display:none!important}
 
 /* Body-level canonical navigation is outside the clipped chat shell, as on My. */
 html[data-eg-inline-settings] body[data-goldy-chrome-follow] > #goldy-nav{display:none!important}
+
+/* The transparent surface remains unchanged; use a real scrollport bounded by
+   the measured live header/footer, rather than allowing messages under them.
+   No spacer duplicates the inset and the header/identity stays untouched. */
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat{
+  inset:var(--gem-header-bottom,120px) 0 var(--gem-footer-height,130px);
+  padding:8px 14px 12px;scroll-padding-block:8px 12px;
+  overflow-y:auto;overflow-x:hidden;overflow-anchor:none;
+}
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::before,
+.gem-shell[data-app="english-gem"]:not([data-gem-inline-settings]) .gem-chat::after{content:none;display:none}
+/* Same thin outline in idle and pointer-focused editing; the inner textarea
+   does not acquire a browser/UA glow. Do not hide a hardware keyboard's focus. */
+.gem-shell[data-app="english-gem"] .gem-composer{
+  border:1px solid var(--jm-edge,#b0c8e3)!important;
+  box-sizing:border-box;
+}
+.gem-shell[data-app="english-gem"] .gem-composer textarea,
+.gem-shell[data-app="english-gem"] .gem-composer textarea:focus{
+  -webkit-appearance:none;appearance:none;
+  outline:0!important;box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent;
+  caret-color:var(--gem-ink,#292526);
+}
+html[data-eg-hardware-focus] .gem-shell[data-app="english-gem"] .gem-composer textarea:focus-visible{
+  outline:2px solid var(--jm-theme,#33568d)!important;outline-offset:-2px
+}
+html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-bottom:0!important}

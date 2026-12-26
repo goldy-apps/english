@@ -23,7 +23,9 @@
       const height=unzoomed?vv.height:window.innerHeight;
       const top=unzoomed?vv.offsetTop:0;
       const editing=document.activeElement?.matches('textarea,input:not([type=button]):not([type=checkbox]):not([type=file]),[contenteditable=true]');
-      const keyboard=!!unzoomed&&!!editing&&Math.max(window.innerHeight,root.clientHeight)-height>120;
+      // A button tap may blur the editor before the OS actually retracts the keyboard.
+      // Keep the accepted viewport geometry until the measured keyboard gap closes.
+      const keyboard=!!unzoomed&&Math.max(window.innerHeight,root.clientHeight)-height>120&&(!!editing||root.hasAttribute('data-eg-keyboard'));
       if(keyboard){
         root.style.setProperty('--eg-vh',height+'px');
         root.style.setProperty('--eg-vtop',Math.max(0,top)+'px');
@@ -46,12 +48,12 @@
     sync();
   })();
   </script>
-  <link rel="stylesheet" href="./english-gem/gem.css?v=20261226-1016">
+  <link rel="stylesheet" href="./english-gem/gem.css?v=20261226-1124">
   <style>.gem-shell{--gem-logo:url("/memory/jm/assets/logo-master.jpeg?v=20261224-2027")}</style>
 <link rel="stylesheet" href="/memory/jm/gem-composer.css?v=20261226-0720">
-<link rel="stylesheet" href="./v6418-ui.css?v=20261216-nav50-single-master"><link rel="stylesheet" href="./english-gem/english-gem.css?v=20261226-1016"></head>
+<link rel="stylesheet" href="./v6418-ui.css?v=20261216-nav50-single-master"><link rel="stylesheet" href="./english-gem/english-gem.css?v=20261226-1124"></head>
 <body data-goldy-chrome-follow data-goldy-english-nav-host>
-  <main class="gem-shell" data-preview="false" data-app="english-gem" data-state="chat" data-angel-scene="awake" data-bound="false" data-task-action="hold_egg" data-egg-phase="idle" data-version="20261226-1016">
+  <main class="gem-shell" data-preview="false" data-app="english-gem" data-state="chat" data-angel-scene="awake" data-bound="false" data-task-action="hold_egg" data-egg-phase="idle" data-version="20261226-1124">
     <img class="gem-cloud-bg" src="/memory/jm/assets/goldy-background-500.webp?v=20261226-0720" alt="">
     <header class="gem-top">
       <div class="gem-tools left">
@@ -104,19 +106,19 @@
     <p class="gem-notice" role="status"></p>
 
     <div class="gem-recent" data-recent aria-label="最近对话"></div>
-    <form class="gem-composer">
+    <div class="gem-composer" role="group" aria-label="消息输入 / Message composer">
       <button class="gem-btn gem-circle-btn" type="button" data-attach aria-label="拍照 / Camera">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13.5" r="3.5"/></svg>
       </button>
-      <textarea rows="1" aria-label="Message Gem" placeholder="给 Gem 发消息…"></textarea>
+      <textarea rows="1" enterkeyhint="send" autocomplete="off" aria-label="Message Gem" placeholder="给 Gem 发消息…"></textarea>
       <button class="gem-btn gem-mic" type="button" data-voice aria-label="语音输入">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
       <button class="gem-btn gem-plus" type="button" aria-label="添加 / Add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button class="gem-btn gem-send" aria-label="发送" type="submit" disabled hidden>
+      <button class="gem-btn gem-send" aria-label="发送" type="button" disabled hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
       </button>
-    </form>
+    </div>
 
 
 
@@ -143,6 +145,6 @@
   <script defer src="/common-code/audio/ga-voice-config.js"></script>
   <script defer src="/common-code/audio/releases/20261222-2012/ga-audio.js"></script>
   <script defer src="/common-code/audio/releases/20261223-1217/ga-private-provider.js"></script>
-  <script defer src="./english-gem/gem-composer.js?v=20261226-1016"></script>
-  <script defer src="/english/shared/chrome/current/goldy-account.js?goldy-rev=20261220-1525"></script><script defer src="/common-code/ai/current/goldy-gemini-auth.js?v=20261225-0031"></script><script defer src="./english-gem/gem.js?v=20261226-1016"></script>
-<script defer src="./english-gem/english-host.js?v=20261226-1016"></script></body></html>
+  <script defer src="./english-gem/gem-composer.js?v=20261226-1124"></script>
+  <script defer src="/english/shared/chrome/current/goldy-account.js?goldy-rev=20261220-1525"></script><script defer src="/common-code/ai/current/goldy-gemini-auth.js?v=20261225-0031"></script><script defer src="./english-gem/gem.js?v=20261226-1124"></script>
+<script defer src="./english-gem/english-host.js?v=20261226-1124"></script></body></html>

@@ -7,24 +7,23 @@ const topBar=q('.gem-top'),footerBar=q('.gem-footer');
 function nearChatEnd(){return chat.scrollHeight-chat.clientHeight-chat.scrollTop<=32}
 let measuredTop=-1,measuredFooter=-1,previousChatHeight=0;
 function measureGemOverlay(){
- if(!topBar||!footerBar||root.dataset.gemInlineSettings||!chat.clientHeight)return;
+ if(!topBar||!footerBar||root.dataset.gemInlineSettings)return;
  const priorScroll=chat.scrollTop, height=chat.clientHeight, bounds=root.getBoundingClientRect();
  const pin=nearChatEnd()||(previousChatHeight>0&&height!==previousChatHeight&&chat.scrollHeight-previousChatHeight-priorScroll<=32);
  const heightChanged=height!==previousChatHeight;previousChatHeight=height;
  const top=Math.max(0,Math.ceil(topBar.getBoundingClientRect().bottom-bounds.top));
  const bottom=Math.max(0,Math.ceil(bounds.bottom-footerBar.getBoundingClientRect().top));
  if(top===measuredTop&&bottom===measuredFooter){if(heightChanged&&pin)chat.scrollTop=chat.scrollHeight;return}
- const topDelta=measuredTop<0?0:top-measuredTop;
  measuredTop=top;measuredFooter=bottom;
  root.style.setProperty('--gem-header-bottom',top+'px');root.style.setProperty('--gem-footer-height',bottom+'px');
  // Expanded input, attachments, keyboard or work status must not hide the final reply
  // or send a reader back to the end while they are reading an earlier message.
- if(pin)chat.scrollTop=chat.scrollHeight;else if(priorScroll>0)chat.scrollTop=Math.max(0,priorScroll+topDelta)
+ if(pin)chat.scrollTop=chat.scrollHeight;else chat.scrollTop=priorScroll
 }
 if(typeof ResizeObserver==='function'){const overlayObserver=new ResizeObserver(measureGemOverlay);for(const el of [topBar,footerBar,root])if(el)try{overlayObserver.observe(el,{box:'border-box'})}catch{overlayObserver.observe(el)}}
 if(typeof MutationObserver==='function'){
  const layoutObserver=new MutationObserver(measureGemOverlay);
- layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['style','data-gem-keyboard']});
+ layoutObserver.observe(document.documentElement,{attributes:true,attributeFilter:['style','data-eg-keyboard']});
  layoutObserver.observe(root,{attributes:true,attributeFilter:['data-gem-inline-settings']});
 }
 window.addEventListener('resize',measureGemOverlay);window.visualViewport?.addEventListener('resize',measureGemOverlay);measureGemOverlay();
@@ -301,8 +300,16 @@ async function submit(){
 
 input.addEventListener('focus',()=>window.parent.GoldyEnglishGemHost?.composerFocus(window,true));input.addEventListener('blur',()=>window.parent.GoldyEnglishGemHost?.composerFocus(window,false));
 input.addEventListener('input',()=>{if(current==='sleep')state('chat');else resetIdleSleep();saveDraft(session?.uid||null,input.value);resize();update()});
-q('form').addEventListener('submit',e=>{e.preventDefault();submit()});
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit()}});
+// Chat is one standalone editor, not a multi-field web form. Preserve the actual send action.
+send.addEventListener('click',()=>void submit());
+// Preserve editing on the compatibility mouse down, never cancel touch pointerdown:
+// mobile WebKit would suppress the real click and swallow a mic/send tap.
+// Keyboard Tab interaction and the existing click handlers stay untouched.
+q('.gem-composer').addEventListener('mousedown',e=>{if(document.activeElement===input&&e.button===0&&e.target.closest('button:is(.gem-send,.gem-plus,[data-attach],[data-voice])'))e.preventDefault()});
+// Pointer/touch editing uses the existing normal border/caret; hardware Tab retains a visible focus marker.
+document.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-eg-hardware-focus'),true);
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-eg-hardware-focus','')},true);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();void submit()}});
 q('[data-new]').addEventListener('click',()=>{if(switchThread(null,{create:true}))panel.hidden=true});
 q('[data-settings]')?.addEventListener('click',()=>{panel.hidden=true;window.parent.GoldyEnglishGemHost?.openSettings(window,'settings')});
 function setTaskAction(a){

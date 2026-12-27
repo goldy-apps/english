@@ -1,4 +1,4 @@
-(() => {
+{ const initStudyLibrary = () => {
   'use strict';
   const lesson = WMA1Lesson, lesson2 = window.WMA1Lesson2;
   const types = ['word','phrase','sentence','passage'];
@@ -230,4 +230,6 @@
     });
     sync();
   };
-})();
+};
+if(window.GoldyStudyIdentity)window.GoldyStudyIdentity.run("library",initStudyLibrary);else initStudyLibrary();
+}

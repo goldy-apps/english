@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const modules={'sentence-game.html':'classroom','course-guide.html':'classroom','word-match.html':'match','walkman.html':'listening','speaking-study.html':'speaking','reading-study.html':'reading','writing-study.html':'writing'};
  const file=location.pathname.split('/').pop(),module=modules[file];if(!module)return;
- const barrier=module==='classroom'&&document.documentElement.dataset.goldyLearningIdentityBarrier==='1';const ready=()=>!barrier||window.GoldyLearningSync?.identityReady?.()===true;
+ const barrier=['classroom','reading','speaking','writing','listening'].includes(module)&&document.documentElement.dataset.goldyLearningIdentityBarrier==='1';const ready=()=>!barrier||window.GoldyLearningSync?.identityReady?.()===true;
  const key='goldy-last-selection-v1-'+module,fields=['level','nounPart','legacyNouns','stage','type'];
  const get=()=>{if(!ready())return null;try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
  const clean=o=>Object.fromEntries(fields.filter(k=>o[k]!==undefined&&o[k]!==null&&String(o[k])!=='').map(k=>[k,String(o[k])]));

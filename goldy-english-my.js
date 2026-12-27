@@ -3,7 +3,7 @@
 if(window.GoldyHomeContext||window.top!==window.self)return;
 // Memory 0807 settingsGroups and angelGroups, app-specific actions adapted below.
 const groupRows=[
- ['training','训练','Training',[['overview','训练','Training','legacy-home.html?goldyTrainingEmbed=1&v=20261227-1739']]],
+ ['training','训练','Training',[['overview','训练','Training','legacy-home.html?goldyTrainingEmbed=1&v=20261227-1837']]],
  ['ai','AI','AI',[['gemini','密钥','API key'],['gem','Gem','Gem'],['voice','话筒','Microphone'],['local','本地','Local']]],
  ['account','账户','Account',[['identity','账户','Account'],['share','分享','Share'],['about','关于','About'],['contact','联系','Contact'],['rights','产权','IP']]],
  ['settings','设置','Settings',[['theme','主题','Theme'],['language','语言','Language'],['time','时间','Time'],['guide','指引','Guide'],['install','安装','Install'],['voice','语音','Voice'],['shortcuts','快捷入口','Shortcuts']]],
@@ -132,7 +132,7 @@ function renderProfile(route){if(!window.GoldyPersonalCenter){waitInline(()=>!!w
 function exportBackup(host=content){try{const backup=window.GoldyLearningSync.exportOwnedLearningBackup();const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Goldy-English-Learning-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);para(host,'学习记录已生成本地备份文件。','A local learning backup file was generated.')}catch{para(host,'请先登录并确认本人英语同步账户后再导出。','Sign into the verified current English learning account before exporting.')}}
 function statusModule(){title(content,'英语学习记录','English learning records');const p=node('p','english-my-sync-status',syncLabel());p.setAttribute('role','status');content.append(p);para(content,'既有 Goldy Account 学习同步保持不变；只显示真实连接状态。','Existing Goldy Account learning sync is unchanged. This is its actual connection state.');btn(content,'管理账户','Manage account',()=>clickExisting('goldy-global-account-trigger'))}
 
-const ENGLISH_RELEASE='20261227-1739';
+const ENGLISH_RELEASE='20261227-1837';
 function englishFreshUpdateUrl(base,now){const u=new URL('index.html',base);u.searchParams.set('view','me');u.searchParams.set('group','account');u.searchParams.set('release-check',String(now));return u}
 function readFullscreenEvidence(){
  const round=n=>Number.isFinite(n)?String(Math.round(n*10)/10):'—', dims=(w,h)=>round(w)+'×'+round(h);

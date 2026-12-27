@@ -78,7 +78,9 @@ window.WMMiniLessons = (() => {
       record.legacyLearnedScopeRestored=true;
     } catch {} // a failed write is retried; never erase the old completed record
   }
+  function gapKey(){if(!window.GoldyStudyIdentity)return 'goldy-review-content-gaps-v1';const owner=window.GoldyStudyIdentity.sessionOwner();return owner?'goldy-review-content-gaps-v2:'+owner:null;}
   function build() {
+    if(window.GoldyStudyIdentity&&!window.GoldyStudyIdentity.active())return 0;
     if(!/(?:^|\/)walkman\.html$/i.test(location.pathname))return 0;
     const ledger = window.WMErrorLedger;
     const library = window.WMMiniLessonLibrary;
@@ -136,7 +138,7 @@ window.WMMiniLessons = (() => {
     write(registry);
     WMMiniLessons.gaps = gaps;
     // Keep pending content gaps across reloads; no personal answers leave the device.
-    try{const key='goldy-review-content-gaps-v1';const pending=JSON.parse(localStorage.getItem(key)||'{}');for(const entry of [...Object.values(records),...ledger.entries()]){if(Object.hasOwn(gaps,entry.key)){pending[entry.key]={course:entry.course,aspect:entry.aspect,sourceId:entry.evidence?.sourceId,missing:gaps[entry.key]};}else if(entry.count>=threshold){delete pending[entry.key];}}localStorage.setItem(key,JSON.stringify(pending));}catch{}
+    try{const key=gapKey();if(!key)return rendered.size;const pending=JSON.parse(localStorage.getItem(key)||'{}');for(const entry of [...Object.values(records),...ledger.entries()]){if(Object.hasOwn(gaps,entry.key)){pending[entry.key]={course:entry.course,aspect:entry.aspect,sourceId:entry.evidence?.sourceId,missing:gaps[entry.key]};}else if(entry.count>=threshold){delete pending[entry.key];}}localStorage.setItem(key,JSON.stringify(pending));}catch{}
 
     return rendered.size;
   }
@@ -160,7 +162,7 @@ window.WMMiniLessons = (() => {
     };
     Store.prototype.__miniLessonsHooked = true;
   }
-  return {build,refresh:build,read,normalize,markDone,hookStore,passagesForPart, audit:()=>{try{return JSON.parse(localStorage.getItem('goldy-review-content-gaps-v1')||'{}')}catch{return {}}},passages:()=>[...rendered.values()],gaps:{}};
+  return {build,refresh:build,read,normalize,markDone,hookStore,passagesForPart, audit:()=>{try{return JSON.parse((gapKey()&&localStorage.getItem(gapKey()))||'{}')}catch{return {}}},passages:()=>[...rendered.values()],gaps:{}};
 })();
-window.WMMiniLessons.build();
+if(!window.GoldyStudyIdentity)window.WMMiniLessons.build();
 window.WMMiniLessons.hookStore();

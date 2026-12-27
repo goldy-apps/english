@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  function boot(){
   const lesson = WMA1Lesson, audio = WMA1Audio;
   const root = document.getElementById('root');
   const classes = {1001:window.WMGettingStarted,2:window.WMA1Lesson2Classroom,...window.WMVocabularyClassrooms,201:window.WMA1PhonicsClassroom};
@@ -713,4 +714,6 @@
   if(window.WMClassroomDisplay){const filter=WMClassroomDisplay.mount({after:top,onChange:apply});filter.bar.after(empty);apply(filter.mode);}
   window.WMClassroomTrainingFooter?.mount(root,{number:requested,part:nounPage});
   if (location.hash === '#a1-assessment') startQuiz();
+}
+if(document.documentElement.dataset.goldyLearningIdentityBarrier==='1')window.GoldyClassroomIdentity.run(boot);else boot();
 })();

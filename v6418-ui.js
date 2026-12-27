@@ -109,7 +109,7 @@ function fitCourseNav(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fitCourseNav,{once:true});else fitCourseNav();
 
-window.GoldyEnglishTheme={read:()=>get(read())[0],sync,select,mountPicker};
+window.GoldyEnglishTheme={read:()=>get(read())[0],palette(id){const p=get(id||read());return Object.freeze({id:p[0],base:p[3],ink:p[4],edge:p[5],light:p[6],selected:p[7],page:pages[p[0]]})},sync,select,mountPicker};
 sync();function boot(){sync();new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-goldy-active-theme','data-marketing-palette']});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 for(const e of ['goldy:themechange','wm-companions-change','load'])window.addEventListener(e,sync);

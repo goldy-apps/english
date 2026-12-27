@@ -407,7 +407,7 @@
         if(!visibleQueue)control.setAttribute('aria-label',word+'，'+meaning);
         control.paint=active=>control.setAttribute('aria-pressed',String(active));
         control.paint(false);
-        if(!visibleQueue)audio.registerNarration(id,[en(word),zh(meaning)]);
+        if(!visibleQueue)audio.registerNarration(id,[{...en(word),card:control},{...zh(meaning),card:control}]);
         return control;
       }
       window.WMLesson6Nouns.render(root,{node,speaker,en,zh,wordCard,stop,words,page:splitPage,vocabulary:window.WMNounSplitVocabulary});

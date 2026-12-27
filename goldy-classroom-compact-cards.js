@@ -15,18 +15,8 @@
   return {text:han(joined)<=8?joined:first,review:false};
  }
  const textOf=el=>el.textContent.trim();
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
- function fit(el,value){
-  const width=el.clientWidth;if(width<1||!value)return;
-  const style=getComputedStyle(el),max=11.5;
-  if(ctx){ctx.font=`${style.fontWeight||500} ${max}px ${style.fontFamily}`;const m=ctx.measureText(value).width;
-   const size=m>width-1?max*(width-1)/m:max;
-   const next=Math.max(.1,size).toFixed(3)+'px';if(el.style.getPropertyValue('--goldy-card-font-size')!==next)el.style.setProperty('--goldy-card-font-size',next);
-  }
- }
- const observed=new WeakSet();let pending=0;
+ let pending=0;
  const schedule=()=>{if(!pending)pending=requestAnimationFrame(scan)};
- const resize=new ResizeObserver(schedule);resize.observe(root);
  function labels(card){
   if(!card.matches('button.l6-word'))return null;
   const en=card.querySelector(':scope > .l6-en'),zh=card.querySelector(':scope > .l6-zh');
@@ -36,20 +26,42 @@
  function scan(){pending=0;
   for(const grid of root.querySelectorAll(selector)){
    const children=[...grid.children];if(!children.length||!children.every(c=>labels(c)))continue;
-   if(!grid.classList.contains('goldy-compact-word-grid'))grid.classList.add('goldy-compact-word-grid');if(!observed.has(grid)){observed.add(grid);resize.observe(grid);}
-   let prev=null;
+   if(!grid.classList.contains('goldy-compact-word-grid'))grid.classList.add('goldy-compact-word-grid');
    for(const card of children){
     const {en,zh}=labels(card),english=textOf(en),chinese=textOf(zh);
     const type=/\s/u.test(english)?'phrase':'word';if(!card.classList.contains('goldy-compact-word'))card.classList.add('goldy-compact-word');card.dataset.goldyCardType=type;
-    // New run starts on its own row, without reordering or moving any cards.
-    card.dataset.goldyCardRowStart=String(prev!==type);prev=type;
     const gloss=shortGloss(chinese);
     if(gloss.review){card.dataset.goldyCardReview='long-gloss';delete zh.dataset.goldyShortGloss;}
     else{delete card.dataset.goldyCardReview;if(gloss.text!==chinese)zh.dataset.goldyShortGloss=gloss.text;else delete zh.dataset.goldyShortGloss;}
-    fit(en,english);fit(zh,gloss.text);
    }
   }
  }
+ // Follow only the audio queue's actual card start. No text matching, vertical scroll,
+ // synthetic timing, storage updates, or focus changes. A manual gesture wins for
+ // that row until the user starts another narration session.
+ let narrationToken=null;
+ const manualRows=new WeakMap(), autoRows=new Set();
+ const rowFor=el=>el?.closest?.('.goldy-compact-word-grid');
+ const cancelRow=row=>{if(autoRows.delete(row))row.scrollTo({left:row.scrollLeft,behavior:'auto'});};
+ const manual=event=>{const row=rowFor(event.target);if(!row)return;cancelRow(row);if(narrationToken!==null)manualRows.set(row,narrationToken);};
+ for(const name of ['pointerdown','touchstart','wheel','keydown'])root.addEventListener(name,manual,{capture:true,passive:true});
+ window.addEventListener('goldy:classroom-narration-stop',()=>{
+  narrationToken=null;for(const row of [...autoRows])cancelRow(row);
+ });
+ window.addEventListener('goldy:classroom-narration-run',event=>{narrationToken=event.detail?.token??null;});
+ window.addEventListener('goldy:classroom-narration-card',event=>{
+  const {card,token}=event.detail||{};
+  if(narrationToken===null||token!==narrationToken||!card?.isConnected||!card.classList.contains('goldy-compact-word'))return;
+  const row=rowFor(card);
+  if(!row||!root.contains(row)||manualRows.get(row)===token||!card.getClientRects().length||!row.clientWidth)return;
+  const rr=row.getBoundingClientRect(),cr=card.getBoundingClientRect();
+  const left=rr.left+row.clientLeft,right=left+row.clientWidth;
+  const delta=cr.width>row.clientWidth?cr.left-left:cr.left<left?cr.left-left:cr.right>right?cr.right-right:0;
+  if(Math.abs(delta)<1)return;
+  const destination=Math.max(0,Math.min(row.scrollWidth-row.clientWidth,row.scrollLeft+delta));
+  autoRows.add(row);
+  row.scrollTo({left:destination,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ });
  // Observe actual render/lesson transitions, not our own style/data mutations.
  new MutationObserver(schedule).observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class']});
  addEventListener('resize',schedule,{passive:true});addEventListener('pageshow',schedule);document.fonts?.ready.then(schedule);schedule();

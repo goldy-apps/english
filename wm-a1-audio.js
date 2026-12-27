@@ -10,6 +10,8 @@
   const sections = new Map(lesson.sections.map(section => [section.id,section]));
   const sounds = new Map(lesson.sounds.map(item => [item.en,item.id]));
   const lessonNarration = new Map();
+  // Card association is private to the live DOM; never persist it in voice resources.
+  const narrationCards = new WeakMap();
   const en = text => ({text,locale:'en-GB'});
   const zh = text => ({text,locale:'zh-CN'});
   const local = id => ({id});
@@ -18,6 +20,7 @@
   const onDemand=()=>document.body?.dataset.goldyVoicePolicy==='on-demand';
   function stop() {
     token++;
+    window.dispatchEvent(new CustomEvent("goldy:classroom-narration-stop",{detail:{token}}));
     player.pause();
     interrupt?.();
     reader.cancelNext?.();
@@ -101,6 +104,7 @@
   async function playQueue(rate,continueOnFailure,...ids){
     rate=window.WMGlobalSettings?.getReadingSpeed?.()??rate;
     stop();const current=token,queues=ids.map(getQueue);let failed=false;
+    window.dispatchEvent(new CustomEvent("goldy:classroom-narration-run",{detail:{token:current}}));
     for(let j=0;j<queues.length;j++){
       const queue=queues[j];
       for(let i=0;i<queue.length;i++){
@@ -108,9 +112,16 @@
         if(!entry){failed=true;if(!continueOnFailure)return false;break;}
         const next=queue[i+1]||queues[j+1]?.[0];
         const warm=()=>{if(!onDemand()&&current===token&&next&&!next.id)reader.prepareNext?.(next.text,next.locale);};
+        // Only a real playback start for a registered, exact card can move a row.
+        const started=()=>{
+          if(current!==token)return;
+          const card=narrationCards.get(entry);
+          if(card?.isConnected)window.dispatchEvent(new CustomEvent("goldy:classroom-narration-card",{detail:{card,token:current}}));
+          warm();
+        };
         let ok=true;
         if(entry.id){const pending=playSound(entry.id,rate);warm();ok=await pending;}
-        else try{await reader.play(entry.text,entry.locale,rate,warm)}catch{ok=false;}
+        else try{await reader.play(entry.text,entry.locale,rate,started)}catch{ok=false;}
         if(current!==token)return false;
         if(!ok){failed=true;if(!continueOnFailure){reader.cancelNext?.();return false;}break;}
       }
@@ -120,7 +131,13 @@
   const playAt=(rate,...ids)=>playQueue(rate,false,...ids);
   window.addEventListener('pagehide',()=>{stop();reader.cancelPageWarm?.();});
   function registerNarration(id, parts) {
-    lessonNarration.set(id, parts.flatMap(part=>typeof part==='string' ? narration(part) : part.locale ? [part] : [task(part.id)]));
+    lessonNarration.set(id, parts.flatMap(part=>{
+      if(typeof part==='string')return narration(part);
+      if(!part.locale)return [task(part.id)];
+      const {card,...entry}=part;
+      if(card?.matches?.('button.l6-word'))narrationCards.set(entry,card);
+      return [entry];
+    }));
     if(!onDemand())window.WMVoiceInventory?.prioritize(lessonNarration.get(id));
   }
   function prewarmPage(){

@@ -100,7 +100,7 @@ function mount(root){
  const hide='goldy-filter-hidden',visible=e=>!e.closest('.'+hide+', [hidden]');
  const role=e=>e.closest('[data-display-role]')?.dataset.displayRole||(e.matches('h1,h2,h3,.intro-brand-kicker')||e.closest('.l6-headtext,.l6-overview-type-title,.intro-brand-title')?'heading':'theory');
  const locale=e=>e.lang==='en'?'en-GB':'zh-CN';
- const liveParts=target=>[...target.querySelectorAll('[lang="en"],[lang="zh-CN"]')].filter(e=>visible(e)&&!e.closest('#a1-assessment,.a1-assessment-actions,.goldy-classroom-footer')).map(e=>({text:e.textContent.trim(),locale:e.classList.contains('goldy-course-code')&&display?.mode.english&&!display?.mode.chinese?'en-GB':locale(e)})).filter(x=>x.text);
+ const liveParts=target=>[...target.querySelectorAll('[lang="en"],[lang="zh-CN"]')].filter(e=>visible(e)&&!e.closest('#a1-assessment,.a1-assessment-actions,.goldy-classroom-footer')).map(e=>({text:e.textContent.trim(),locale:e.classList.contains('goldy-course-code')&&display?.mode.english&&!display?.mode.chinese?'en-GB':locale(e),card:e.closest('button.l6-word')})).filter(x=>x.text);
  const playCard=(key,target)=>{stopActive();const parts=liveParts(target);if(!parts.length)return;audio.registerNarration(key,parts);audio.play('section-'+key);};
  function stopActive(){audio.stop();if(active){icon?.set(active,'speaker',active.dataset.playLabel);active=null;}}
  function speak(id,parts,label,target=null){audio.registerNarration(id,parts);const b=mk('button','a1-speaker','');b.type='button';b.dataset.playLabel=label;b.setAttribute('aria-label',label);icon?.set(b,'speaker',label);b.addEventListener('click',async()=>{const wasActive=active===b;stopActive();if(wasActive)return;if(target){const current=liveParts(target);if(!current.length)return;audio.registerNarration(id,current);}active=b;icon?.set(b,'stop','停止朗读');await audio.play('section-'+id);if(active===b){active=null;icon?.set(b,'speaker',label);}});return b;}
@@ -142,19 +142,8 @@ function mount(root){
   audio.registerNarration('getting-started-section-'+si,[...sectionOpening,...spoken]);hh.append(speak('getting-started-section-'+si,[...sectionOpening,...spoken],'朗读'+zhTitle,block));block.append(hh,...nodes);shell.append(block);all.push(...sectionOpening,...spoken);
  });
  audio.registerNarration('getting-started-all',[...courseOpening,...all]);
- const ui=mk('section','l6-overview-type');ui.dataset.displayRole='keywords';const uiHead=mk('header','l6-overview-typehead');
- uiHead.append(mk('h2','l6-heading','Interface Vocabulary'),mk('p','l6-zh','界面词汇'));
- const uiSpeak=interfaceTerms.flatMap(([en,zh])=>[{text:en,locale:'en-GB'},{text:zh,locale:'zh-CN'}]);
- uiHead.append(speak('getting-started-ui',[{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak],'朗读界面词汇',ui));ui.append(uiHead);
- const uiGrid=mk('div','l6-wordgrid');
- interfaceTerms.forEach(([en,zh],i)=>{const card=mk('button','l6-word','');card.type='button';
-   card.append(mk('span','l6-en',en),mk('span','l6-zh',zh));
-   card.onclick=()=>playCard('getting-started-ui-'+i,card);
-   uiGrid.append(card);
- });
- ui.append(uiGrid);shell.append(ui);
- // Do not render the full additional vocabulary bank in the classroom. Its data and all training IDs remain intact.
- audio.registerNarration('getting-started-all',[...courseOpening,...all,{text:'Interface Vocabulary',locale:'en-GB'},{text:'界面词汇',locale:'zh-CN'},...uiSpeak]);
+ // The separate end-of-lesson Interface Vocabulary presentation is omitted.
+ // Keep interfaceTerms, practice, source IDs and all training paths unchanged.
  const done=mk('p','l6-zh','本课完整词汇共 '+practice.word.length+' 个，全部进入课堂练习、魔法配对及听说读写。');shell.append(done);
  // The glossary contains the original lexical comparison examples. Keep unrelated vocabulary as theory.
  const teaching=[brand,...shell.querySelectorAll(':scope > .l6-overview-type'),done];

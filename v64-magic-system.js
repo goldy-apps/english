@@ -87,7 +87,7 @@ function matchSkills(){const Engine=window.WMMatchEngine;if(!Engine||Engine.prot
  window.addEventListener('wm-match-round-start',guardianStart);guardianStart();
  const oldSelect=p.select;p.select=function(id){const res=oldSelect.call(this,id);if(res.kind==='match'){
   updateWords(currentCount()+1);
-  if([10,20,30].includes(Number(res.combo)))fx('Golden Radiance',primary());
+  if([20,30].includes(Number(res.combo)))fx('Golden Radiance');
 
  }return res};
  const oldBatch=p.newBatch;p.newBatch=function(){const auto=!!this._v64AutoAwaken;this._v64AutoAwaken=false;const tiles=oldBatch.call(this);fx('Magic Awakening',auto?primary():document.querySelector('#match-game .game-companions .slot-1'));return tiles};

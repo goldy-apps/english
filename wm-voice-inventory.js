@@ -2,6 +2,9 @@
    durable coordinator decide whether synthesis is necessary. */
 (()=>{'use strict';
 const Voice=window.WMMicrosoftVoice;if(!Voice)return;
+// Raw trial: no automatic full-catalog synthesis or false enhanced-cache hits.
+// User-requested reading still uses the normal foreground and next-item path.
+if(Voice.rawPlaybackTrial?.()){window.WMVoiceInventory=Object.freeze({prioritize(){}});return;}
 const CACHE='wordmatch-microsoft-bilingual-v9',URL_PATH='https://wordmatch-voice.442599013.workers.dev/tts';
 // An older Worker can interpret a background request as billable foreground speech.
 async function serverReady(){

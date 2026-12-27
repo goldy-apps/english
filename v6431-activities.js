@@ -1,4 +1,8 @@
-(() => {
+(()=>{
+'use strict';
+const pane=document.querySelector('.advance-page'),barrier=document.documentElement?.dataset.goldyLearningIdentityBarrier==='1';
+if(!pane)return;
+function boot(){
   'use strict';
   const journey=WMJourney, params=new URLSearchParams(location.search);
   const raw=params.get('level'),number=raw==='1001'?1001:journey.integer(raw,journey.selected()), level=journey.level(number);
@@ -47,4 +51,26 @@
     card.append(mark,text,arrow);
     host.append(card);
   }
+
+}
+if(!barrier){boot();return;}
+const hint=document.createElement('p');hint.setAttribute('role','status');hint.style.cssText='text-align:center;padding:18px 12px;color:inherit;';pane.before(hint);
+let started=false,gateApplied=false,oldAria=null;
+const privacyStyle=document.createElement('style');privacyStyle.textContent='[data-goldy-learning-pending],[data-goldy-learning-pending] *{visibility:hidden!important;pointer-events:none!important}';document.head.append(privacyStyle);
+function settle(){
+ const ready=window.GoldyLearningSync?.identityReady?.()===true;
+ if(!ready){
+  if(!gateApplied){gateApplied=true;oldAria=pane.getAttribute('aria-hidden');pane.setAttribute('data-goldy-learning-pending','1');pane.setAttribute('aria-hidden','true');}hint.hidden=false;
+  const status=window.GoldyLearningSync?.state?.();hint.textContent=['error','offline','config-error'].includes(status)?'账户恢复暂不可用，原记录保留，请刷新重试。 · Account restoration unavailable; local data retained. Refresh to retry.':'正在恢复账户… · Restoring account…';
+  return;
+ }
+ if(gateApplied){gateApplied=false;pane.removeAttribute('data-goldy-learning-pending');if(oldAria===null)pane.removeAttribute('aria-hidden');else pane.setAttribute('aria-hidden',oldAria);}
+ hint.hidden=true;
+ if(!started){started=true;boot();}
+}
+window.addEventListener('goldy-learning-identity-ready',settle);
+window.addEventListener('goldy-learning-sync-status',settle);
+window.addEventListener('goldy:account-state',settle);
+settle();
 })();
+

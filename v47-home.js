@@ -101,6 +101,7 @@
     const scene=C?.read?.().scene||'forest-stairs';
     world.style.backgroundImage='url("'+C.sceneFile(scene)+'?v=20261214-1713")';
     if(window.GoldyHomeContext)return;
+    if(document.documentElement.dataset.goldyLearningIdentityBarrier==="1"&&!window.GoldyLearningSync?.identityReady?.()){for(const id of ["v48-level-en","v48-level-zh","v48-score","v48-ability"])if($(id))$(id).textContent="—";return;}
     const lv=Number(S?.completed?.())||0;
     let score=0;
     try{const saved=JSON.parse(localStorage.getItem(window.WMMatchProgressKey?.()||'wm-wordmatch-v35')||'{}');score=Number(saved.total||0)/10;if(!Number.isFinite(score))score=0;}catch{}
@@ -115,7 +116,7 @@
     const copy=document.createElement('div');copy.className='v48-intro-copy';copy.innerHTML='<b>My English Growth Journey</b><small>我的英语成长之旅</small><em>Let’s grow together!</em><small>一起学习，一起长大！</small>';
     const cta=document.createElement('a');cta.className='v48-intro-cta';cta.href='word-match.html';cta.innerHTML='Go to Match<small>去配对</small>';intro.append(copy,cta);
   }
-  for(const evt of ['pageshow','storage','wm-companions-change'])window.addEventListener(evt,sync);
+  for(const evt of ['pageshow','storage','wm-companions-change','goldy-learning-identity-ready'])window.addEventListener(evt,sync);
   nav.addEventListener('click',()=>setTimeout(sync,50),true);
   $('scenes-button')?.addEventListener('click',()=>setTimeout(sync,60));
   sync();

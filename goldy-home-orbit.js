@@ -57,7 +57,7 @@ const extra=document.createElement('div');extra.className='go-overflow';extra.se
 home.append(orbit,lower);{orbit.dataset.englishOrbit='1';orbit.querySelector('.go-arc').innerHTML='<path class="go-light-ribbon" d="M8 8 Q160 90 312 8"/><path class="go-shine" d="M8 14 Q160 96 312 14"/><path class="go-light-ribbon" d="M36 18 Q65 42 101 35 M219 35 Q255 42 284 18"/><path class="go-light-arrow" d="M56 17 L43 21 L51 34 M68 22 L55 27 L63 39 M264 17 L277 21 L269 34 M252 22 L265 27 L257 39"/><path class="go-light-ribbon" d="M104 39 Q160 59 216 39"/><circle class="go-spark" cx="160" cy="49" r="2.4"/>';}
 if(fiveOrbit){orbit.dataset.fiveOrbit='1';orbit.querySelector('.go-arc').innerHTML='<path class="go-light-ribbon" d="M0 7 Q160 81 320 7"/><path class="go-shine" d="M0 13 Q160 87 320 13"/><path class="go-light-arrow" d="M55 24 L43 25 L51 34 M67 29 L55 30 L63 39 M265 24 L277 25 L269 34 M253 29 L265 30 L257 39"/><circle class="go-spark" cx="160" cy="47" r="2.4"/>';}
 const isEn=()=>{try{return localStorage.getItem(window.GoldyHomeContext?.languageKey||'goldy.english.interface-language')==='en'}catch{return false}};
-function practiceHref(){
+function practiceHref(){if(!shared&&document.documentElement.dataset.goldyLearningIdentityBarrier==="1"&&!window.GoldyLearningSync?.identityReady?.())return "#";
  let prior={};try{prior=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}')||{}}catch{}
  const n=Number(prior.level)||Number(window.WMClassGroups?.currentLevel?.())||1,part=Number(prior.nounPart)||0;
  if(n===1002)return 'course-guide.html?level=1002#a1-assessment';
@@ -65,7 +65,7 @@ function practiceHref(){
  const p=new URLSearchParams({level:String(n)});if(prior.legacyNouns==='1'||(n===6&&!part))p.set('legacyNouns','1');
  return 'sentence-game.html?'+p.toString()+'#a1-assessment';
 }
-function classroomHref(){try{const p=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}');if(Number(p?.level)===1002)return 'course-guide.html?level=1002'}catch{}return 'sentence-game.html'}
+function classroomHref(){if(!shared&&document.documentElement.dataset.goldyLearningIdentityBarrier==="1"&&!window.GoldyLearningSync?.identityReady?.())return "#";try{const p=JSON.parse(localStorage.getItem('goldy-last-selection-v1-classroom')||'{}');if(Number(p?.level)===1002)return 'course-guide.html?level=1002'}catch{}return 'sentence-game.html'}
 function href(row){if(shared||my&&my.rows.some(r=>r[0]===row[0]))return '#';return row[0]==='practice'?practiceHref():row[0]==='classroom'?classroomHref():row[3]}
 const selectionKey=shared?'goldy.'+shared+'.orbit.selection':'goldy-home-orbit-selection-v1';let index=my?Math.max(0,modes.findIndex(r=>r[0]===my.active)):shared?1:2;try{const saved=my?my.active:sessionStorage.getItem(selectionKey);const n=modes.findIndex(r=>r[0]===saved);if(n>=0)index=n}catch{}
 const track=document.createElement('div');track.className='go-track';track.setAttribute('aria-label','Swipe horizontally');orbit.append(track);
@@ -191,6 +191,6 @@ const companion=home.querySelector('#home-companions');if(companion)companion.ad
 if(companion)new MutationObserver(schedule).observe(companion,{childList:true,subtree:true,attributes:true,attributeFilter:['data-goldy-outfit','data-character']});
 new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['style']});
 for(const e of ['resize','pageshow','load','wm-companions-change'])window.addEventListener(e,schedule);
-for(const e of ['goldy:languagechange','storage'])window.addEventListener(e,()=>{render();schedule()});
+for(const e of ['goldy:languagechange','storage','goldy-learning-identity-ready'])window.addEventListener(e,()=>{render();schedule()});
 if(my){my.mount(home,lower,{practiceHref,classroomHref});if(my.stack)ro.observe(my.stack);window.addEventListener('goldy:english-my-layout',schedule)}render();schedule();
 })();

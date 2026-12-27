@@ -76,12 +76,12 @@ const skills=[
  {id:'reading',cn:'阅读',en:'Reading',ability:'Magic Awakening',abilityCn:'魔法唤醒',target:100,icon:'book'},
  {id:'writing',cn:'写作',en:'Writing',ability:'Guardian Halo',abilityCn:'守护之环',target:100,icon:'pencil'}
 ];
-function pteSummary(data){
+function pteSummary(data,pending=false){
  return `<section class="section angel-skills"><div class="bilingual-head"><h2>English Skill Levels</h2></div><div class="pte-grid">${skills.map(s=>{
- const record=window.WMPracticeAssessment?.summary(s.id);
+ const record=pending?null:window.WMPracticeAssessment?.summary(s.id);
  const score=record?record.score:0,mastered=record?record.mastered:0;
  const gap=Math.round(Math.max(0,100-score)*100)/100;
- return `<button type="button" data-route="${s.id}" class="pte-card ${s.id}"><div class="pte-heading">${icon(s.icon)}<span><strong>${s.ability}</strong></span>${icon('chevron','pte-chevron')}</div><div class="skill-domain">${s.en}</div><div class="progress-track" role="progressbar" aria-label="${s.en} skill progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><span style="width:${score}%"></span></div><div class="pte-detail"><span>Current: ${score.toFixed(2)} / 100</span></div><div class="pte-detail"><strong>Target: 100</strong></div><div class="pte-detail"><span>Gap: ${gap.toFixed(2)}</span></div><div class="pte-detail skill-words"><span>${mastered.toLocaleString('en-US')} / 10,000 Words</span></div></button>`;
+ return `<button type="button" data-route="${s.id}" ${pending?'disabled aria-disabled="true"':''} class="pte-card ${s.id}"><div class="pte-heading">${icon(s.icon)}<span><strong>${s.ability}</strong></span>${icon('chevron','pte-chevron')}</div><div class="skill-domain">${s.en}</div><div class="progress-track" role="progressbar" aria-label="${s.en} skill progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><span style="width:${score}%"></span></div><div class="pte-detail"><span>Current: ${pending?"—":score.toFixed(2)} / 100</span></div><div class="pte-detail"><strong>Target: 100</strong></div><div class="pte-detail"><span>Gap: ${pending?"—":gap.toFixed(2)}</span></div><div class="pte-detail skill-words"><span>${pending?"—":mastered.toLocaleString('en-US')} / 10,000 Words</span></div></button>`;
  }).join('')}</div></section>`;
 }
 
@@ -244,10 +244,14 @@ function wmCurrentWeek(){try{const x=JSON.parse(localStorage.getItem(WM_WEEK_KEY
 function wmSaveWeek(grade,week){try{localStorage.setItem(WM_WEEK_KEY,JSON.stringify({grade,week}))}catch{}}
 let wmQuickMode='learn';
 const storageKey='word-match-home-preview-v1';
-const safeRead=()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch{return {}}};
-const stored=safeRead();
-const data={nickname:typeof stored.nickname==='string'?stored.nickname:'',sound:stored.sound!==false,accent:stored.accent==='en-GB'?'en-GB':'en-US',voiceChoice:typeof stored.voiceChoice==='string'?stored.voiceChoice:'',voiceSpeed:[0.75,0.9,1,1.15,1.3].includes(Number(stored.voiceSpeed))?Number(stored.voiceSpeed):1,learnedWords:Array.isArray(stored.learnedWords)?stored.learnedWords:[],examHistory:Array.isArray(stored.examHistory)?stored.examHistory:[],passedLevels:Array.isArray(stored.passedLevels)?stored.passedLevels:[],
- stage:stored.stage||null,wordsEliminated:Array.isArray(stored.learnedWords)?new Set(stored.learnedWords).size:0,examScores:Array.isArray(stored.examHistory)?stored.examHistory.map(x=>x.score):Array.isArray(stored.examScores)?stored.examScores:[],pteScores:stored.pteScores||{},azureVoice:stored.azureVoice||'',azureChineseVoice:stored.azureChineseVoice||'zh-CN-XiaoxiaoNeural',wordsSeen:Array.isArray(stored.wordsSeen)?stored.wordsSeen:[],studyDays:Array.isArray(stored.studyDays)?stored.studyDays:[],examMistakes:Array.isArray(stored.examMistakes)?stored.examMistakes:[]};
+const homeBarrier=document.documentElement.dataset.goldyLearningIdentityBarrier==="1";
+const homeOwnerReady=()=>!homeBarrier||window.GoldyLearningSync?.identityReady?.()===true;
+const safeRead=()=>{if(!homeOwnerReady())return {};try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch{return {}}};
+const makeHomeData=stored=>({nickname:typeof stored.nickname==='string'?stored.nickname:'',sound:stored.sound!==false,accent:stored.accent==='en-GB'?'en-GB':'en-US',voiceChoice:typeof stored.voiceChoice==='string'?stored.voiceChoice:'',voiceSpeed:[0.75,0.9,1,1.15,1.3].includes(Number(stored.voiceSpeed))?Number(stored.voiceSpeed):1,learnedWords:Array.isArray(stored.learnedWords)?stored.learnedWords:[],examHistory:Array.isArray(stored.examHistory)?stored.examHistory:[],passedLevels:Array.isArray(stored.passedLevels)?stored.passedLevels:[],
+ stage:stored.stage||null,wordsEliminated:Array.isArray(stored.learnedWords)?new Set(stored.learnedWords).size:0,examScores:Array.isArray(stored.examHistory)?stored.examHistory.map(x=>x.score):Array.isArray(stored.examScores)?stored.examScores:[],pteScores:stored.pteScores||{},azureVoice:stored.azureVoice||'',azureChineseVoice:stored.azureChineseVoice||'zh-CN-XiaoxiaoNeural',wordsSeen:Array.isArray(stored.wordsSeen)?stored.wordsSeen:[],studyDays:Array.isArray(stored.studyDays)?stored.studyDays:[],examMistakes:Array.isArray(stored.examMistakes)?stored.examMistakes:[]});
+const data=makeHomeData(safeRead());
+let homeHydrated=homeOwnerReady();
+function hydrateOwnedHome(){if(!homeOwnerReady())return false;if(!homeHydrated){Object.assign(data,makeHomeData(safeRead()));homeHydrated=true;}return true;}
 const authReturnKey='wm-auth-return';
 const signupKey='goldy-auth-pending-verification';
 window.WMAuth={user:null,status:'正在连接账户…',pending:false};
@@ -554,7 +558,8 @@ let cleanup=null;
 let token=0;
 const app=document.getElementById('app');
 
-function meAbilityStats(data){
+function meAbilityStats(data,pending=false){
+ if(pending)return '<nav class="me-home-stats" aria-label="Learning abilities">'+["English Academy","Words Learned","Golden Radiance"].map((label,i)=>'<button disabled aria-disabled="true" class="v57-stat v57-'+["level","score","ability"][i]+'"><b>'+label+'</b><strong class="v57-value">—</strong><div class="v57-progress" aria-hidden="true"><div class="v57-progress-fill"></div></div></button>').join("")+"</nav>";
  const cefr=WMCEFR.forLesson(window.WMClassGroups?.currentLevel());
  let count=window.WMPracticeAssessment?.allSkillsMastered?.()||0;try{count=window.WMLearningStats?.summary('all').total??count}catch{}
  const exams=(Array.isArray(data.examScores)?data.examScores:[]).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100);
@@ -564,10 +569,11 @@ function meAbilityStats(data){
 }
 function drawHome(){
  app.classList.remove('beach-home');
+ const pending=!hydrateOwnedHome();
  const summary={...data,pteScores:{...data.pteScores}};
- for(const skill of skills){const estimate=window.WMPracticeAssessment?.summary(skill.id);if(estimate)summary.pteScores[skill.id]=estimate.score;}
- app.innerHTML=`${header(Boolean(window.WMAuth?.user))}<section class="section me-overview">${document.documentElement.hasAttribute('data-goldy-training-embed')?'':'<div class="me-stage-row"><div id="me-companions" aria-label="My angel and golden egg"></div></div>'}${meAbilityStats(data)}</section>${pteSummary(summary)}`;
- app.querySelector('.me-home-stats')?.after(WMCEFR.renderSteps(WMCEFR.forLesson(WMClassGroups.currentLevel())?.id));
+ if(!pending)for(const skill of skills){const estimate=window.WMPracticeAssessment?.summary(skill.id);if(estimate)summary.pteScores[skill.id]=estimate.score;}
+ app.innerHTML=`${header(Boolean(window.WMAuth?.user))}<section class="section me-overview">${document.documentElement.hasAttribute('data-goldy-training-embed')?'':'<div class="me-stage-row"><div id="me-companions" aria-label="My angel and golden egg"></div></div>'}${meAbilityStats(data,pending)}</section>${pteSummary(summary,pending)}`;
+ if(!pending)app.querySelector('.me-home-stats')?.after(WMCEFR.renderSteps(WMCEFR.forLesson(WMClassGroups.currentLevel())?.id));
  window.dispatchEvent(new Event('goldy-me-render'));
 }
 function fitBeachHome(){
@@ -575,13 +581,14 @@ function fitBeachHome(){
  const style=getComputedStyle(app);const width=app.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);app.style.setProperty('--opening-scenery',getComputedStyle(scene).backgroundImage);const scale=width/852;scene.style.transform='scale('+scale+')';viewport.style.height=(1846*scale)+'px';
 }
 window.addEventListener('resize',fitBeachHome);
-window.addEventListener('pageshow',()=>{if(page==='home'){try{const stored=JSON.parse(localStorage.getItem(storageKey)||'{}');for(const field of ['wordsEliminated','learnedWords','examScores','passedLevels','pteScores'])if(stored[field]!==undefined)data[field]=stored[field]}catch(e){}drawHome()}});
+window.addEventListener('pageshow',()=>{if(page==='home'&&homeOwnerReady()){try{const stored=JSON.parse(localStorage.getItem(storageKey)||'{}');for(const field of ['wordsEliminated','learnedWords','examScores','passedLevels','pteScores'])if(stored[field]!==undefined)data[field]=stored[field]}catch(e){}drawHome()}});
 function drawFallback(route){
  if(page!==route) return;
  const output=subpage(route,data);
  app.innerHTML=route==='journey'?output.replace('__JOURNEY__',journeyPage()):output;
 }
 async function navigate(route){
+ if(!hydrateOwnedHome()&&!["home","login","register"].includes(route))return;
  if(route==='journey'){location.href='growth-road.html';return;}
  if(['listening','speaking','reading','writing'].includes(route)){location.href='./'+route+'.html?v=20';return;}
  ++token; const thisToken=token;
@@ -607,8 +614,9 @@ async function navigate(route){
  else if(route!=='login'&&route!=='register') {app.innerHTML=preview;}
 
 }
-app.addEventListener('change',e=>{if(e.target.id==='accent'){data.accent=e.target.value;data.voiceChoice='';data.azureVoice='';save();navigate('settings')}if(e.target.id==='voiceChoice'){data.voiceChoice=e.target.value;save()}if(e.target.id==='azureVoice'){data.azureVoice=e.target.value;save()}if(e.target.id==='azureChineseVoice'){data.azureChineseVoice=e.target.value;save()}});
+app.addEventListener('change',e=>{if(!hydrateOwnedHome())return;if(e.target.id==='accent'){data.accent=e.target.value;data.voiceChoice='';data.azureVoice='';save();navigate('settings')}if(e.target.id==='voiceChoice'){data.voiceChoice=e.target.value;save()}if(e.target.id==='azureVoice'){data.azureVoice=e.target.value;save()}if(e.target.id==='azureChineseVoice'){data.azureChineseVoice=e.target.value;save()}});
 app.addEventListener('click',e=>{
+ if(!hydrateOwnedHome()&&!['login','register'].includes(page))return;
  const quick=e.target.closest('[data-quick]');if(quick){if(quick.dataset.quick==='match'){window.WordMatchStandalone.open();return;}wmQuickMode='learn';navigate('journey');window.scrollTo({top:0,behavior:'instant'});return;}
  const route=e.target.closest('[data-route]');
  if(route){if(route.dataset.route==='home'&&(page==='login'||page==='register')){const back=globalAccountReturn();if(back){location.assign(back);return;}}navigate(route.dataset.route);window.scrollTo({top:0,behavior:'instant'});return;}const exam=e.target.closest('[data-exam-grade]');if(exam){window.WordMatchOpenExam?.(exam.dataset.examGrade,Number(exam.dataset.examWeek),exam.dataset.examBlock);return;}
@@ -621,12 +629,13 @@ app.addEventListener('click',e=>{
   data.nickname=nick;save();navigate('home');
  }
 });
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({nickname:data.nickname,sound:data.sound,accent:data.accent,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,stage:data.stage,learnedWords:data.learnedWords,examHistory:data.examHistory,passedLevels:data.passedLevels,wordsEliminated:data.wordsEliminated,examScores:data.examScores,pteScores:data.pteScores,azureVoice:data.azureVoice,azureChineseVoice:data.azureChineseVoice,wordsSeen:data.wordsSeen,studyDays:data.studyDays,examMistakes:data.examMistakes}))}catch{}}
+function save(){if(!hydrateOwnedHome())return;try{localStorage.setItem(storageKey,JSON.stringify({nickname:data.nickname,sound:data.sound,accent:data.accent,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,stage:data.stage,learnedWords:data.learnedWords,examHistory:data.examHistory,passedLevels:data.passedLevels,wordsEliminated:data.wordsEliminated,examScores:data.examScores,pteScores:data.pteScores,azureVoice:data.azureVoice,azureChineseVoice:data.azureChineseVoice,wordsSeen:data.wordsSeen,studyDays:data.studyDays,examMistakes:data.examMistakes}))}catch{}}
 function previewVoice(){if(!data.sound||!window.WMMicrosoftVoice)return;const voice=window.__goldyPreviewVoice||(window.__goldyPreviewVoice=new WMMicrosoftVoice(new Audio()));voice.play('Hello Goldy, welcome to your English learning journey.',data.accent||'en-GB',data.voiceSpeed||.9).catch(e=>{const button=document.querySelector('[data-action=voice-test]');if(button)button.setAttribute('aria-label',e.message)})}
 
 // All learning records below are local practice outcomes, not official PTE scores.
 // Only the graded final exam (week 40), never ordinary weekly practice, can advance the learner.
 window.addEventListener('message',e=>{
+ if(!hydrateOwnedHome())return;
  const frame=document.querySelector('iframe[title="PTE分级模拟考试"]');
  if(!frame||e.source!==frame.contentWindow)return;
  const m=e.data;
@@ -643,7 +652,7 @@ window.addEventListener('message',e=>{
  }
  save();
 });
-window.addEventListener('message',e=>{if(e.source!==document.querySelector('iframe[title="V13教学课程"]')?.contentWindow)return;const m=e.data;if(!m||m.source!=='wordmatch-lesson')return;if(m.type==='grade-exam-passed'&&m.week===40&&m.passed===true&&['junior','middle','senior'].includes(m.grade)){const order=['junior','middle','senior'];const idx=order.indexOf(m.grade);if(order.slice(0,idx).every(g=>data.passedLevels.includes(g))&&!data.passedLevels.includes(m.grade)){data.passedLevels.push(m.grade);save();}}if(m.type==='word-seen'&&typeof m.word==='string'){const w=m.word.trim().toLowerCase();if(w&&!data.wordsSeen.includes(w))data.wordsSeen.push(w);const day=new Date().toLocaleDateString('en-CA');if(!data.studyDays.includes(day))data.studyDays.push(day);save();}if(m.type==='week-complete'&&['junior','middle','senior'].includes(m.grade)&&Number.isInteger(m.week)){
+window.addEventListener('message',e=>{if(!hydrateOwnedHome())return;if(e.source!==document.querySelector('iframe[title="V13教学课程"]')?.contentWindow)return;const m=e.data;if(!m||m.source!=='wordmatch-lesson')return;if(m.type==='grade-exam-passed'&&m.week===40&&m.passed===true&&['junior','middle','senior'].includes(m.grade)){const order=['junior','middle','senior'];const idx=order.indexOf(m.grade);if(order.slice(0,idx).every(g=>data.passedLevels.includes(g))&&!data.passedLevels.includes(m.grade)){data.passedLevels.push(m.grade);save();}}if(m.type==='word-seen'&&typeof m.word==='string'){const w=m.word.trim().toLowerCase();if(w&&!data.wordsSeen.includes(w))data.wordsSeen.push(w);const day=new Date().toLocaleDateString('en-CA');if(!data.studyDays.includes(day))data.studyDays.push(day);save();}if(m.type==='week-complete'&&['junior','middle','senior'].includes(m.grade)&&Number.isInteger(m.week)){
   const cur=wmCurrentWeek(),order=['junior','middle','senior'];
   if(cur.grade===m.grade&&cur.week===m.week){
     const next=m.week<40?{grade:m.grade,week:m.week+1}:(order.indexOf(m.grade)<2?{grade:order[order.indexOf(m.grade)+1],week:1}:{grade:'senior',week:40});
@@ -653,6 +662,7 @@ window.addEventListener('message',e=>{if(e.source!==document.querySelector('ifra
 }
 if(m.type==='learned'&&typeof m.word==='string'){const w=m.word.trim().toLowerCase();if(w&&!data.learnedWords.includes(w)){data.learnedWords.push(w);data.wordsEliminated=data.learnedWords.length;save();}}if(m.type==='exam'&&Number.isFinite(m.score)){data.examHistory.push({grade:m.grade,week:m.week,skill:m.skill,score:Math.max(0,Math.min(100,m.score)),at:new Date().toISOString()});data.examScores=data.examHistory.map(x=>x.score);save();}});
 function updateHomeData(update={}){
+ if(!hydrateOwnedHome())return;
  if(Object.hasOwn(update,'stage'))data.stage=update.stage;
  if(Number.isFinite(update.wordsEliminated))data.wordsEliminated=Math.max(0,Math.floor(update.wordsEliminated));
  if(Array.isArray(update.examScores))data.examScores=update.examScores;
@@ -677,11 +687,12 @@ window.WordMatchCreateAzureVoice=(voice,locale,audio=new Audio())=>{
  return new LessonMicrosoftVoice(audio);
 };
 window.WordMatchPreviewAzure=async()=>{try{if(window.WMMicrosoftVoice?.voiceSelection?.()){const voice=window.__goldyPreviewVoice||(window.__goldyPreviewVoice=new WMMicrosoftVoice(new Audio()));await voice.play('Hello, welcome to Goldy AI.','en-US',1);return;}const locale=data.accent,voice=data.azureVoice||(locale==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural');const player=window.WordMatchCreateAzureVoice(voice,locale);try{await player.play('Hello! Welcome to our English learning game.',locale,window.WMGlobalSettings?.getReadingSpeed?.()||1)}finally{player.destroy()}}catch(e){if(e?.name!=='AbortError')alert('微软语音试听失败，请稍后重试。')}};window.WordMatchOpenExam=(g,w,b)=>{const ci={junior:0,middle:1,senior:2}[g]||0;const n=/^\d+-\d+$/.test(b||'')?Number(b.split('-')[0]):ci*40+(Number(w)===20?1:21);location.href='assessment.html?level='+n};window.WordMatchHome={navigate,updateHomeData};window.WordMatchVoiceSettings=()=>{const player=window.WMMicrosoftVoice,chosen=player?.voiceSelection?.();return {accent:chosen?player.effectiveLocale('en-GB'):data.accent,sound:data.sound,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,azureVoice:chosen?player.voiceFor('en-GB'):data.azureVoice||(data.accent==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural'),azureChineseVoice:chosen?player.voiceFor('zh-CN'):data.azureChineseVoice}};
+window.addEventListener('goldy-learning-identity-ready',()=>{if(!homeOwnerReady()){homeHydrated=false;Object.assign(data,makeHomeData({}));if(!['home','login','register'].includes(page)){void navigate('home');return;}}else hydrateOwnedHome();if(page==='home')drawHome()});
 drawHome();
 
 window.addEventListener('pageshow',()=>{if(page==='home')drawHome()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='home')drawHome()});
 for(const name of ['wm-assessment-updated','wm-learning-stats-updated'])window.addEventListener(name,()=>{if(page==='home')drawHome()});
-window.addEventListener('storage',e=>{if(e.key===storageKey){
+window.addEventListener('storage',e=>{if(!homeOwnerReady())return;if(e.key===storageKey){
  const stored=safeRead();
  for(const field of ['wordsEliminated','learnedWords','examHistory','examScores','passedLevels','pteScores','wordsSeen','studyDays','examMistakes']){
   if(stored[field]!==undefined)data[field]=stored[field];

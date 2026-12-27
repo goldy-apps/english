@@ -161,9 +161,9 @@ function mountKindergarten(container,context){
   return html;
  }
  function mkFrame(src,title){let f=document.createElement('iframe');f.title=title;f.style.cssText='border:0;display:block;width:100%;min-height:160px;background:white;';const base=new URL('./',window.location.href).href;f.srcdoc=archiveStageLabels(src).replace('<head>','<head><base href="'+base+'">');return f;}
- function goMap(){if(lessonFrame){lessonFrame.hidden=true;lessonFrame.style.display="none";}if(toMap){toMap.hidden=true;}frame.hidden=false;frame.style.display="block";back.hidden=false;size(frame);window.scrollTo(0,0)}
+ function goMap(){if(lessonFrame){lessonFrame.contentWindow?.goldyStopLegacyCourseVoice?.();lessonFrame.hidden=true;lessonFrame.style.display="none";}if(toMap){toMap.hidden=true;}frame.hidden=false;frame.style.display="block";back.hidden=false;size(frame);window.scrollTo(0,0)}
  function openLesson(week,grade){
-  if(lessonFrame){lessonFrame.remove();toMap?.remove();lessonFrame=null;toMap=null;}
+  if(lessonFrame){lessonFrame.contentWindow?.goldyStopLegacyCourseVoice?.();lessonFrame.remove();toMap?.remove();lessonFrame=null;toMap=null;}
   if(!lessonFrame){
    toMap=document.createElement('button');toMap.className='back';toMap.style.cssText='display:block;margin:12px 0 0;padding:11px 12px;width:100%;border-radius:12px;background:#eadbfa;color:#623594;text-align:center';toMap.textContent='← 返回课程地图';toMap.onclick=goMap;lessonFrame=mkFrame((week===20||week===40)?EXAM_HTML:LESSON_HTML,(week===20||week===40)?'PTE分级模拟考试':'V13教学课程');holder.append(lessonFrame);holder.append(toMap);
 
@@ -224,12 +224,12 @@ function mountKindergarten(container,context){
    mapLink.style.cssText='font-size:12px;padding:5px 8px;border:0;background:transparent;color:#7953ab;display:block;margin:4px 0 8px';
    mapLink.onclick=()=>{wmQuickMode='map';context.navigate('journey')};
    holder.prepend(mapLink);
-   return ()=>{closed=true;try{lessonFrame?.contentWindow?.speechSynthesis?.cancel()}catch(e){}holder.remove()};
+   return ()=>{closed=true;try{lessonFrame?.contentWindow?.goldyStopLegacyCourseVoice?.()}catch(e){}holder.remove()};
  }
  if(wmQuickMode==='map'){openMap();return ()=>{closed=true;holder.remove()};}
  firstStage.addEventListener('click',openMap);
  firstStage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap()}});
- return ()=>{closed=true;try{lessonFrame?.contentWindow?.speechSynthesis?.cancel()}catch(e){}holder.remove()};
+ return ()=>{closed=true;try{lessonFrame?.contentWindow?.goldyStopLegacyCourseVoice?.()}catch(e){}holder.remove()};
 }
 
 
@@ -605,7 +605,7 @@ async function navigate(route){
  if(thisToken!==token){if(result)result();return;}
  if(featureRoot.childNodes.length){app.replaceChildren(featureRoot);cleanup=result;}
  else if(route!=='login'&&route!=='register') {app.innerHTML=preview;}
- if(route==='settings')populateVoices();
+
 }
 app.addEventListener('change',e=>{if(e.target.id==='accent'){data.accent=e.target.value;data.voiceChoice='';data.azureVoice='';save();navigate('settings')}if(e.target.id==='voiceChoice'){data.voiceChoice=e.target.value;save()}if(e.target.id==='azureVoice'){data.azureVoice=e.target.value;save()}if(e.target.id==='azureChineseVoice'){data.azureChineseVoice=e.target.value;save()}});
 app.addEventListener('click',e=>{
@@ -622,10 +622,8 @@ app.addEventListener('click',e=>{
  }
 });
 function save(){try{localStorage.setItem(storageKey,JSON.stringify({nickname:data.nickname,sound:data.sound,accent:data.accent,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,stage:data.stage,learnedWords:data.learnedWords,examHistory:data.examHistory,passedLevels:data.passedLevels,wordsEliminated:data.wordsEliminated,examScores:data.examScores,pteScores:data.pteScores,azureVoice:data.azureVoice,azureChineseVoice:data.azureChineseVoice,wordsSeen:data.wordsSeen,studyDays:data.studyDays,examMistakes:data.examMistakes}))}catch{}}
-function usableVoices(){return ('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith(data.accent.toLowerCase())):[]}
-function populateVoices(){let sel=document.getElementById('voiceChoice');if(!sel)return;const voices=usableVoices();sel.replaceChildren(new Option('自动选择自然声音 · Auto',''));voices.forEach(v=>sel.add(new Option(v.name+(v.localService?' · 系统':' · 在线'),v.voiceURI)));if(voices.some(v=>v.voiceURI===data.voiceChoice))sel.value=data.voiceChoice;else sel.value='';}
 function previewVoice(){if(!data.sound||!window.WMMicrosoftVoice)return;const voice=window.__goldyPreviewVoice||(window.__goldyPreviewVoice=new WMMicrosoftVoice(new Audio()));voice.play('Hello Goldy, welcome to your English learning journey.',data.accent||'en-GB',data.voiceSpeed||.9).catch(e=>{const button=document.querySelector('[data-action=voice-test]');if(button)button.setAttribute('aria-label',e.message)})}
-if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',()=>{if(page==='settings')populateVoices()});
+
 // All learning records below are local practice outcomes, not official PTE scores.
 // Only the graded final exam (week 40), never ordinary weekly practice, can advance the learner.
 window.addEventListener('message',e=>{
@@ -665,7 +663,20 @@ function updateHomeData(update={}){
  else if(!cleanup)drawFallback(page);
 }
 window.addEventListener('wordmatch:data-changed', e=>updateHomeData(e.detail||{}));
-window.WordMatchPreviewAzure=async()=>{try{if(window.WMMicrosoftVoice?.voiceSelection?.()){const voice=window.__goldyPreviewVoice||(window.__goldyPreviewVoice=new WMMicrosoftVoice(new Audio()));await voice.play('Hello, welcome to Goldy AI.','en-US',1);return;}const locale=data.accent;const voice=data.azureVoice||(locale==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural');const response=await fetch(window.wordMatchOnlineTtsUrl+'/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'Hello! Welcome to our English learning game.',locale,voice})});if(!response.ok)throw Error('HTTP '+response.status);const u=URL.createObjectURL(await response.blob());const a=new Audio(u);a.playbackRate=window.WMGlobalSettings?.getReadingSpeed?.()||1;a.onended=()=>URL.revokeObjectURL(u);await a.play()}catch(e){alert('语音试听失败：'+e.message)}};window.WordMatchOpenExam=(g,w,b)=>{const ci={junior:0,middle:1,senior:2}[g]||0;const n=/^\d+-\d+$/.test(b||'')?Number(b.split('-')[0]):ci*40+(Number(w)===20?1:21);location.href='assessment.html?level='+n};window.WordMatchHome={navigate,updateHomeData};window.WordMatchVoiceSettings=()=>{const player=window.WMMicrosoftVoice,chosen=player?.voiceSelection?.();return {accent:chosen?player.effectiveLocale('en-GB'):data.accent,sound:data.sound,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,azureVoice:chosen?player.voiceFor('en-GB'):data.azureVoice||(data.accent==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural'),azureChineseVoice:chosen?player.voiceFor('zh-CN'):data.azureChineseVoice}};
+// Explicit historical Azure lesson roles use the existing shared player and exact existing cache identity.
+window.WordMatchCreateAzureVoice=(voice,locale,audio=new Audio())=>{
+ const Base=window.WMMicrosoftVoice;
+ if(!Base||typeof voice!=='string'||!['zh-CN','en-GB','en-US'].includes(locale))throw Error('Microsoft voice unavailable');
+ const multilingual=Base.multilingualVoices.includes(voice),effective=multilingual?(locale==='zh-CN'?'zh-CN':'en-US'):Base.legacyLocales[voice];
+ if(!effective||effective.split('-')[0]!==locale.split('-')[0])throw Error('Unsupported Microsoft voice or language');
+ const identity=multilingual?voice+'~'+effective:voice;
+ class LessonMicrosoftVoice extends Base {
+  audioKey(text){return {voice,locale:effective,key:new URL('./__microsoft_audio_v6432__/'+identity+'/'+encodeURIComponent(Base.speechText(text)),location.href).href}}
+  getAudio(text,requestedLocale,signal){return super.getAudio(text,effective,signal)}
+ }
+ return new LessonMicrosoftVoice(audio);
+};
+window.WordMatchPreviewAzure=async()=>{try{if(window.WMMicrosoftVoice?.voiceSelection?.()){const voice=window.__goldyPreviewVoice||(window.__goldyPreviewVoice=new WMMicrosoftVoice(new Audio()));await voice.play('Hello, welcome to Goldy AI.','en-US',1);return;}const locale=data.accent,voice=data.azureVoice||(locale==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural');const player=window.WordMatchCreateAzureVoice(voice,locale);try{await player.play('Hello! Welcome to our English learning game.',locale,window.WMGlobalSettings?.getReadingSpeed?.()||1)}finally{player.destroy()}}catch(e){if(e?.name!=='AbortError')alert('微软语音试听失败，请稍后重试。')}};window.WordMatchOpenExam=(g,w,b)=>{const ci={junior:0,middle:1,senior:2}[g]||0;const n=/^\d+-\d+$/.test(b||'')?Number(b.split('-')[0]):ci*40+(Number(w)===20?1:21);location.href='assessment.html?level='+n};window.WordMatchHome={navigate,updateHomeData};window.WordMatchVoiceSettings=()=>{const player=window.WMMicrosoftVoice,chosen=player?.voiceSelection?.();return {accent:chosen?player.effectiveLocale('en-GB'):data.accent,sound:data.sound,voiceChoice:data.voiceChoice,voiceSpeed:data.voiceSpeed,azureVoice:chosen?player.voiceFor('en-GB'):data.azureVoice||(data.accent==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural'),azureChineseVoice:chosen?player.voiceFor('zh-CN'):data.azureChineseVoice}};
 drawHome();
 
 window.addEventListener('pageshow',()=>{if(page==='home')drawHome()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='home')drawHome()});

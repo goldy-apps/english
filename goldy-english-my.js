@@ -3,7 +3,7 @@
 if(window.GoldyHomeContext||window.top!==window.self)return;
 // Memory 0807 settingsGroups and angelGroups, app-specific actions adapted below.
 const groupRows=[
- ['training','训练','Training',[['overview','训练','Training','legacy-home.html?goldyTrainingEmbed=1&v=20261227-0910']]],
+ ['training','训练','Training',[['overview','训练','Training','legacy-home.html?goldyTrainingEmbed=1&v=20261227-1130']]],
  ['ai','AI','AI',[['gemini','密钥','API key'],['gem','Gem','Gem'],['voice','话筒','Microphone'],['local','本地','Local']]],
  ['account','账户','Account',[['identity','账户','Account'],['share','分享','Share'],['about','关于','About'],['contact','联系','Contact'],['rights','产权','IP']]],
  ['settings','设置','Settings',[['theme','主题','Theme'],['language','语言','Language'],['time','时间','Time'],['guide','指引','Guide'],['install','安装','Install'],['voice','语音','Voice'],['shortcuts','快捷入口','Shortcuts']]],

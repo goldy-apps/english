@@ -681,7 +681,7 @@ window.WordMatchCreateAzureVoice=(voice,locale,audio=new Audio())=>{
  if(!effective||effective.split('-')[0]!==locale.split('-')[0])throw Error('Unsupported Microsoft voice or language');
  const identity=multilingual?voice+'~'+effective:voice;
  class LessonMicrosoftVoice extends Base {
-  audioKey(text){return {voice,locale:effective,key:new URL('./__microsoft_audio_v6432__/'+identity+'/'+encodeURIComponent(Base.speechText(text)),location.href).href}}
+  audioKey(text){return {voice,locale:effective,key:new URL('./'+(Base.rawPlaybackTrial?.()?Base.rawAudioNamespace:'__microsoft_audio_v6432__')+'/'+identity+'/'+encodeURIComponent(Base.speechText(text)),location.href).href}}
   getAudio(text,requestedLocale,signal){return super.getAudio(text,effective,signal)}
  }
  return new LessonMicrosoftVoice(audio);

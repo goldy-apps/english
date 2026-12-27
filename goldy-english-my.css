@@ -92,16 +92,17 @@ html[data-english-my] .english-my-content .goldy-profile>.gp-title .gp-back{disp
 html[data-english-my] .english-my-content .goldy-profile{background:transparent}
 
 
-/* Training only: scroll the actual module between the existing header and GA-NAV.
-   Counter the top inset on the original 9:20 world, preserving angel/orbit coordinates.
-   The root scene remains full-screen; no extra panel or vertical safe-area shim. */
+/* English My: keep the original 9:20 world at y=0 and let it scroll underneath
+   the existing transparent header. A header-bottom scrollport plus a negative world
+   margin clipped the original angel head during normal scrolling. Remove both offsets
+   together so the original artwork/menu geometry and bottom navigation stay unchanged. */
 html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary="training"]) #home-stage .v48-scroll{
- top:var(--english-training-header-inset,env(safe-area-inset-top,0px))!important;
+ top:0!important;
  bottom:var(--goldy-nav-height)!important;
  padding-bottom:0!important;
 }
 html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary="training"]) #home-stage .v48-scroll > .v48-world{
- margin-top:calc(0px - var(--english-training-header-inset,env(safe-area-inset-top,0px)))!important;
+ margin-top:0!important;
 }
 /* Keep the original welcome cloud near the angel, never over the training statistics. */
 html[data-english-my] #home-stage[data-english-training-cloud-covered]:has(.english-my-module-stack[data-primary="training"]) #home-view #goldy-angel-speech{visibility:hidden!important}
@@ -123,9 +124,14 @@ html[data-english-my] .english-my-module-stack .memory-angel-edit-controls[hidde
 html[data-english-my] #home-stage #home-view .english-my-sub .memory-angel-tile .go-card[aria-current=true] :is(.go-label,svg){color:var(--go-ink)!important}
 html[data-english-my] #home-stage #home-view .english-my-sub[data-goldy-editing] .memory-angel-tile .go-card{touch-action:none;animation:memory-angel-jiggle .24s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){html[data-english-my] #home-stage #home-view .english-my-sub[data-goldy-editing] .memory-angel-tile .go-card{animation:none!important}}
-html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll{top:var(--english-training-header-inset,env(safe-area-inset-top,0px))!important;bottom:var(--goldy-nav-height)!important;padding-bottom:0!important}
-html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll > .v48-world{margin-top:calc(0px - var(--english-training-header-inset,env(safe-area-inset-top,0px)))!important}
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll{top:0!important;bottom:var(--goldy-nav-height)!important;padding-bottom:0!important}
+html[data-english-my] body.goldy-unified:has(#home-stage .english-my-module-stack[data-primary]:not([data-primary="training"])) #home-stage .v48-scroll > .v48-world{margin-top:0!important}
 html[data-english-my] #home-stage[data-english-my-content-covered]:has(.english-my-module-stack[data-primary]:not([data-primary="training"])) #home-view #goldy-angel-speech{visibility:hidden!important}
 html[data-english-my] .english-my-content[data-module] .english-my-frame[data-english-learning-embed]{border-radius:0}
 html[data-english-my] .english-my-content[data-module] .english-my-frame[data-english-learning-embed]{overflow:hidden}
 html[data-english-my] .english-my-content .memory-privacy-content .gp-back{display:none!important}
+/* Keep the companion behind the scrollable controls, including in edit mode. */
+html[data-english-my] #home-stage #home-view .english-my-module-stack{z-index:20!important}
+html[data-english-my] #home-stage #home-view .english-my-sub.go-menu{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+html[data-english-my] #home-stage #home-view .english-my-sub.go-menu>.memory-angel-tile{flex:0 0 max(53px,15.3%)!important;height:clamp(49px,14cqw,65px);scroll-snap-align:start}
+html[data-english-my] #home-stage #home-view .english-my-sub.go-menu:not([data-goldy-editing]),html[data-english-my] #home-stage #home-view .english-my-sub.go-menu:not([data-goldy-editing]) .go-card{touch-action:pan-y pinch-zoom!important;scroll-snap-type:none!important}

@@ -132,7 +132,7 @@ function renderProfile(route){if(!window.GoldyPersonalCenter){waitInline(()=>!!w
 function exportBackup(host=content){try{const backup=window.GoldyLearningSync.exportOwnedLearningBackup();const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Goldy-English-Learning-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);para(host,'学习记录已生成本地备份文件。','A local learning backup file was generated.')}catch{para(host,'请先登录并确认本人英语同步账户后再导出。','Sign into the verified current English learning account before exporting.')}}
 function statusModule(){title(content,'英语学习记录','English learning records');const p=node('p','english-my-sync-status',syncLabel());p.setAttribute('role','status');content.append(p);para(content,'既有 Goldy Account 学习同步保持不变；只显示真实连接状态。','Existing Goldy Account learning sync is unchanged. This is its actual connection state.');btn(content,'管理账户','Manage account',()=>clickExisting('goldy-global-account-trigger'))}
 
-const ENGLISH_RELEASE='20261227-0910';
+const ENGLISH_RELEASE='20261227-1513';
 function englishFreshUpdateUrl(base,now){const u=new URL('index.html',base);u.searchParams.set('view','me');u.searchParams.set('group','account');u.searchParams.set('release-check',String(now));return u}
 function readFullscreenEvidence(){
  const round=n=>Number.isFinite(n)?String(Math.round(n*10)/10):'—', dims=(w,h)=>round(w)+'×'+round(h);
@@ -193,9 +193,9 @@ function renderLocal(row){
  }
  if(current==='ai'){
   if(id==='gemini'){waitInline(()=>typeof window.GoldyGeminiAuth?.mount==='function',()=>renderGeminiBinding(section));return}
-  if(id==='gem'){section.append(node('p','mt-meta',L('在聊天顶部点击魔法蛋切换 Gemini 或 Gem。','Tap the magic egg at the top of chat to choose Gemini or Gem.')));link(section,'打开 Gem','Open Gem','english-gem.html');return}
+  if(id==='gem'){section.append(node('p','mt-meta',L('在聊天顶部点击魔法蛋切换 Gemini 或 Gem。','Tap the magic egg at the top of chat to choose Gemini or Gem.')));link(section,'打开 Gem','Open Gem','english-gem.html?v='+ENGLISH_RELEASE);return}
   if(id==='voice'){para(section,'点话筒直接录音，再点结束并在本机转成文字；直接点发送可完成录音、转写并发送文字。录音不上传，首次需要下载约41MB本机模型及运行库，后续复用缓存。系统麦克风权限由设备管理；朗读由顶部喇叭控制。','Tap the microphone to record, then tap again to transcribe locally. Tap Send to finish and send the text. Audio is not uploaded; first use downloads a local model and runtime (~41 MB), cached for reuse. Device microphone permission is system-managed; the chat speaker controls read-aloud.');return}
-  if(id==='local'){para(section,'Gem 本地模式使用现有英语规则练习，不自动切换至 Gemini；通用本地模型尚未配置时会明确提示。','Gem Local uses existing English practice rules. It never switches automatically to Gemini; a missing general local model is reported explicitly.');link(section,'打开 Gem','Open Gem','english-gem.html');return}
+  if(id==='local'){para(section,'Gem 本地模式使用现有英语规则练习，不自动切换至 Gemini；通用本地模型尚未配置时会明确提示。','Gem Local uses existing English practice rules. It never switches automatically to Gemini; a missing general local model is reported explicitly.');link(section,'打开 Gem','Open Gem','english-gem.html?v='+ENGLISH_RELEASE);return}
  }
  if(current==='security'&&id==='lock'){para(section,'AI英语尚未接入独立的应用锁屏功能。请使用设备系统的锁屏与解锁保护；现有账号及数据设置保持不变。','English has no connected app-specific screen lock yet. Use your device lock and unlock protection; account and data settings are unchanged.');return}
  if(current==='settings'){

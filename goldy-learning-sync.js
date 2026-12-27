@@ -20,6 +20,9 @@
   const nativeKeys = () => Array.from({length: raw.length}, (_, index) => raw.key(index));
   try{raw.setItem(sequesterKey,'1')}catch{}
   const account = raw.getItem(activeKey) || '';
+  // Opt-in only on audited entry points that defer private rendering.
+  const identityBarrier = document.documentElement?.dataset.goldyLearningIdentityBarrier === '1';
+  let identitySettled = false;
   const storagePrefix = account ? prefix + 'u:' + account + ':' : null;
   const page = location.pathname.split('/').pop() || 'index.html';
   const passive = ['index.html', 'legacy-home.html', 'learning-stats.html'].includes(page);
@@ -44,12 +47,16 @@
   const persist = (key, record) => raw.setItem(storagePrefix + key, JSON.stringify(record));
   const accountKeys = () => nativeKeys().filter(key => key.startsWith(storagePrefix))
     .map(key => key.slice(storagePrefix.length)).filter(isKey);
-  if (account) {
+  const hydrateAccount = () => {
+    if (!account) return;
     for (const key of accountKeys()) {
       const value = getRecord(key).value;
       if (value !== null) view.set(key, value);
     }
-  }
+  };
+  if (!identityBarrier) hydrateAccount();
+  const identityReady = () => valid && identitySettled && scope() === account &&
+    (account ? firebase?.auth.currentUser?.uid === account && authorizedUser?.uid === account : firebase?.auth?.currentUser == null && authorizedUser == null);
 
   function status(next) {
     netState = next;
@@ -90,6 +97,7 @@
     if (uid === account && scope() === account) return;
     // Stop reads/writes from the old page immediately, before any async handler runs.
     valid = false;
+    if(identityBarrier)window.dispatchEvent(new Event('goldy-learning-identity-ready'));
     unsub?.();
     clearTimeout(flushTimer);
     clearTimeout(retryTimer);
@@ -113,7 +121,7 @@
   function readKey(key) {
     key = String(key);
     if (!isKey(key)) return raw.getItem(key);
-    if (!valid || scope() !== account) return null;
+    if (!valid || scope() !== account || (identityBarrier && !identityReady())) return null;
     const value = account ? (view.get(key) ?? null) : raw.getItem(guestKey(key));
     if (matchKey?.(key)) {
       const mirror = catalogKey(key);
@@ -133,6 +141,7 @@
       return;
     }
     if (!valid || scope() !== account) throw new Error('goldy/account-changed');
+    if (identityBarrier && !identityReady()) throw new Error('goldy/account-restoring');
     try {
       if (matchKey?.(key) && value !== null) {
         const mirror=catalogKey(key);
@@ -176,7 +185,7 @@
   // The game uses getItem/setItem/removeItem and key()/length to read its saves.
   function visibleKeys() {
     const keys = nativeKeys().filter(key => !key.startsWith(prefix) && !isKey(key));
-    if (!valid || scope() !== account) return keys;
+    if (!valid || scope() !== account || (identityBarrier && !identityReady())) return keys;
     if (account) return keys.concat([...view.keys()]);
     const guest = nativeKeys().filter(key => key.startsWith(guestPrefix))
       .map(key => key.slice(guestPrefix.length));
@@ -341,12 +350,17 @@
         const auth = sdk.getAuth(app);
         firebase = {app, auth, sdk};
         const onUser = user => {
-          if(window.GoldyAccount?.busy)return;
+          if(window.GoldyAccount?.busy){if(identityBarrier&&(user?.uid||'')!==account){identitySettled=false;window.dispatchEvent(new Event('goldy-learning-identity-ready'));}return;}
           const dialog=document.getElementById('goldy-coachmark');
           if((user?.uid||'')!==account&&dialog&&!dialog.hidden&&dialog.dataset.accountView){try{sessionStorage.setItem('goldy.english.resume-shared-account','1')}catch{}}
           authorizedUser = user;
-          if ((user?.uid || '') !== account) changeAccount(user?.uid || '');
-          else if (user) {
+          if ((user?.uid || '') !== account) {identitySettled = false; changeAccount(user?.uid || '');}
+          else {
+            if (identityBarrier && !identitySettled) hydrateAccount();
+            identitySettled = true;
+            if (identityBarrier) window.dispatchEvent(new Event('goldy-learning-identity-ready'));
+          }
+          if (user && (identityBarrier ? identityReady() : user.uid === account)) {
             status(navigator.onLine ? 'connecting' : 'offline');
             void openCloud();
           }
@@ -414,9 +428,10 @@
   window.addEventListener('storage', event => {
     if (event.key === activeKey && scope() !== account) {
       valid = false;
+      if(identityBarrier)window.dispatchEvent(new Event('goldy-learning-identity-ready'));
       unsub?.();
       reloadPage();
-    } else if (account && valid && event.key?.startsWith(storagePrefix)) {
+    } else if (account && valid && (!identityBarrier || identityReady()) && event.key?.startsWith(storagePrefix)) {
       const key = event.key.slice(storagePrefix.length);
       if (!isKey(key)) return;
       const saved = getRecord(key);
@@ -435,12 +450,13 @@
   document.addEventListener('DOMContentLoaded', () => { if (refreshPending) notice(); });
   window.addEventListener('offline', () => { if (account) status('offline'); });
   window.addEventListener('pageshow', event => {
-    if (scope() !== account || (event.persisted && refreshPending)) reloadPage();
+    if (scope() !== account || (event.persisted && refreshPending)) {if(identityBarrier){valid=false;window.dispatchEvent(new Event('goldy-learning-identity-ready'))}reloadPage();}
     else if (account && event.persisted) scheduleFlush(0);
   });
   window.GoldyLearningSync = {
     connect, legacyAvailable, importLegacy, calendarDay,
-    isCurrentAccount: uid => valid && Boolean(uid) && uid === account && uid === scope(),
+    identityReady,
+    isCurrentAccount: uid => valid && Boolean(uid) && uid === account && uid === scope() && (!identityBarrier || identityReady()),
     state: () => netState,
     exportOwnedLearningBackup(){
       if(!authorized())throw Error('Verified current learning account required');

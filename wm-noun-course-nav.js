@@ -46,9 +46,12 @@ function usesInlineTitle(pathname,p,hash){
  const part=Number(p.get('nounPart')||6);
  return part===6||!Object.hasOwn(names,part);
 }
-if(document.body?.classList.contains('a1-classroom')&&usesInlineTitle(location.pathname,query(),location.hash)){
- document.body.setAttribute('data-goldy-title-inline','');
+function syncClassroomTitle(){
+ if(!document.body?.classList.contains('a1-classroom'))return;
+ const ready=document.documentElement.dataset.goldyLearningIdentityBarrier!=='1'||window.GoldyLearningSync?.identityReady?.()===true;
+ document.body.toggleAttribute('data-goldy-title-inline',ready&&usesInlineTitle(location.pathname,query(),location.hash));
 }
+if(document.documentElement.dataset.goldyLearningIdentityBarrier==='1'&&document.body?.classList.contains('a1-classroom'))window.addEventListener('goldy-learning-identity-ready',syncClassroomTitle);syncClassroomTitle();
 
 window.WMNounCourseNav={headingCode,heading,trainingId,trainingPart,trainingHref,names,guide,page,displayed,isA1,title,path,entries,key,decode,road,shortNames,shortParts,shortTopic,shortTitle,mountPicker};
 })();

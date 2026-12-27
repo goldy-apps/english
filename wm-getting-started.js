@@ -448,7 +448,7 @@ const newContextMeanings={
  "we": "我们",
  "why": "为什么"
 };
-coverageGlosses.ai='人工智能（artificial intelligence）';
+coverageGlosses.ai='名词：人工智能（artificial intelligence）';
 const coverageSources=[titleEn,"Interface Vocabulary","What does mean Question of",...brandRows.map(row=>row[0]),...sections.flatMap(([title,,rows])=>[title,...rows.map(([en])=>en)]),...cards.map(([en])=>en),...interfaceTerms.map(([en])=>en),...knowledgeQuestions.flatMap(q=>[q[0],...q[2]])];
 const covered=new Set(practice.word.map(w=>w.en.toLowerCase()));
 const coverageContexts=new Map();

@@ -1,5 +1,6 @@
 /* New Lesson 2 renderer. The shared training footer is not reimplemented. */
 (()=>{'use strict';
+function boot(){
 const data=window.WMCourseGuideData, audio=window.WMA1Audio;
 const root=document.getElementById('root'),nav=window.WMNounCourseNav;
 if(!data||!root||!audio||!nav)throw Error('Lesson 2 dependencies missing');
@@ -66,6 +67,7 @@ window.WMClassroomTrainingFooter.mount(root,{number:1002,complete:data.complete}
 if(location.hash==='#a1-assessment')openPractice();
 window.addEventListener('hashchange',()=>{if(location.hash==='#a1-assessment')openPractice();});
 window.addEventListener('pagehide',()=>{cleanup?.();stop();});
+window.addEventListener('goldy-learning-identity-ready',()=>{if(document.documentElement.dataset.goldyLearningIdentityBarrier==='1'&&!window.GoldyLearningSync?.identityReady?.()){cleanup?.();stop();}});
 function displayedPracticeQuestion(index){
  const source=practiceQuestions[index];if(!source)return null;
  const q=[source[0],source[1],[...source[2]],source[3]];
@@ -165,4 +167,6 @@ function renderPractice(panel,mk,{speak,stopActive}){
  draw();return ()=>{clearTimeout(timer);stopActive();};
 }
 
+}
+if(document.documentElement.dataset.goldyLearningIdentityBarrier==='1')window.GoldyClassroomIdentity.run(boot);else boot();
 })();

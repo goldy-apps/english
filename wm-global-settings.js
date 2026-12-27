@@ -28,7 +28,7 @@
   function updateControls() {
     document.querySelectorAll('[data-goldy-speed]').forEach(input => { input.value = speed.toFixed(1); });
     document.querySelectorAll('[data-goldy-speed-value]').forEach(output => { output.textContent = speed.toFixed(1) + '×'; });
-    document.querySelectorAll('[data-goldy-multi-voice]').forEach(input=>{input.value=window.WMMicrosoftVoice?.multilingualVoice?.()||''});
+    document.querySelectorAll('[data-goldy-multi-voice]').forEach(input=>{input.value=window.WMMicrosoftVoice?.voiceSelection?.()||''});
   }
   function setSpeed(value) {
     speed = clampSpeed(value);
@@ -41,12 +41,12 @@
     window.dispatchEvent(new CustomEvent('goldy:reading-speedchange', { detail: { speed } }));
     return speed;
   }
-  const MULTILINGUAL_CHOICES=[['','沿用原有声音 · Keep current voices'],['zh-CN-XiaoxiaoMultilingualNeural','晓晓 · Xiaoxiao'],['zh-CN-XiaoyouMultilingualNeural','晓悠 · Xiaoyou'],['zh-CN-YunyiMultilingualNeural','云逸 · Yunyi'],['zh-CN-YunfanMultilingualNeural','云帆 · Yunfan']];
+  const MULTILINGUAL_CHOICES=[['','沿用原有声音 · Keep current voices'],['zh-CN-XiaoxiaoMultilingualNeural','晓晓 · Xiaoxiao（中英双语 Bilingual）'],['zh-CN-XiaoyouMultilingualNeural','晓悠 · Xiaoyou（中英双语 Bilingual）'],['zh-CN-YunyiMultilingualNeural','云逸 · Yunyi（中英双语 Bilingual）'],['zh-CN-YunfanMultilingualNeural','云帆 · Yunfan（中英双语 Bilingual）'],['zh-CN-XiaoxiaoNeural','晓晓 · Xiaoxiao（原普通话 Mandarin）'],['zh-CN-XiaoyiNeural','晓伊 · Xiaoyi（原普通话 Mandarin）'],['zh-CN-YunxiNeural','云希 · Yunxi（原普通话 Mandarin）'],['zh-CN-YunjianNeural','云健 · Yunjian（原普通话 Mandarin）'],['en-GB-SoniaNeural','Sonia（原英式英语 British English）'],['en-GB-RyanNeural','Ryan（原英式英语 British English）'],['en-US-JennyNeural','Jenny（原美式英语 US English）'],['en-US-AriaNeural','Aria（原美式英语 US English）'],['en-US-GuyNeural','Guy（原美式英语 US English）']];
   let previewPlayer=null;
   function voiceControlsMarkup(){
     if(window.WMMicrosoftVoice?.voiceApp?.()!=='english')return '';
-    const selected=window.WMMicrosoftVoice.multilingualVoice();
-    return `<section class="gws-speed" aria-label="双语朗读音色 · Bilingual reading voice"><strong>双语朗读音色 · Bilingual voice</strong><p class="gws-note">同一声音朗读普通话及美式英语 · Mandarin and US English</p><select data-goldy-multi-voice aria-label="双语朗读音色 · Bilingual reading voice" style="width:100%;min-height:40px;margin:6px 0;font:inherit;border-radius:8px;padding:6px">${MULTILINGUAL_CHOICES.map(([v,label])=>`<option value="${v}" ${selected===v?'selected':''}>${label}</option>`).join('')}</select><div style="display:flex;gap:6px"><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="zh-CN">试听中文</button><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="en-US">Preview English</button></div><p class="gws-note" data-goldy-voice-status role="status" aria-live="polite"></p></section>`;
+    const selected=window.WMMicrosoftVoice.voiceSelection();
+    return `<section class="gws-speed" aria-label="朗读音色 · Reading voice"><strong>朗读音色 · Reading voice</strong><p class="gws-note">双语音色用同一声音；原单语音色仅在对应语言使用，另一语言沿用原自动配音。 · Bilingual voices use one voice; original single-language voices use the original automatic voice for the other language.</p><select data-goldy-multi-voice aria-label="朗读音色 · Reading voice" style="width:100%;min-height:40px;margin:6px 0;font:inherit;border-radius:8px;padding:6px">${MULTILINGUAL_CHOICES.map(([v,label])=>`<option value="${v}" ${selected===v?'selected':''}>${label}</option>`).join('')}</select><div style="display:flex;gap:6px"><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="zh-CN">试听中文</button><button class="gws-reset" style="flex:1;margin:0" type="button" data-goldy-voice-preview="en-US">Preview English</button></div><p class="gws-note" data-goldy-voice-status role="status" aria-live="polite"></p></section>`;
   }
   async function previewSelectedVoice(button){
     const voice=window.WMMicrosoftVoice;if(voice?.voiceApp?.()!=='english')return;
@@ -147,7 +147,7 @@
     return;
   }
 
-  document.addEventListener('change',event=>{if(!event.target.matches('[data-goldy-multi-voice]'))return;const voice=window.WMMicrosoftVoice;if(voice?.voiceApp?.()!=='english')return;previewPlayer?.destroy();previewPlayer=null;if(!voice.setMultilingualVoice(event.target.value)){const status=event.target.closest('section')?.querySelector('[data-goldy-voice-status]');if(status)status.textContent='未保存，请重试 · Not saved';}updateControls();});
+  document.addEventListener('change',event=>{if(!event.target.matches('[data-goldy-multi-voice]'))return;const voice=window.WMMicrosoftVoice;if(voice?.voiceApp?.()!=='english')return;previewPlayer?.destroy();previewPlayer=null;if(!voice.setVoiceSelection(event.target.value)){const status=event.target.closest('section')?.querySelector('[data-goldy-voice-status]');if(status)status.textContent='未保存，请重试 · Not saved';}updateControls();});
   document.addEventListener('input', event => {
     if (event.target.matches('[data-goldy-speed]')) setSpeed(event.target.value);
   });
@@ -161,6 +161,7 @@
     }
   }, true);
   window.addEventListener('storage', event => {
+    if (event.key==='goldy.audio.multilingual.voice.v1:english'){updateControls();return;}
     if (event.key !== STORAGE_KEY) return;
     speed = readSpeed();
     updateControls();

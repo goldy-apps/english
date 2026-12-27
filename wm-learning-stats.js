@@ -157,11 +157,12 @@ function saveGoals(values){
  window.dispatchEvent(new Event('wm-learning-stats-updated'));
 }
 function safeSync(){
+ if(document.documentElement?.dataset.goldyLearningIdentityBarrier==='1'&&!window.GoldyLearningSync?.identityReady?.())return;
  try{sync();recoveredActivity();}catch(error){console.warn('Learning statistics could not be saved.',error);}
 }
 const isProgressKey=key=>typeof key==='string'&&(key===activityKey||key.startsWith('wm-study-learned-')||key.startsWith('wm-listening-learned-v6444')||key.startsWith('wm-study-order-v6460-'));
 window.WMLearningStats={summary,summaries,saveGoals,sync,day,words,recordWord,isProgressKey};
-for(const event of ['wm-study-updated','pageshow'])window.addEventListener(event,safeSync);
+for(const event of ['wm-study-updated','pageshow','goldy-learning-identity-ready'])window.addEventListener(event,safeSync);
 window.addEventListener('storage',event=>{
  if(isProgressKey(event.key))safeSync();
 });

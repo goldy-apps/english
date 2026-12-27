@@ -73,15 +73,25 @@
     return {...state, level: Number.isInteger(state.level) ? state.level + added : state.level};
   }
   const scoped = (key, convert) => copy(key + '::' + previousId, key + '::' + id, convert);
-  scoped('wm-sentences-v9-progress', classroomState);
-  scoped('wm-journey-game-progress-v21', records => shifted(records, 0, classroomState));
-  scoped('wm-wordmatch-v35', state => ({
-    ...state,
-    level: Number.isInteger(state.level) ? state.level + added : state.level,
-    completed: shifted(state.completed, 1, value => value),
-    rounds: shifted(state.rounds, 1, round => ({...round, level: round.level + added, courseId: id}))
-  }));
-  copy('wm-journey-selection-v21', selectionKey, level => Number.isInteger(level) && level >= 1 && level <= 811 ? level + added : 1);
+  // Public catalog definitions are immediately available; private key migration
+  // participates only on opted-in, fully restored account pages.
+  const barrier=document.documentElement?.dataset.goldyLearningIdentityBarrier==='1';
+  let migrated=false;
+  function migrateOwnedProgress(){
+    if(migrated||barrier&&!window.GoldyLearningSync?.identityReady?.())return;
+    migrated=true;
+    scoped('wm-sentences-v9-progress', classroomState);
+    scoped('wm-journey-game-progress-v21', records => shifted(records, 0, classroomState));
+    scoped('wm-wordmatch-v35', state => ({
+      ...state,
+      level: Number.isInteger(state.level) ? state.level + added : state.level,
+      completed: shifted(state.completed, 1, value => value),
+      rounds: shifted(state.rounds, 1, round => ({...round, level: round.level + added, courseId: id}))
+    }));
+    copy('wm-journey-selection-v21', selectionKey, level => Number.isInteger(level) && level >= 1 && level <= 811 ? level + added : 1);
+  }
+  if(barrier)window.addEventListener('goldy-learning-identity-ready',migrateOwnedProgress);
+  migrateOwnedProgress();
   function read(key) {
     try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
   }

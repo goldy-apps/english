@@ -1,4 +1,8 @@
-(()=>{'use strict';const J=window.WMJourney,C=window.WMSkillCore,$=id=>document.getElementById(id),p=new URLSearchParams(location.search),n=J.integer(p.get('level')||p.get('block')||J.selected()),block=J.block(n),units=window.WMUnifiedCourseData.units.slice(block.start-1,block.end),completeRange=units.length===block.end-block.start+1;
+(()=>{
+'use strict';
+const pane=document.querySelector('.assessment-page'),barrier=document.documentElement?.dataset.goldyLearningIdentityBarrier==='1';
+if(!pane)return;
+function boot(){'use strict';const J=window.WMJourney,C=window.WMSkillCore,$=id=>document.getElementById(id),p=new URLSearchParams(location.search),n=J.integer(p.get('level')||p.get('block')||J.selected()),block=J.block(n),units=window.WMUnifiedCourseData.units.slice(block.start-1,block.end),completeRange=units.length===block.end-block.start+1;
 const loc=J.level(n),voice=new WMMicrosoftVoice($('exam-audio'));$('exam-back').href='level-activities.html?level='+n;$('exam-return').href='level-road.html?stage='+loc.stage.id+'&group='+Math.floor(loc.classIndex/3);$('exam-title').replaceChildren(document.createTextNode(block.kind));const subtitle=document.createElement('small');subtitle.textContent=block.kindEn;$('exam-title').append(subtitle);$('exam-range').textContent='第'+block.start+'—'+block.end+'关 · Levels '+block.start+'–'+block.end;
 if(!units.length){$('exam-question').textContent='本阶段内容待编排 · Coming later';document.querySelector('.assessment-tools').hidden=true;return}
 $('exam-note').textContent='10 questions from Levels '+block.start+'–'+block.end+' · 满分100分，60分通过。';
@@ -47,4 +51,28 @@ for(const [id,icon,label] of [
 ]) WMStudyIcons.set($(id),icon,label);
 dictation=new WMPracticeUI.Dictation({field,button:$('exam-mic'),status:$('exam-status'),target:()=>questions[index]?.en||'',onText:(text,final)=>{if(final&&C.normalize(text)===C.normalize(questions[index].en))answer(true)},onUnavailable:()=>entry.show(true)});
 $('exam-mic').onclick=()=>{if(locked)return;voiceToken++;voice.stop();entry.show(false);dictation.start()};window.addEventListener('pagehide',()=>{stop();entry.destroy()});draw();
+
+window.addEventListener('goldy-learning-identity-ready',()=>{if(!window.GoldyLearningSync?.identityReady?.()){stop();}});
+
+}
+if(!barrier){boot();return;}
+const hint=document.createElement('p');hint.setAttribute('role','status');hint.style.cssText='text-align:center;padding:18px 12px;color:inherit;';pane.before(hint);
+let started=false,gateApplied=false,oldAria=null;
+const privacyStyle=document.createElement('style');privacyStyle.textContent='[data-goldy-learning-pending],[data-goldy-learning-pending] *{visibility:hidden!important;pointer-events:none!important}';document.head.append(privacyStyle);
+function settle(){
+ const ready=window.GoldyLearningSync?.identityReady?.()===true;
+ if(!ready){
+  if(!gateApplied){gateApplied=true;oldAria=pane.getAttribute('aria-hidden');pane.setAttribute('data-goldy-learning-pending','1');pane.setAttribute('aria-hidden','true');}hint.hidden=false;
+  const status=window.GoldyLearningSync?.state?.();hint.textContent=['error','offline','config-error'].includes(status)?'账户恢复暂不可用，原记录保留，请刷新重试。 · Account restoration unavailable; local data retained. Refresh to retry.':'正在恢复账户… · Restoring account…';
+  return;
+ }
+ if(gateApplied){gateApplied=false;pane.removeAttribute('data-goldy-learning-pending');if(oldAria===null)pane.removeAttribute('aria-hidden');else pane.setAttribute('aria-hidden',oldAria);}
+ hint.hidden=true;
+ if(!started){started=true;boot();}
+}
+window.addEventListener('goldy-learning-identity-ready',settle);
+window.addEventListener('goldy-learning-sync-status',settle);
+window.addEventListener('goldy:account-state',settle);
+settle();
 })();
+

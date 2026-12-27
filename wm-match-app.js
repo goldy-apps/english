@@ -1,5 +1,9 @@
 /* UI, pronunciation and effects for the independent Word Match game. */
-(()=>{'use strict';
+(()=>{
+'use strict';
+const pane=document.querySelector('#match-game'),barrier=document.documentElement?.dataset.goldyLearningIdentityBarrier==='1';
+if(!pane)return;
+function boot(){'use strict';
 const DATA=window.WMMatchData,Engine=window.WMMatchEngine,KEY=DATA?.courseId?'wm-wordmatch-v35::'+DATA.courseId:'wm-wordmatch-v35',root=document.getElementById('match-game');if(!root||!DATA||!Engine)return;
 const $=id=>document.getElementById(id),stage=root.querySelector('.match-stage'),board=$('board'),effects=$('effects');
 let store;try{store=JSON.parse(localStorage.getItem(KEY)||'null');if(!store){const legacy=JSON.parse(localStorage.getItem('wm-wordmatch-v35')||localStorage.getItem('wm-wordmatch-v32')||'{}');const previous=DATA.courseId?{total:legacy.total,bestCombo:legacy.bestCombo,pronunciation:legacy.pronunciation,effects:legacy.effects}:legacy;store={...previous,rounds:{}}}}catch{}if(!store||typeof store!=='object'||Array.isArray(store))store={};store.rounds=store.rounds&&typeof store.rounds==='object'?store.rounds:{};store.completed=store.completed&&typeof store.completed==='object'?store.completed:{};store.total=Number.isSafeInteger(store.total)?store.total:0;store.bestCombo=Number.isSafeInteger(store.bestCombo)?store.bestCombo:0;store.pronunciation=store.pronunciation!==false;store.effects=store.effects!==false;
@@ -426,5 +430,29 @@ const resizeObserver=window.ResizeObserver?new ResizeObserver(scheduleCardFit):n
 resizeObserver?.observe(board);
 window.addEventListener('resize',scheduleCardFit,{passive:true});
 document.fonts?.ready.then(scheduleCardFit);window.addEventListener('pagehide',()=>{session++;save();stopSpeech();stopApplause();resizeObserver?.disconnect();if(pendingFit){cancelAnimationFrame(pendingFit);pendingFit=0;}});window.addEventListener('pageshow',e=>{if(e.persisted){resizeObserver?.observe(board);scheduleCardFit();}});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopApplause();}});load(initial);
+
+window.addEventListener('goldy-learning-identity-ready',()=>{if(!window.GoldyLearningSync?.identityReady?.()){session++;stopSpeech();stopApplause();}});
+
+}
+if(!barrier){boot();return;}
+const hint=document.createElement('p');hint.setAttribute('role','status');hint.style.cssText='text-align:center;padding:18px 12px;color:inherit;';pane.before(hint);
+let started=false,gateApplied=false,oldAria=null;
+const privacyStyle=document.createElement('style');privacyStyle.textContent='[data-goldy-learning-pending],[data-goldy-learning-pending] *{visibility:hidden!important;pointer-events:none!important}';document.head.append(privacyStyle);
+function settle(){
+ const ready=window.GoldyLearningSync?.identityReady?.()===true;
+ if(!ready){
+  if(!gateApplied){gateApplied=true;oldAria=pane.getAttribute('aria-hidden');pane.setAttribute('data-goldy-learning-pending','1');pane.setAttribute('aria-hidden','true');}hint.hidden=false;
+  const status=window.GoldyLearningSync?.state?.();hint.textContent=['error','offline','config-error'].includes(status)?'账户恢复暂不可用，原记录保留，请刷新重试。 · Account restoration unavailable; local data retained. Refresh to retry.':'正在恢复账户… · Restoring account…';
+  return;
+ }
+ if(gateApplied){gateApplied=false;pane.removeAttribute('data-goldy-learning-pending');if(oldAria===null)pane.removeAttribute('aria-hidden');else pane.setAttribute('aria-hidden',oldAria);}
+ hint.hidden=true;
+ if(!started){started=true;boot();}
+}
+window.addEventListener('goldy-learning-identity-ready',settle);
+window.addEventListener('goldy-learning-sync-status',settle);
+window.addEventListener('goldy:account-state',settle);
+settle();
 })();
+
 

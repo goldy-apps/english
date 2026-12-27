@@ -140,7 +140,7 @@ function applyEngine(mode){if(!['autonomous','gemini-collab'].includes(mode))ret
 async function requestEngine(mode){
  if(controller||switching||!session||window.GoldyGemInput?.canFinish?.())return false;
  panel.hidden=true;switching=true;syncEngine();
- try{const result=await window.parent.GoldyEnglishGemHost?.selectMode(window,mode);
+ try{const result=await (window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.selectMode(window,mode);
  if(result==='selected')return applyEngine(mode);
  if(result==='binding'||result==='unavailable-notified')return false;
  notify(t('暂时无法切换引擎，请稍后重试。','Cannot switch engines right now. Try again.'));return false}
@@ -175,6 +175,8 @@ function state(name){
 let activeSpeakBtn=null,voicePlayer=null,pendingSpeak=null;
 // The parent supplies only the active verified Memory account; no tokens persist in this iframe.
 
+window.addEventListener('goldy:voice-selectionchange',()=>stopSpeech());
+window.addEventListener('storage',e=>{if(['goldy.audio.multilingual.voice.v1:english','goldy.audio.voice-pair.v1:english'].includes(e.key))stopSpeech()});
 function stopSpeech(){
   pendingSpeak=null;
   try{voicePlayer?.stop();window.GoldyPrivateVoice?.reset?.()}catch{}
@@ -210,7 +212,8 @@ function makeActBar(text,publicText=false){
       if(/^第 .*段 · 跟读/.test(line))continue;
       const locale=/[\u3400-\u9fff]/.test(line)?'zh-CN':'en-GB';
       // Keep Unicode characters intact at the original 1000-character chunk limit.
-      const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});
+      if(window.WMMicrosoftVoice.voicePair?.())items.push(...window.WMMicrosoftVoice.narrationItems(line,locale));
+      else{const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});}
     }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     if(!voicePlayer.unlockURL)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
@@ -323,7 +326,7 @@ async function submit(voiceText=null,voiceEngine=null){
   }
 }
 
-input.addEventListener('focus',()=>window.parent.GoldyEnglishGemHost?.composerFocus(window,true));input.addEventListener('blur',()=>window.parent.GoldyEnglishGemHost?.composerFocus(window,false));
+input.addEventListener('focus',()=>(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.composerFocus(window,true));input.addEventListener('blur',()=>(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.composerFocus(window,false));
 input.addEventListener('input',()=>{if(current==='sleep')state('chat');else resetIdleSleep();saveDraft(session?.uid||null,input.value);resize();update()});
 // Chat is one standalone editor, not a multi-field web form. Preserve the actual send action.
 send.addEventListener('click',()=>void submit());
@@ -336,7 +339,7 @@ document.addEventListener('pointerdown',()=>document.documentElement.removeAttri
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.setAttribute('data-eg-hardware-focus','')},true);
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();void submit()}});
 q('[data-new]').addEventListener('click',()=>{if(switchThread(null,{create:true}))panel.hidden=true});
-q('[data-settings]')?.addEventListener('click',()=>{panel.hidden=true;window.parent.GoldyEnglishGemHost?.openSettings(window,'settings')});
+q('[data-settings]')?.addEventListener('click',()=>{panel.hidden=true;(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.openSettings(window,'settings')});
 function setTaskAction(a){
   if(a!=='hover'&&a!=='hold_egg')return;
   taskAction=a;root.dataset.taskAction=a;
@@ -382,7 +385,7 @@ window.GoldyGem=Object.freeze({
     verifiedCaps.clear();
     if(capabilities.includes('text'))verifiedCaps.add('text');
     const saved=loadThreads(session.uid);threads=saved.threads;conversationId=saved.active;storeInvalid=!!saved.invalid;ensureThread();persistThreads();
-    applyEngine(window.parent.GoldyEnglishGemHost?.getMode?.(window)||'autonomous');autoSpeak=readStored(session.uid,voiceKey(session.uid),'0')==='1'&&!!window.GoldyPrivateVoice?.hasConsent?.(window.GoldyEnglishGemHost?.voiceAccount(window)?.uid);if(autoSpeak&&!voicePlayer&&window.GoldyAudio)voicePlayer=new window.GoldyAudio({privateProvider:window.GoldyPrivateVoice?.getAudio});syncAutoSpeak();
+    applyEngine((window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.getMode?.(window)||'autonomous');autoSpeak=readStored(session.uid,voiceKey(session.uid),'0')==='1'&&!!window.GoldyPrivateVoice?.hasConsent?.(window.GoldyEnglishGemHost?.voiceAccount(window)?.uid);if(autoSpeak&&!voicePlayer&&window.GoldyAudio)voicePlayer=new window.GoldyAudio({privateProvider:window.GoldyPrivateVoice?.getAudio});syncAutoSpeak();
     input.value=loadDraft(session.uid);resize();activeThread()?.messages.forEach(m=>{if(m&&typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});scrollToLatest();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();renderThreads();
     notice.textContent=storeInvalid?t('历史数据格式待核对，未覆盖原件。','Saved history needs verification; originals not overwritten.'):verifiedCaps.has('text')?'':t('英语对话暂未就绪','English chat not ready');
     syncOnboardCard();syncAuthStatus();update();welcomeAngel();
@@ -399,7 +402,7 @@ window.GoldyGem=Object.freeze({
 
 // ---- 9:20 UI Controls (history drawer, bilingual toggle, host auth status dialog) ----
 const histPanel=q('.gem-history-panel'), histList=q('[data-history-list]');
-function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}syncLatestButton()}
+function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;const nav=document.getElementById('goldy-nav');if(nav){nav.inert=!!show;nav.style.visibility=show?'hidden':'';}q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}syncLatestButton()}
 q('[data-history]')?.addEventListener('click',()=>showDrawer(histPanel.hidden));
 q('[data-history-close]')?.addEventListener('click',()=>showDrawer(false));
 q('[data-drawer-backdrop]')?.addEventListener('click',()=>showDrawer(false));
@@ -407,7 +410,7 @@ q('[data-drawer-new]')?.addEventListener('click',()=>{if(switchThread(null,{crea
 q('[data-chat-search]')?.addEventListener('click',()=>{showDrawer(true);const field=q('[data-history-search]');if(field){field.hidden=false;field.focus();renderThreads()}});
 q('[data-drawer-search]')?.addEventListener('click',()=>{const field=q('[data-history-search]');field.hidden=!field.hidden;if(!field.hidden)field.focus();else{field.value='';renderThreads()}});
 q('[data-history-search]')?.addEventListener('input',renderThreads);
-q('[data-drawer-settings]')?.addEventListener('click',()=>{showDrawer(false);window.parent.GoldyEnglishGemHost?.openSettings(window,'settings')});
+q('[data-drawer-settings]')?.addEventListener('click',()=>{showDrawer(false);(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.openSettings(window,'settings')});
 function syncAutoSpeak(){const b=q('[data-auto-speak]');b?.setAttribute('aria-pressed',String(autoSpeak));b?.setAttribute('aria-label',autoSpeak?t('关闭自动朗读','Turn off auto-read'):t('开启自动朗读','Turn on auto-read'))}
 function enableAutoSpeak(){const u=window.GoldyEnglishGemHost?.voiceAccount(window);if(!session||!u?.uid||!u.emailVerified||!window.GoldyPrivateVoice?.allowConsent){notice.textContent=t('请先登录已验证的 Goldy Account。','Sign in to a verified Goldy Account first.');return}window.GoldyPrivateVoice.allowConsent(u.uid);autoSpeak=true;writeStored(session.uid,voiceKey(session.uid),'1');syncAutoSpeak();if(!voicePlayer&&window.GoldyAudio)voicePlayer=new window.GoldyAudio({privateProvider:window.GoldyPrivateVoice?.getAudio});voicePlayer?.unlock()}
 q('[data-auto-speak]')?.addEventListener('click',()=>{
@@ -428,7 +431,7 @@ function applyLanguage(value){
  for(const [sel,z,e] of uiLabels){const b=q(sel);if(b){b.setAttribute('aria-label',t(z,e));if(sel==='[data-history-close]')b.textContent=t(z,e)}}
  if(jumpLatest){const label=t('回到最新消息','Jump to latest message');jumpLatest.setAttribute('aria-label',label);jumpLatest.title=label}syncAutoSpeak();syncEngine();renderThreads();syncOnboardCard();
 }
-q('[data-lang]')?.addEventListener('click',()=>{const value=isZh()?'en':'zh';const host=window.parent?.GoldyEnglishGemHost;if(host?.setLanguage&&!host.setLanguage(window,value)){notify(t('暂时无法切换语言。','Could not switch language.'));return}applyLanguage(value)});
+q('[data-lang]')?.addEventListener('click',()=>{const value=isZh()?'en':'zh';const host=(window.GoldyEnglishGemHost||window.parent?.GoldyEnglishGemHost);if(host?.setLanguage&&!host.setLanguage(window,value)){notify(t('暂时无法切换语言。','Could not switch language.'));return}applyLanguage(value)});
 
 function syncAuthStatus(){syncOnboardCard()}
 

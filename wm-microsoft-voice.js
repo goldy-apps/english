@@ -22,17 +22,46 @@ window.WMMicrosoftVoice=class{
  static multilingualVoices=Object.freeze(['zh-CN-XiaoxiaoMultilingualNeural','zh-CN-XiaoyouMultilingualNeural','zh-CN-YunyiMultilingualNeural','zh-CN-YunfanMultilingualNeural']);
  static legacyLocales=Object.freeze({'zh-CN-XiaoxiaoNeural':'zh-CN','zh-CN-XiaoyiNeural':'zh-CN','zh-CN-YunxiNeural':'zh-CN','zh-CN-YunjianNeural':'zh-CN','en-GB-SoniaNeural':'en-GB','en-GB-RyanNeural':'en-GB','en-US-JennyNeural':'en-US','en-US-AriaNeural':'en-US','en-US-GuyNeural':'en-US'});
  static legacyChoices(app=this.voiceApp()){return app==='english'?Object.keys(this.legacyLocales):app==='destiny'?['zh-CN-XiaoxiaoNeural','zh-CN-YunxiNeural','en-GB-SoniaNeural','en-GB-RyanNeural']:[]}
- static voiceSelection(){const app=this.voiceApp();if(!app)return '';try{const v=localStorage.getItem('goldy.audio.multilingual.voice.v1:'+app);return this.multilingualVoices.includes(v)||this.legacyChoices(app).includes(v)?v:''}catch{return ''}}
- static legacyVoice(){const v=this.voiceSelection();return this.legacyChoices().includes(v)?v:''}
- static setVoiceSelection(v){const app=this.voiceApp();if(!app||v!==''&&!this.multilingualVoices.includes(v)&&!this.legacyChoices(app).includes(v))return false;try{const key='goldy.audio.multilingual.voice.v1:'+app;if(v)localStorage.setItem(key,v);else localStorage.removeItem(key);return true}catch{return false}}
+ // An explicit English-only independent voice pair. Keep the old single preference untouched until a user chooses another single voice.
+ static pairStorageKey='goldy.audio.voice-pair.v1:english';
+ static voiceChoices(locale){
+  const zh=String(locale).toLowerCase().startsWith('zh');
+  const native=this.legacyChoices('english').filter(id=>this.legacyLocales[id].startsWith(zh?'zh':'en'));
+  if(!zh)native.sort((a,b)=>Number(b.startsWith('en-US'))-Number(a.startsWith('en-US')));
+  return [...native,...this.multilingualVoices]
+ }
+ static voicePair(){
+  if(this.voiceApp()!=='english')return null;
+  try{const p=JSON.parse(localStorage.getItem(this.pairStorageKey)||'null');return p?.mode==='separate'&&this.voiceChoices('zh-CN').includes(p.zh)&&this.voiceChoices('en-US').includes(p.en)?{mode:'separate',zh:p.zh,en:p.en}:null}catch{return null}
+ }
+ static voiceChanged(){window.dispatchEvent(new Event('goldy:voice-selectionchange'))}
+ static setVoicePair(pair){
+  if(this.voiceApp()!=='english'||!pair||!this.voiceChoices('zh-CN').includes(pair.zh)||!this.voiceChoices('en-US').includes(pair.en))return false;
+  try{localStorage.setItem(this.pairStorageKey,JSON.stringify({mode:'separate',zh:pair.zh,en:pair.en}));this.voiceChanged();return true}catch{return false}
+ }
+ static voiceSelection(){const app=this.voiceApp();const pair=this.voicePair();if(pair)return pair.en;if(!app)return '';try{const v=localStorage.getItem('goldy.audio.multilingual.voice.v1:'+app);return this.multilingualVoices.includes(v)||this.legacyChoices(app).includes(v)?v:''}catch{return ''}}
+ static legacyVoice(){const pair=this.voicePair();if(pair)return [pair.en,pair.zh].find(v=>!!this.legacyLocales[v])||'';const v=this.voiceSelection();return this.legacyChoices().includes(v)?v:''}
+ static setVoiceSelection(v){const app=this.voiceApp();if(!app||v!==''&&!this.multilingualVoices.includes(v)&&!this.legacyChoices(app).includes(v))return false;try{const key='goldy.audio.multilingual.voice.v1:'+app;if(v)localStorage.setItem(key,v);else localStorage.removeItem(key);if(app==='english'){localStorage.removeItem(this.pairStorageKey);this.voiceChanged()}return true}catch{return false}}
  static voiceApp(){let path=location.pathname;try{if(window.top?.location?.origin===location.origin)path=window.top.location.pathname}catch{}return /^\/(english|destiny)(?:\/|$)/.exec(path)?.[1]||''}
- static multilingualVoice(){const v=this.voiceSelection();return this.multilingualVoices.includes(v)?v:''}
- static setMultilingualVoice(v){const app=this.voiceApp();if(!app||v!==''&&!this.multilingualVoices.includes(v))return false;try{const key='goldy.audio.multilingual.voice.v1:'+app;if(v)localStorage.setItem(key,v);else localStorage.removeItem(key);return true}catch{return false}}
+ static multilingualVoice(){if(this.voicePair())return '';const v=this.voiceSelection();return this.multilingualVoices.includes(v)?v:''}
+ static setMultilingualVoice(v){if(v!==''&&!this.multilingualVoices.includes(v))return false;return this.setVoiceSelection(v)}
  // English-only original-audio trial: isolate processed and unprocessed playback.
  static rawPlaybackTrial(){return this.voiceApp()==='english'}
  static rawAudioNamespace='__microsoft_audio_raw_v1__';
- static effectiveLocale(locale,voice=this.voiceFor(locale)){if(this.multilingualVoices.includes(voice))return String(locale).toLowerCase().startsWith('zh')?'zh-CN':'en-US';if(this.legacyVoice()&&this.legacyLocales[voice])return this.legacyLocales[voice];return locale}
- static voiceFor(locale){const selected=this.multilingualVoice();if(selected)return selected;const old=this.legacyVoice(),family=String(locale).toLowerCase().startsWith('zh')?'zh':'en';if(old&&this.legacyLocales[old].startsWith(family))return old;let actor='jack_angel';try{const c=window.WMCompanions?.read?.()||JSON.parse(localStorage.getItem(location.pathname==='/english/english-gem.html'?'goldy.memory.companions.v1':'wm-companions-v39')||'{}');actor=c.slots?.[0]||actor}catch{}const male=['jack_angel','golden_staff_angel','cal_angel'].includes(actor);return String(locale).startsWith('zh')?(male?'zh-CN-YunxiNeural':'zh-CN-XiaoxiaoNeural'):(male?'en-GB-RyanNeural':'en-GB-SoniaNeural')}
+ static effectiveLocale(locale,voice=this.voiceFor(locale)){if(this.multilingualVoices.includes(voice))return String(locale).toLowerCase().startsWith('zh')?'zh-CN':'en-US';if((this.voicePair()||this.legacyVoice())&&this.legacyLocales[voice])return this.legacyLocales[voice];return locale}
+ static voiceFor(locale){const pair=this.voicePair();if(pair)return String(locale).toLowerCase().startsWith('zh')?pair.zh:pair.en;const selected=this.multilingualVoice();if(selected)return selected;const old=this.legacyVoice(),family=String(locale).toLowerCase().startsWith('zh')?'zh':'en';if(old&&this.legacyLocales[old].startsWith(family))return old;let actor='jack_angel';try{const c=window.WMCompanions?.read?.()||JSON.parse(localStorage.getItem(location.pathname==='/english/english-gem.html'?'goldy.memory.companions.v1':'wm-companions-v39')||'{}');actor=c.slots?.[0]||actor}catch{}const male=['jack_angel','golden_staff_angel','cal_angel'].includes(actor);return String(locale).startsWith('zh')?(male?'zh-CN-YunxiNeural':'zh-CN-XiaoxiaoNeural'):(male?'en-GB-RyanNeural':'en-GB-SoniaNeural')}
+ static narrationItems(line,locale){
+  const pair=this.voicePair(),items=[],chunks=(text,lang)=>{const chars=Array.from(text.trim());for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale:pair?this.effectiveLocale(lang,this.voiceFor(lang)):lang})};
+  if(!pair){chunks(line,locale);return items}
+  let segment='',active='';
+  for(const char of Array.from(line)){
+   const lang=/\p{Script=Han}/u.test(char)?'zh-CN':/\p{Script=Latin}/u.test(char)?'en-US':'';
+   if(lang&&active&&lang!==active){chunks(segment,active);segment=''}
+   if(lang)active=lang;
+   segment+=char
+  }
+  if(segment.trim())chunks(segment,active||locale);return items
+ }
  static verifyVoice(response,voice){const actual=response.headers.get('X-Microsoft-Voice');window.WMVoiceDiagnostics={requested:voice,actual,status:response.status,service:response.headers.get('X-Voice-Service')};if(actual!==voice)throw Error('语音服务尚未确认所选音色，请更新语音服务。')}
  static audioMode(type){
   try{
@@ -80,7 +109,7 @@ window.WMMicrosoftVoice=class{
  remember(key,blob){this.repeatAudio.delete(key);this.repeatAudio.set(key,blob);while(this.repeatAudio.size>16)this.repeatAudio.delete(this.repeatAudio.keys().next().value);}
  async fetchAudio(text,locale,signal){
   text=WMMicrosoftVoice.speechText(text);if(!text.trim())throw Error('No speakable text');
-  const started=performance.now(),{voice,key}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
+  const started=performance.now(),{voice,key,locale:resolvedLocale=WMMicrosoftVoice.effectiveLocale(locale,voice)}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
   if(cached){window.WMVoiceTiming={local:'memory',localMs:performance.now()-started};return cached;}
   const originalOnly=WMMicrosoftVoice.rawPlaybackTrial();
   const boostedKey=originalOnly?null:key.replace('__microsoft_audio_v6432__','__microsoft_audio_louder_v6481__');
@@ -111,7 +140,7 @@ window.WMMicrosoftVoice=class{
     signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();
     const timer=setTimeout(abort,attempt?12000:22000);
     try{
-     const result=await fetch('https://wordmatch-voice.442599013.workers.dev/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,locale:WMMicrosoftVoice.effectiveLocale(locale,voice),voice,lookupOnly:false}),signal:child.signal});
+     const result=await fetch('https://wordmatch-voice.442599013.workers.dev/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,locale:resolvedLocale,voice,lookupOnly:false}),signal:child.signal});
      if(!result.ok){const e=Error('云端读音暂不可用 HTTP '+result.status);e.status=result.status;throw e;}
      window.WMMicrosoftVoice.verifyVoice(result,voice);
      window.WMVoiceTiming={...window.WMVoiceTiming,server:result.headers.get('Server-Timing'),shared:result.headers.get('X-Audio-Cache'),requestMs:performance.now()-started};

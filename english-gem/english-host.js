@@ -4,7 +4,8 @@ const ROUTES={gem:'english-gem.html',match:'word-match.html',class:'sentence-gam
 const shell=document.querySelector('.gem-shell'),dialog=document.getElementById('english-gem-settings'),body=document.getElementById('eg-settings-body');if(!shell||!dialog||!window.GoldyGem)return;
 const KEY='goldy.english.interface-language',GUESTKEY='goldy.english.gem.guest.v1';
 let session=null,version=0,mode='autonomous',busy=false,settingDestroy=null,settingsKind='overview',acquire=null;
-let bfcacheRestore=false,bfcacheGeneration=0;
+let bfcacheRestore=false,bfcacheGeneration=0,historyReturn=false,parentDelegate=null;
+const RETURN_KEY='goldy.english.gem.return.v1';let selectedBindingRevision=null;
 function read(key,store=localStorage){try{return store.getItem(key)}catch{return null}}
 function write(key,value,store=localStorage){try{store.setItem(key,value);return true}catch{return false}}
 const uid=()=>window.GoldyAccount?.state?.()?.uid||null;
@@ -60,7 +61,28 @@ async function send(req){
  }catch(e){guard(ctx);if(req.signal?.aborted)throw e;return {ok:false,text:bilingual('Gemini’s response was not confirmed. No automatic switch to Gem or another model was made.','Gemini 请求未得到确认；没有切换到 Gem 或调用其他模型。')}}
  finally{busy=false}
 }
-function sync(){if(bfcacheRestore)return;if(!ready()){if(session&&!session.cancel.signal.aborted){session.cancel.abort();window.GoldyGem.unbindProvider()}shell.dataset.englishAccount='restoring';return}const account=uid(),owner=account?'uid:'+account:guest,sameOwner=session?.owner===owner;if(sameOwner&&!session.cancel.signal.aborted)return;if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}if(!sameOwner){window.EnglishTutor.reset();mode='autonomous';}session={account,owner,version:++version,cancel:new AbortController()};shell.dataset.englishAccount=account?'signed-in':'guest';window.GoldyGem.bindProvider({send},{uid:owner,version},['text']);}
+function closeParentDelegate(){
+ if(parentDelegate){try{window.parent?.EnglishPreferencesCloseDelegated?.(parentDelegate)}catch{}parentDelegate=null}
+}
+function preparePreferencesReturn(frame){
+ if(!valid(frame)||busy||window.GoldyGemInput?.canLeave?.()===false)return false;
+ try{sessionStorage.removeItem(RETURN_KEY);
+ if(mode==='gemini-collab'&&session.account&&user()?.emailVerified&&selectedBindingRevision!==null)sessionStorage.setItem(RETURN_KEY,JSON.stringify({uid:session.account,mode,revision:selectedBindingRevision,phase:'out',until:Date.now()+5*60*1000}));
+ return true}catch{return false}
+}
+function bindRestored(ctx){
+ const bind=()=>{guard(ctx);window.GoldyGem.bindProvider({send},{uid:ctx.owner,version:ctx.version},['text'])};
+ let ticket;try{ticket=JSON.parse(sessionStorage.getItem(RETURN_KEY)||'null');sessionStorage.removeItem(RETURN_KEY)}catch{}
+ const returning=historyReturn||performance.getEntriesByType('navigation')[0]?.type==='back_forward';historyReturn=false;
+ if(!returning||ticket?.phase!=='return'||ticket.mode!=='gemini-collab'||ticket.uid!==ctx.account||!Number.isSafeInteger(ticket.revision)||!Number.isFinite(ticket.until)||ticket.until<Date.now()||ticket.until>Date.now()+5*60*1000||!user()?.emailVerified){bind();return}
+ Promise.resolve(window.GoldyGeminiAuth?.status?.()).then(async status=>{
+ guard(ctx);if(!status?.bound||status.revision!==ticket.revision)return null;
+ const adapter=await window.GoldyGeminiAuth.getAdapter(ctx.account);guard(ctx);return adapter
+ }).then(adapter=>{
+ guard(ctx);if(adapter){mode='gemini-collab';selectedBindingRevision=ticket.revision}else{mode='autonomous';selectedBindingRevision=null}bind();if(!adapter)modelNotice()
+ }).catch(()=>{if(session===ctx&&!ctx.cancel.signal.aborted){mode='autonomous';selectedBindingRevision=null;try{bind();modelNotice()}catch{}}})
+}
+function sync(){if(bfcacheRestore)return;if(!ready()){closeParentDelegate();if(session&&!session.cancel.signal.aborted){session.cancel.abort();window.GoldyGem.unbindProvider()}shell.dataset.englishAccount='restoring';return}const account=uid(),owner=account?'uid:'+account:guest,sameOwner=session?.owner===owner;if(sameOwner&&!session.cancel.signal.aborted)return;if(session){session.cancel.abort();window.GoldyGem.unbindProvider()}if(!sameOwner){closeParentDelegate();window.EnglishTutor.reset();mode='autonomous';selectedBindingRevision=null;}session={account,owner,version:++version,cancel:new AbortController()};shell.dataset.englishAccount=account?'signed-in':'guest';bindRestored(session);}
 function clearSettings(){settingDestroy?.();settingDestroy=null;window.GoldyAccount?.clear?.();body.replaceChildren()}
 function layoutDiagnostic(){
  const d=document.documentElement, v=window.visualViewport, nav=document.querySelector('.english-main-nav');
@@ -87,6 +109,8 @@ function openDialog(kind='overview'){settingsKind=kind;renderSettings(kind);if(!
 function renderSettings(kind='overview'){
  clearSettings();settingsKind=kind;
  dialog.querySelector('[data-eg-title]').textContent=t('Gem 设置','Gem settings');dialog.querySelector('[data-eg-close]').textContent=t('关闭','Close');
+ if(kind==='language'){body.append(btn(t('中文 / English','English / 中文'),()=>{setLanguage(language()==='zh'?'en':'zh');dialog.close();openUnified('settings')}),btn(t('返回设置','Back to settings'),()=>{dialog.close();openUnified('settings')}));return}
+ if(kind==='diagnostic'){const pre=node('pre','',layoutDiagnostic());pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;';body.append(pre,btn(t('返回设置','Back to settings'),()=>{dialog.close();openUnified('settings')}));return}
  if(kind==='gemini'){
   body.append(node('p','',t('仅主动选择 Gemini 并发送的文字会交给 Google；英语学习记录和其他应用数据不会发送。','Only text explicitly submitted to Gemini goes to Google; learning records and other apps’ data are not sent.')));
   if(typeof window.GoldyGeminiAuth?.mount==='function'){const host=node('section');body.append(host);settingDestroy=window.GoldyGeminiAuth.mount(host,{language,onLogin:()=>renderSettings('account')})}
@@ -94,7 +118,7 @@ function renderSettings(kind='overview'){
   body.append(btn(t('返回设置','Back to settings'),()=>renderSettings()));return;
  }
  if(kind==='voice'){
- const info=node('p','',t('点话筒录音，点输入框右侧箭头转写并发送文字，点 × 取消。语音经现有 Microsoft Azure 即时转写，不下载41MB模型、不保存音频附件。沿用已选识别语言，未设置时跟随界面语言。每次最长45秒，试点个人每天10分钟、总计每月4小时，现有免费额度不足时暂停，不自动升级收费。系统麦克风权限由设备控制。取消、静默、失败、超时不会发送。','Tap to record, tap Send to transcribe and send text, or × to cancel. Existing Microsoft Azure transcribes without a 41 MB model download or audio attachment. Uses your saved language or the interface language. 45 seconds per clip; pilot allowance 10 minutes per person daily and 4 total hours monthly. Existing free quota may run out sooner; no automatic paid upgrade. System permissions remain device-controlled. Cancel, silence, error or timeout sends nothing.'));const state=node('p','',t('正在核对语音授权…','Checking voice authorization…'));const revoke=btn(t('撤销云语音授权','Revoke cloud voice consent'),async()=>{revoke.disabled=true;const ok=await window.GoldyGemInput?.revokeCloud?.();if(ok)state.textContent=t('已撤销。下次录音结束发送时可重新授权。','Revoked. Consent again when finishing the next recording.');else state.textContent=t('未确认撤销，请重试。','Revocation unconfirmed; retry.');revoke.disabled=!!ok});revoke.hidden=true;body.append(info,state,revoke,btn(t('返回设置','Back to settings'),()=>renderSettings()));const display=()=>{if(!state.isConnected)return;const v=window.GoldyGemInput?.getVoiceStatus?.();state.textContent=v?.consent?t('云语音已授权。','Cloud voice authorized.'):v?.serverConsent?t('本机已停止，服务器撤销待确认。','Stopped on this device; server revocation unconfirmed.'):t('未确认云语音授权；首次点发送时可授权。','Cloud voice consent unconfirmed; consent when finishing the first recording.');revoke.hidden=!(v?.consent||v?.serverConsent)};void window.GoldyGemInput?.refreshVoice?.().then(display,display);display();return;
+ const info=node('p','',t('点话筒录音，点输入框右侧箭头转写并发送文字，点 × 取消。语音经现有 Microsoft Azure 即时转写，不下载41MB模型、不保存音频附件。沿用已选识别语言，未设置时跟随界面语言。每次最长45秒，试点个人每天10分钟、总计每月4小时，现有免费额度不足时暂停，不自动升级收费。系统麦克风权限由设备控制。取消、静默、失败、超时不会发送。','Tap to record, tap Send to transcribe and send text, or × to cancel. Existing Microsoft Azure transcribes without a 41 MB model download or audio attachment. Uses your saved language or the interface language. 45 seconds per clip; pilot allowance 10 minutes per person daily and 4 total hours monthly. Existing free quota may run out sooner; no automatic paid upgrade. System permissions remain device-controlled. Cancel, silence, error or timeout sends nothing.'));const state=node('p','',t('正在核对语音授权…','Checking voice authorization…'));const revoke=btn(t('撤销云语音授权','Revoke cloud voice consent'),async()=>{revoke.disabled=true;const ok=await window.GoldyGemInput?.revokeCloud?.();if(ok)state.textContent=t('已撤销。下次录音结束发送时可重新授权。','Revoked. Consent again when finishing the next recording.');else state.textContent=t('未确认撤销，请重试。','Revocation unconfirmed; retry.');revoke.disabled=!!ok});revoke.hidden=true;body.append(info,state,revoke,btn(t('返回设置','Back to settings'),()=>{dialog.close();openUnified('settings')}));const display=()=>{if(!state.isConnected)return;const v=window.GoldyGemInput?.getVoiceStatus?.();state.textContent=v?.consent?t('云语音已授权。','Cloud voice authorized.'):v?.serverConsent?t('本机已停止，服务器撤销待确认。','Stopped on this device; server revocation unconfirmed.'):t('未确认云语音授权；首次点发送时可授权。','Cloud voice consent unconfirmed; consent when finishing the first recording.');revoke.hidden=!(v?.consent||v?.serverConsent)};void window.GoldyGemInput?.refreshVoice?.().then(display,display);display();return;
  }
  if(['account','register','reset','verify'].includes(kind)){
   if(typeof window.GoldyAccount?.mount!=='function'){body.append(node('p','',t('账号暂不可用，请返回“我的”登录。','Account unavailable. Sign in from Me.')));return}
@@ -113,31 +137,44 @@ function renderSettings(kind='overview'){
 
 }
 function setLanguage(value){if(!['zh','en'].includes(value)||!write(KEY,value))return false;write(KEY+'.explicit-choice','1');window.GoldyGem.setLanguage(value);document.documentElement.lang=value==='en'?'en':'zh-CN';return true}
+function openUnified(which='settings'){
+ if(window.GoldyGemInput?.canLeave?.()===false)return false;
+ if(!valid(window)){window.GoldyGem.notify(t('正在恢复账户，请稍后再打开设置。','Restoring account; please reopen settings shortly.'));return false}
+ try{const p=window.parent;if(p!==window&&p.location.origin===location.origin&&p.location.pathname.startsWith('/english/')&&typeof p.EnglishPreferences==='function'){
+ const ctx=session;const isCurrent=()=>valid(window)&&session===ctx&&p.GoldyAccount?.diagnostics?.().ready===true&&(p.GoldyAccount.state()?.uid||null)===ctx.account&&(!ctx.account||p.GoldyAccount.state()?.emailVerified===true&&user()?.emailVerified===true);
+ if(!isCurrent()){window.GoldyGem.notify(t('请核对同一已验证账号。','Verify the same account first.'));return false}
+ closeParentDelegate();const token={};parentDelegate=token;
+ p.EnglishPreferences(which,'account',{token,isCurrent,detail:kind=>{if(isCurrent()&&['voice','language','diagnostic'].includes(kind))openDialog(kind)}});return true
+ }}catch{}
+ if(typeof window.EnglishPreferences!=='function'){window.GoldyGem.notify(t('共同设置尚未加载，请重试。','Shared settings not ready. Please retry.'));return false}
+ window.EnglishPreferences(which);return true
+}
 function navigate(route){if(!ROUTES[route]||route==='gem'||window.GoldyGemInput?.canLeave?.()===false)return;location.href=ROUTES[route]}
 window.GoldyEnglishGemHost=Object.freeze({
- getMode:()=>mode,
+ getMode:()=>mode,preparePreferencesReturn,
  async selectMode(frame,selected){
   if(!valid(frame)||busy)return 'unavailable';
-  if(selected==='autonomous'){mode=selected;return 'selected'}
+  if(selected==='autonomous'){mode=selected;selectedBindingRevision=null;return 'selected'}
   if(selected!=='gemini-collab')return 'unavailable';const ctx=session;
   if(!ctx.account||!user()?.emailVerified){openDialog('gemini');return 'binding'}
-  try{const adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);guard(ctx);if(!adapter){openDialog('gemini');return 'binding'}mode=selected;return 'selected'}catch{if(session===ctx){modelNotice();return 'unavailable-notified'}return 'unavailable'}
+  try{const status=await window.GoldyGeminiAuth?.status?.();guard(ctx);const adapter=status?.bound?await window.GoldyGeminiAuth?.getAdapter?.(ctx.account):null;guard(ctx);if(!adapter||!Number.isSafeInteger(status.revision)){openDialog('gemini');return 'binding'}mode=selected;selectedBindingRevision=status.revision;return 'selected'}catch{if(session===ctx){modelNotice();return 'unavailable-notified'}return 'unavailable'}
  },
  requestMicrophone(frame){if(!valid(frame)||acquire)throw new DOMException('English voice session unavailable','InvalidStateError');const ctx=session;const request=navigator.mediaDevices.getUserMedia({audio:true});acquire=request;return request.then(stream=>{try{guard(ctx);return stream}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}}).finally(()=>{if(acquire===request)acquire=null})},
  voiceAccount(frame){const ctx=session,u=user();if(!valid(frame)||!ctx?.account||!u?.emailVerified)return null;return {uid:u.uid,emailVerified:true,getIdToken:async()=>{guard(ctx);const token=await u.getIdToken();guard(ctx);return token}}},
  composerFocus(){syncViewport()},
  setLanguage(frame,value){return frame===window&&setLanguage(value)},
- openSettings(frame){if(frame!==window||window.GoldyGemInput?.canLeave?.()===false)return false;openDialog();return true},
+ openSettings(frame){return frame===window&&openUnified('settings')},
+ openPreferenceDetail(frame,kind){if(!valid(frame)||window.GoldyGemInput?.canLeave?.()===false||!['voice','language','diagnostic'].includes(kind))return false;openDialog(kind);return true},
  navigate(frame,route){if(frame===window)navigate(route)}
 });
 dialog.querySelector('[data-eg-close]').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',clearSettings);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-english-nav]');if(b){e.preventDefault();navigate(b.dataset.englishNav)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-english-nav]');if(b){e.preventDefault();if(b.dataset.englishNav==='home'&&b.closest('.gem-history-panel'))openUnified('me');else navigate(b.dataset.englishNav)}});
 window.addEventListener('goldy:account-state',sync);window.addEventListener('goldy:account-settled',sync);window.GoldyAccount?.whenReady?.().then(sync).catch(()=>{});sync();
 if(read(KEY)==='en')window.GoldyGem.setLanguage('en');else window.GoldyGem.setLanguage('zh');
 function syncViewport(){window.GoldyEnglishGemViewport?.()}
-function syncPalette(){let scene='forest-stairs';try{scene=JSON.parse(localStorage.getItem('wm-companions-v39')||'{}').scene||scene}catch{}const colors=scene.startsWith('coast')?['#33568D','#B0C8E3','#F2F7FF','#C6DDF5']:scene==='forest'?['#286745','#9CC8A5','#F3FFF2','#C5E5C5']:['#934C6C','#E6B8CD','#FFF4F6','#F3CBDC'];const root=document.documentElement;for(const [name,v] of [['--ga-ink',colors[0]],['--ga-edge',colors[1]],['--goldy-shell-theme-light',colors[2]],['--jm-theme',colors[0]],['--jm-edge',colors[1]],['--jm-soft',colors[2]],['--jm-mid',colors[3]]])root.style.setProperty(name,v)}
-syncPalette();window.addEventListener('storage',syncPalette);window.addEventListener('pageshow',syncPalette);
-const deep=new URL(location.href).searchParams.get('settings');if(['1','gemini','voice','account'].includes(deep))openDialog(deep==='1'?'overview':deep);
+function syncPalette(){let scene='forest-stairs';try{scene=JSON.parse(localStorage.getItem('wm-companions-v39')||'{}').scene||scene}catch{}const canonical=window.GoldyEnglishTheme?.palette?.();const colors=canonical?[canonical.ink,canonical.edge,canonical.light,canonical.selected]:scene.startsWith('coast')?['#33568D','#B0C8E3','#F2F7FF','#C6DDF5']:scene==='forest'?['#286745','#9CC8A5','#F3FFF2','#C5E5C5']:['#934C6C','#E6B8CD','#FFF4F6','#F3CBDC'];const root=document.documentElement;for(const [name,v] of [['--ga-ink',colors[0]],['--ga-edge',colors[1]],['--goldy-shell-theme-light',colors[2]],['--jm-theme',colors[0]],['--jm-edge',colors[1]],['--jm-soft',colors[2]],['--jm-mid',colors[3]]])root.style.setProperty(name,v)}
+syncPalette();window.addEventListener('storage',syncPalette);window.addEventListener('pageshow',syncPalette);window.addEventListener('goldy:themechange',syncPalette);
+const deep=new URL(location.href).searchParams.get('settings');if(['1','gemini','voice','account'].includes(deep)){if(deep==='1'||deep==='account'){const attempt=()=>{if(valid(window))openUnified(deep==='1'?'settings':'me')};window.GoldyAccount?.whenReady?.().then(attempt).catch(()=>{});if(valid(window))attempt()}else openDialog(deep)}
 syncViewport();
-window.addEventListener('pageshow',async event=>{if(!event.persisted)return;const generation=++bfcacheGeneration;bfcacheRestore=true;shell.dataset.englishAccount='restoring';session?.cancel.abort();window.GoldyGem.unbindProvider();try{await window.GoldyAccount?.whenReady?.();await new Promise(resolve=>requestAnimationFrame(resolve))}catch{}if(generation!==bfcacheGeneration)return;bfcacheRestore=false;sync()});window.addEventListener('pagehide',()=>{bfcacheGeneration++;bfcacheRestore=false;session?.cancel.abort();settingDestroy?.();settingDestroy=null});
+window.addEventListener('pageshow',async event=>{if(!event.persisted)return;historyReturn=true;const generation=++bfcacheGeneration;bfcacheRestore=true;shell.dataset.englishAccount='restoring';session?.cancel.abort();window.GoldyGem.unbindProvider();try{await window.GoldyAccount?.whenReady?.();await new Promise(resolve=>requestAnimationFrame(resolve))}catch{}if(generation!==bfcacheGeneration)return;bfcacheRestore=false;sync()});window.addEventListener('pagehide',()=>{closeParentDelegate();bfcacheGeneration++;bfcacheRestore=false;session?.cancel.abort();settingDestroy?.();settingDestroy=null});
 })();

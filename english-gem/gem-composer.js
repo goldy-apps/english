@@ -105,7 +105,7 @@ async function startDictation(){
  let phase='permission';try{
  // Reset playback-only AudioSession before getUserMedia; otherwise WebKit can reject without prompting.
  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
- primeMeter();text.blur?.();const host=window.parent?.GoldyEnglishGemHost,request=host?.requestMicrophone?host.requestMicrophone(window):navigator.mediaDevices.getUserMedia({audio:true});micAcquire=request;let stream;try{stream=await request}finally{if(micAcquire===request)micAcquire=null}
+ primeMeter();text.blur?.();const host=(window.GoldyEnglishGemHost||window.parent?.GoldyEnglishGemHost),request=host?.requestMicrophone?host.requestMicrophone(window):navigator.mediaDevices.getUserMedia({audio:true});micAcquire=request;let stream;try{stream=await request}finally{if(micAcquire===request)micAcquire=null}
  if(recordingSession!==r||!contextValid(ctx,n,user.uid)){releaseStream(stream);return}r.stream=stream;phase='recorder';
  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(x=>MediaRecorder.isTypeSupported?.(x));let rec;for(const mime of [...types,null]){try{rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);break}catch(e){if(mime===null)throw e}}r.rec=rec;
  rec.ondataavailable=e=>{if(e.data.size)r.chunks.push(e.data)};rec.onerror=()=>{if(recordingSession===r){cancelRecording();tell('录音未完成，请重试。','Recording failed. Please try again.')}};

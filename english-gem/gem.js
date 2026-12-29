@@ -101,7 +101,7 @@ function activeThread(){return threads.find(x=>x.id===conversationId&&!x.deleted
 function recordMsg(text,kind,meta={}){
  if(!session?.uid||kind==='note')return kind==='note';if(storeInvalid)return false;
  threads=mergeJournal(session.uid,threads);const row=activeThread();if(!row)return false;
- const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(kind!=='user'&&meta.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(meta.rulesRevision||'')?{sourceModel:meta.sourceModel,rulesRevision:meta.rulesRevision}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{})};
+ const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(kind!=='user'&&['@cf/openai/gpt-oss-120b','gemini-bound'].includes(meta.sourceModel)&&/^\d{8}-\d{4}$/.test(meta.rulesRevision||'')?{sourceModel:meta.sourceModel,rulesRevision:meta.rulesRevision}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{})};
  if(!journalWrite(session.uid,{eventId:journalId,kind:'message',threadId:row.id,title:row.title,created:row.created,ts,message}))return false;
  row.messages.push(message);if(row.messages.length===1&&kind==='user')row.title=text.slice(0,54);row.updated=ts;
  // The immutable per-message entry is durable even if the optional aggregate cache cannot be written.
@@ -238,7 +238,7 @@ function makeActBar(text,publicText=false){
 }
 
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
-function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
+function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':sourceModel==='gemini-bound'?'Gemini':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
 function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
   const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
@@ -395,7 +395,7 @@ window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
   setReviewActive(active){if(active===true)primeAutoSpeak();reviewLock=active===true;update()},
-  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});autoNarrate(existing?.querySelector('[data-speak]'));return true}const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();autoNarrate(speak);return true;},
+  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});autoNarrate(existing?.querySelector('[data-speak]'));return true}const speak=append(result.text,'',replay,{engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();autoNarrate(speak);return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);autoNarrate(speak)},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)autoNarrate(button)}},

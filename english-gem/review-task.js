@@ -70,8 +70,8 @@ function update(task,action,lesson){
 // AI vocabulary training: the six content standards are taught in four
 // substantive parts (each with AI-assessed formative comprehension). Only
 // after these are grasped can guided practice precede independent testing.
-const COURSE_PROTOCOL=2, courseState=(task)=>task?.dialogue?.protocol===COURSE_PROTOCOL?task.dialogue.courseState:null;
-const validReply=r=>r?.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(r.rulesRevision||'')&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=8192;
+const COURSE_PROTOCOL=3, courseState=(task)=>[2,COURSE_PROTOCOL].includes(task?.dialogue?.protocol)?task.dialogue.courseState:null;
+const validReply=r=>['@cf/openai/gpt-oss-120b','gemini-bound'].includes(r?.sourceModel)&&/^\d{8}-\d{4}$/.test(r.rulesRevision||'')&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=8192;
 function courseTransition(task,kind,next){
  const old=courseState(task);
  if(!old)return kind==='teach'&&next==='teach1';
@@ -85,21 +85,21 @@ function courseTransition(task,kind,next){
  if(old==='remediate')return kind==='teach'&&next==='remediate'||kind==='question'&&next==='guide';
  return false;
 }
-function nextDialogue(task,reply,kind,interval,next){
+function nextDialogue(task,reply,kind,interval,next,learnerReply=''){
  if(!validReply(reply)||!courseTransition(task,kind,next)||kind==='mastered'&&(!Number.isInteger(interval)||interval<0||interval>90))return null;
  const previous=task.dialogue, legacy=!courseState(task);
  const progress=(legacy?0:task.progress)+(kind==='pass'||kind==='mastered'?1:0);
  const dialogue={protocol:COURSE_PROTOCOL,seq:(previous?.seq||0)+1,courseState:next,
-   phase:kind==='teach'?'teach':'question',text:reply.text,lastKind:kind};
+   phase:kind==='teach'?'teach':'question',text:reply.text,lastKind:kind,lastLearnerReply:bounded(learnerReply,700)};
  return {progress,dialogue,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision},pending:kind!=='mastered'};
 }
-function advanceDialogue(task,reply,kind,interval=null,next){
+function advanceDialogue(task,reply,kind,interval=null,next,learnerReply=''){
  if(!task||!wordOK(task.word))return null;
  return mutate(db=>{
   const live=Object.hasOwn(db,task.word)?db[task.word]:null;
   if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
   if((live.dialogue?.seq||0)!==(task.dialogue?.seq||0))return null;
-  const updated=nextDialogue(live,reply,kind,interval,next);if(!updated)return null;
+  const updated=nextDialogue(live,reply,kind,interval,next,learnerReply);if(!updated)return null;
   if(!courseState(live)){
    // The old unstructured teaching/quiz progress is retained for continuity
    // but never treated as proof that the newly required parts were taught.

@@ -40,13 +40,17 @@ function split(text){
  }
  return out
 }
+// A bilingual formatting request is NOT a request to change to local shadowing.
+const startControl=q=>/^(?:(?:请你|请|麻烦你|帮我)\s*)?(?:(?:开始|进入)\s*)?(?:逐句跟读|逐段跟读|一句一句跟读|跟读练习|跟读|逐句练习|逐段练习|shadowing practice|start shadowing|start reading practice)(?:\s*[:：]\s*.+)?[。.!！ ]*$/i.test(q);
+const stopControl=q=>/^(?:(?:请|帮我)\s*)?(?:停止跟读|退出跟读|结束跟读|退出练习|停止教学|停止逐句练习|不要逐句跟读|stop (?:shadowing|practice|lesson))[。.!！ ]*$/i.test(q);
+const stepControl=q=>/^(?:上一句|上一个|上一段|重头|从头|重新开始|再读一次|再读|再说一次|重复|重来|慢一点|没听清|下一[句段个]|继续|学会了|下一步|好的?|previous|start over|again|repeat|next|go on)[。.!！ ]*$/i.test(q);
 function respond(req,fallback){
  const q=req.text.trim(),key=JSON.stringify([req.uid,req.threadId]);
  let s=sessions.get(key)||{i:0,items:[]};sessions.set(key,s);
  const step=()=>{const [en,zh]=s.items[s.i];return [en,zh,'第 '+(s.i+1)+' / '+s.items.length+' 段 · 跟读后说“下一句”，也可以说“再读一次”。'].filter(Boolean).join('\n')};
- if(/停止跟读|退出练习|停止教学|不要逐句|stop (practi|lesson)/i.test(q)){sessions.delete(key);return 'We can chat freely now.\n已退出逐句练习。'}
- if(/一句一[句个]|一句句|一句一句|逐句|逐段|分句|按逗号|一逗号|拆开教|慢慢教|sentence by sentence|one (?:sentence|line|phrase) at a time/i.test(q)){
-  const explicit=q.match(/[a-zA-Z][a-zA-Z\s,.!?;’'“”"-]{4,}/g)?.find(x=>!/sentence by sentence|one (sentence|phrase|line) at a time/i.test(x));
+ if(stopControl(q)){sessions.delete(key);return 'We can chat freely now.\n已退出逐句练习。'}
+ if(startControl(q)){
+  const explicit=/[:：]\s*(.+)$/.exec(q)?.[1];
   const prev=[...(req.recentMessages||[])].reverse().find(m=>m.kind==='assistant'&&!m.text.includes('段 · 跟读'));
   const topic=topics.find(([r])=>r.test(q));
   const source=explicit||topic?.[1]||prev?.text||s.last||topics[13][1];
@@ -54,7 +58,7 @@ function respond(req,fallback){
   if(!s.items.length)return 'Please give me an English sentence.\n把想练的英文发给我，我按逗号和句号拆开教你。';
   return step()
  }
- if(s.items.length){
+ if(s.items.length&&(stepControl(q)||norm(q)===norm(s.items[s.i][0]))){
   if(/上一句|上一个|上一段|previous/i.test(q)){s.i=Math.max(0,s.i-1);return step()}
   if(/重头|从头|重新开始|start over/i.test(q)){s.i=0;return step()}
   if(/再读|再说|重复|重来|慢一点|没听清|again|repeat/i.test(q))return step();
@@ -75,7 +79,7 @@ function respond(req,fallback){
 // Keep explicit step-by-step lesson commands in the original local tutor.
 function handlesControl(req){
  const q=req.text.trim(),s=sessions.get(JSON.stringify([req.uid,req.threadId]));
- return !!s?.items?.length||/停止跟读|退出练习|停止教学|不要逐句|stop (practi|lesson)|一句一[句个]|一句句|一句一句|逐句|逐段|分句|按逗号|一逗号|拆开教|慢慢教|sentence by sentence|one (?:sentence|line|phrase) at a time/i.test(q)
+ return startControl(q)||stopControl(q)||!!s?.items?.length&&(stepControl(q)||norm(q)===norm(s.items[s.i][0]))
 }
 window.EnglishTutor={respond,handlesControl,reset:()=>sessions.clear(),size:()=>new Set([...dictionary().values()].map(x=>x.en)).size}
 })();

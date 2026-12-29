@@ -77,3 +77,22 @@ html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match
 #journey .training-group-lock svg{width:100%;height:100%;display:block}
 #journey .training-lock-shake{animation:training-lock-shake .32s ease}
 @keyframes training-lock-shake{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+
+
+/* Training map: original botanical look, independent of classroom map. */
+#training-view #journey{position:relative;isolation:isolate;padding:20px 0 100px}
+#training-view #journey .training-vine{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 3px 3px #244e4336)}
+#training-view #journey summary{height:124px;justify-content:flex-end;padding:0 8%;overflow:visible;transform:none}
+#training-view #journey details:nth-of-type(even) summary{justify-content:flex-start;transform:none}
+#training-view #journey details:nth-of-type(even) summary>span{transform:none}
+#training-view #journey summary:before{content:none}
+#training-view #journey summary:after{left:9%;width:31%;height:21px;bottom:16px;border:1px solid #e9f1d5;border-radius:95% 8% 95% 8%;transform:rotate(-5deg);background:linear-gradient(165deg,#e8f3d5bb 2%,#b7d6a9e6 42%,#709f7ad9);box-shadow:inset 0 2px 2px #f8ffe5c9,0 4px 9px #31584029;z-index:0;pointer-events:none}
+#training-view #journey details:nth-of-type(even) summary:after{left:60%;transform:scaleX(-1) rotate(-5deg)}
+#training-view #journey summary>span{transform:none;position:relative;z-index:6}
+#training-view #journey summary[aria-current=step]>span{border-color:var(--training-deep,#527cae)}
+#training-view #journey .training-current-angel{position:absolute;left:8%;bottom:8px;width:34%;height:174px;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;overflow:visible}
+#training-view #journey details:nth-of-type(even) .training-current-angel{left:58%}
+#training-view #journey .training-angel-image{width:100%;height:150px;max-width:none;max-height:none;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px #d9bce348)}
+#training-view #journey .training-current-label{position:relative;z-index:5;padding:5px 10px;color:inherit;background:linear-gradient(145deg,#fffefa,#f1fbff);border:1px solid #b3cbe0;border-radius:12px 18px 12px 18px;font:650 11px/1.1 -apple-system,sans-serif;white-space:nowrap;box-shadow:inset 0 0 0 2px #ffffffa0,0 3px 8px #67557522}
+#training-view #journey .training-current-label small{font-size:10px;line-height:1.1;margin-top:2px}
+#training-view #journey .pearls{position:relative;z-index:1}

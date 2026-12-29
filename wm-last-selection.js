@@ -1,6 +1,6 @@
 /* Last chosen stable course and tab, separately for each account/skill. */
 (()=>{'use strict';
- const modules={'sentence-game.html':'classroom','course-guide.html':'classroom','word-match.html':'match','walkman.html':'listening','speaking-study.html':'speaking','reading-study.html':'reading','writing-study.html':'writing'};
+ const modules={'sentence-game.html':'classroom','course-guide.html':'classroom','word-match.html':'match','walkman.html':'listening','speaking-study.html':'speaking','reading-study.html':'reading','training-reading.html':'reading','writing-study.html':'writing'};
  const file=location.pathname.split('/').pop(),module=modules[file];if(!module)return;
  const barrier=['classroom','reading','speaking','writing','listening'].includes(module)&&document.documentElement.dataset.goldyLearningIdentityBarrier==='1';const ready=()=>!barrier||window.GoldyLearningSync?.identityReady?.()===true;
  const key='goldy-last-selection-v1-'+module,fields=['level','nounPart','legacyNouns','stage','type'];

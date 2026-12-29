@@ -44,12 +44,12 @@ function mark(id){if(!valid()||!Object.hasOwn(words,id)||progress.first[id])retu
 function star(id){if(!valid()||!Object.hasOwn(words,id))return false;const prior=progress.stars[id];progress.stars[id]=true;if(!save()){if(progress){if(prior===undefined)delete progress.stars[id];else progress.stars[id]=prior}return false}return true}
 const sheet=document.createElement('dialog');sheet.id='training-view';document.body.append(sheet);
 const $=s=>sheet.querySelector(s);
-let timer,sleep,seq=0,active=1,go,voice=null,onStop=null,mapObserver=null;
+let timer,sleep,seq=0,active=1,go,voice=null,onStop=null,mapObserver=null,unlockTimer=null,trainingTransition=false;
 function stop(){seq++;clearTimeout(timer);voice?.cancelNext?.();voice?.stop?.();onStop?.();}
 function disposeVoice(){stop();voice?.destroy?.();voice=null;onStop=null;}
 function closeSettings(){for(const d of document.querySelectorAll?.('.goldy-listen-dialog[open]')||[])d.close();}
 function clearRoadActor(){for(const img of sheet.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img)}
-function close(){mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
+function close(){clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
 function invalidate(){revoked=true;close();sheet.replaceChildren();progress=null;}
 function guard(){if(valid())return true;if(owner!==null&&!revoked)invalidate();return false;}
 for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(e,()=>{if(owner!==null&&!valid()&&!revoked)invalidate()});
@@ -57,7 +57,7 @@ window.addEventListener('pagehide',close);
 sheet.addEventListener('cancel',close);
 function page(title,body){
  if(!guard())return false;
- mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();
+ clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();
  sheet.innerHTML='<header><button id="tv-back" aria-label="返回">‹</button><b>'+title+'</b></header>'+body;
  $('#tv-back').onclick=close;if(!sheet.open)sheet.showModal();sheet.scrollTop=0;return true
 }
@@ -125,7 +125,9 @@ function map(n){
  $('#journey').append(d);
  if(l===level(n)){d.firstChild.setAttribute('aria-current','step');trainingActor(d.firstChild,n)}
  for(let j=a;j<=b;j++){
- const btn=document.createElement('button');btn.textContent=j;btn.className=j===n?'current':count(j)===50?'done':'';
+ const btn=document.createElement('button');btn.type='button';btn.dataset.trainingLevel=String(j);btn.textContent=j;
+ const completed=count(j)===50;btn.className=[j===n?'current':'',completed?'done':''].filter(Boolean).join(' ');
+ if(completed){const check=document.createElement('i');check.className='training-stage-check';check.setAttribute('aria-hidden','true');check.textContent='✓';btn.append(check);btn.setAttribute('aria-label','第'+j+'级 已完成')}
  if(!unlocked(j)){btn.classList.add('training-locked');btn.innerHTML='<span>'+j+'</span>'+lockSVG;btn.setAttribute('aria-disabled','true');btn.setAttribute('aria-label','第'+j+'级 未解锁');btn.onclick=()=>{btn.classList.remove('training-lock-shake');void btn.offsetWidth;btn.classList.add('training-lock-shake')}}else btn.onclick=()=>choose(j);d.lastChild.append(btn)
  }
  d.ontoggle=()=>{if(groupLocked&&d.open){d.open=false;return}if(d.open){for(const e of sheet.querySelectorAll('details'))if(e!==d)e.open=false;requestAnimationFrame(()=>d.scrollIntoView({block:'center'}))}};
@@ -134,13 +136,59 @@ function map(n){
  const draw=trainingVine($('#journey'));
  for(const detail of $('#journey').querySelectorAll('details'))detail.addEventListener('toggle',()=>requestAnimationFrame(draw));
 }
-function choose(n){
+// A real completed round (including replays) triggers celebration; opening a saved
+// completed round only opens the map. Locks are purely visual and never change data.
+function finish(n,newlyUnlocked=false){
  if(!guard()||!unlocked(n))return;
+ map(n);
+ const next=n+1<=200&&unlocked(n+1)?n+1:null;
+ const overlay=document.createElement('div');overlay.className='training-celebration';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','通关成功 · Level Complete');
+ const card=document.createElement('article');card.className='training-win-card';
+ const fireworks=document.createElement('div');fireworks.className='finish-fireworks';fireworks.setAttribute('aria-hidden','true');
+ for(let j=0;j<3;j++){const burst=document.createElement('span');burst.className='finish-burst';burst.style.setProperty('--burst-x',[15,50,85][j]+'%');burst.style.setProperty('--burst-y',[22,7,26][j]+'px');for(let i=0;i<10;i++){const ray=document.createElement('i');ray.style.setProperty('--angle',i*36+'deg');ray.style.setProperty('--delay',j*.15+'s');burst.append(ray)}fireworks.append(burst)}
+ const confetti=document.createElement('div');confetti.className='training-confetti';confetti.setAttribute('aria-hidden','true');
+ for(let i=0;i<48;i++){const piece=document.createElement('i');piece.style.setProperty('--x',((i*37)%100)+'%');piece.style.setProperty('--delay',(i%12)*.06+'s');piece.style.setProperty('--drift',((i%2?1:-1)*(15+i%31))+'px');piece.style.setProperty('--spin',((i%2?1:-1)*(250+i*17))+'deg');piece.style.setProperty('--piece',['#f6cf71','#f69dcc','#87d9e8','#abcde8','#a7d99f','#e5b0ee'][i%6]);confetti.append(piece)}
+ const badge=document.createElement('div');badge.className='training-win-badge';badge.textContent='✓';
+ const heading=document.createElement('h2');heading.textContent='Wow! Well done!';
+ const subtitle=document.createElement('p');subtitle.className='training-win-subtitle';subtitle.textContent='哇哦，你真棒！';
+ const completed=document.createElement('p');completed.className='training-win-complete';completed.textContent='第 '+n+' 级通关成功 · Level '+n+' Complete!';
+ const detail=document.createElement('p');detail.className='training-win-detail';detail.textContent=count(n)===50?'50 / 50 个单词配对成功':'本次挑战完成';
+ const advance=document.createElement('button');advance.type='button';advance.className='training-win-next';advance.textContent=next?'下一关 · Next Level ›':'查看进阶之路 · View Path';
+ const review=document.createElement('button');review.type='button';review.className='training-win-map';review.textContent='返回进阶之路 · Back to Path';
+ card.append(fireworks,badge,heading,subtitle,completed,detail,advance);if(next)card.append(review);overlay.append(confetti,card);sheet.append(overlay);
+ const mapBody=$('#journey'),head=sheet.querySelector('header');mapBody.inert=true;head.inert=true;
+ function dismiss(){overlay.remove();mapBody.inert=false;head.inert=false}
+ review.onclick=dismiss;
+ advance.onclick=()=>{
+  if(!guard()||!overlay.isConnected)return;
+  advance.disabled=true;
+  if(!next||!unlocked(next)){dismiss();return}
+  dismiss();map(next);trainingTransition=true;
+  // The actual next level is already unlocked. Animate its old lock shattering,
+  // then open it only after the learner expressly chose Next.
+  const target=sheet.querySelector('[data-training-level="'+next+'"]');
+  if(!target){if(guard()&&unlocked(next)){close();go(next)}return}
+  let started=false;
+  function enter(){if(started||!guard()||!sheet.open||!target.isConnected||!unlocked(next))return;started=true;close();go(next)}
+  requestAnimationFrame(()=>{
+   if(!guard()||!sheet.open||!target.isConnected)return;
+   target.scrollIntoView({block:'nearest'});
+   if(newlyUnlocked){
+    const breakLock=document.createElement('i');breakLock.className='training-break-lock';breakLock.setAttribute('aria-hidden','true');
+    breakLock.innerHTML='<span class="training-lock-half training-lock-left">'+lockSVG+'</span><span class="training-lock-half training-lock-right">'+lockSVG+'</span><span class="training-break-spark">✦</span>';target.append(breakLock);target.classList.add('training-unlocked-glow');
+   }else target.classList.add('training-next-pulse');
+   unlockTimer=setTimeout(enter,matchMedia('(prefers-reduced-motion: reduce)').matches?80:newlyUnlocked?1050:430);
+  });
+ };
+ advance.focus({preventScroll:true});
+}
+function choose(n){
+ if(trainingTransition||!guard()||!unlocked(n))return;
  const m=document.createElement('div');m.className='tv-mask';
  m.innerHTML='<article>Level '+level(n)+' · '+label(level(n))+'<h2>第 '+n+' 关</h2><p>已学会 '+count(n)+' / 50 个单词</p><div><button><svg viewBox="0 0 24 24"><path d="M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 10H17M17 13H19"/></svg>去闯关</button><button><svg viewBox="0 0 24 24"><path d="M3 15V11a9 9 0 0118 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>去训练</button></div></article>';
  sheet.append(m);m.onclick=e=>{if(e.target===m)m.remove()};
  const [match,study]=m.querySelectorAll('button');
- match.onclick=()=>{if(!guard()||!unlocked(n))return;close();go(n)};study.onclick=()=>{if(guard()&&unlocked(n)){close();location.href='training-reading.html?level='+n+'&v=20261229-1525'}}
+ match.onclick=()=>{if(!guard()||!unlocked(n))return;close();go(n)};study.onclick=()=>{if(guard()&&unlocked(n)){close();location.href='training-reading.html?level='+n+'&v=20261229-1825'}}
 }
 // The card HTML is copied from walkman.html's actual Listening Practice card;
 // the Reading choice container and answer classes/styles are from reading-study.html.
@@ -290,15 +338,15 @@ function init(get,load){
  const q=s=>document.querySelector(s);
  const title=q('.game-title');title.querySelector('strong').textContent='Training';
  title.setAttribute('aria-label','Training · Words Learned');
- const openWords=()=>{if(guard())location.href='training-words.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1805'};
+ const openWords=()=>{if(guard())location.href='training-words.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1825'};
  bind(title,openWords);const meter=q('#level-pair-progress');meter.setAttribute('aria-label','Words Learned · Training progress');bind(meter,openWords);
  q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
  const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');
- bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1525'});q('#choose-level').onclick=()=>map(get());
+ bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1825'});q('#choose-level').onclick=()=>map(get());
 }
 function numbers(n){
  if(!guard())return;
  for(const [id,t] of Object.entries({'game-score':count(n)+'/50','level-number':n+'/200','game-combo':'Training','level-pair-progress':Object.keys(progress.first).length+' / 10,000'}))document.getElementById(id).textContent=t
 }
-window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,learn,count,maxUnlocked,unlocked};
+window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,finish,learn,count,maxUnlocked,unlocked};
 })();

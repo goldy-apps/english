@@ -47,10 +47,11 @@ function make(owner, guard, account) {
   const unavailableCode=confirmed?null:safeCode(b.unavailableCode,'free_plan_unverified');
   return {available:confirmed,consented,unavailableCode};
  }
- async function enable(signal){
-  if(!confirmed)throw Error('free_plan_unverified');
-  if(!consented){const b=await request('consent',{revision:POLICY,adult:true,consent:true},signal);if(b.consented!==true||b.policy!==POLICY)throw Error('consent_required');consented=true}
-  verify();chosen=true;storedChoice=store(account,true);clear();return true;
+ // Existing verified server grant only. No browser choice may fabricate consent or age.
+ async function resumeAuthorized(signal){
+  const state=await status(signal);verify();
+  if(!state.available||!state.consented||signal?.aborted)return false;
+  chosen=true;storedChoice=store(account,true);clear();return true;
  }
  async function revoke(signal){
   // Stop on this device immediately; successful remote receipt is separate.
@@ -82,7 +83,7 @@ function make(owner, guard, account) {
   if(!translate)context=[...turns,{role:'user',content:text},{role:'assistant',content:b.text}].slice(-4);
   return {ok:true,text:b.text,sourceModel:MODEL,rulesRevision:b.rulesRevision};
  }
- return Object.freeze({enabled:!!url,selected,status,enable,revoke,chat,clear});
+ return Object.freeze({enabled:!!url,selected,status,resumeAuthorized,revoke,chat,clear});
 }
 window.EnglishCloudGem=Object.freeze({create:make,enabled:!!url});
 })();

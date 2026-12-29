@@ -1,5 +1,5 @@
 /* Related exercises use verified dictionary data, never AI-invented answer keys.
- * Cloud Gem supplies the passage and lesson; correctness/completion is local. */
+ * Cloud Gem supplies the lesson when available; local study uses the public lexicon. */
 (()=>{'use strict';
 const norm=s=>String(s||'').normalize('NFKC').trim().toLowerCase().replace(/[’]/g,"'");
 const clean=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
@@ -24,5 +24,20 @@ function build(task){
   const c=make('完成填空：'+cloze,'Fill in the blank.',word,others,2);
   return [a,b,c]
 }
-window.GoldyEnglishReviewQuestions=Object.freeze({build});
+function localLesson(task){
+ const word=norm(task?.word);if(!wordOK(word))return null;
+ const ref=window.GoldyLanguage?.lookup?.(word);
+ // Exact dictionary entries only; a phrase lookup may resolve a different headword.
+ const exact=norm(ref?.en)===word?ref:null;
+ const meaning=clean(exact?.zh,240)||clean(task?.meaning,120);
+ if(!han(meaning))return null;
+ const pairs=[[word,meaning]];
+ for(const pair of [exact?.phrase,exact?.sentence]){
+  if(Array.isArray(pair)&&typeof pair[0]==='string'&&typeof pair[1]==='string'&&han(pair[1])&&new RegExp('\\b'+literal(word)+'\\b','i').test(pair[0]))pairs.push(pair);
+ }
+ // Existing bilingual layout, with no extra prompts or fabricated examples.
+ const text=pairs.map(p=>p[1]+'\n'+p[0]).join('\n\n');
+ return {ok:true,text,sourceModel:'local-lexicon'};
+}
+window.GoldyEnglishReviewQuestions=Object.freeze({build,localLesson});
 })();

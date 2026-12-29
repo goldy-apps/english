@@ -52,7 +52,7 @@ function pending(){
 function update(task,action,lesson){
  if(!task||!wordOK(task.word))return null;
  return mutate(db=>{const live=Object.hasOwn(db,task.word)?db[task.word]:null;if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
-  if(action==='taught'){if(lesson?.sourceModel!=='@cf/openai/gpt-oss-120b'||typeof lesson.text!=='string'||!lesson.text.trim()||!/^\d{8}-\d{4}$/.test(lesson.rulesRevision||''))return null;live.taught=true;live.lesson={text:lesson.text.slice(0,8192),sourceModel:lesson.sourceModel,rulesRevision:lesson.rulesRevision}}
+  if(action==='taught'){if(typeof lesson?.text!=='string'||!lesson.text.trim())return null;const cloud=lesson.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(lesson.rulesRevision||'');const local=lesson.sourceModel==='local-lexicon'&&lesson.text===window.GoldyEnglishReviewQuestions?.localLesson(live)?.text;if(!cloud&&!local)return null;live.taught=true;live.lesson={text:lesson.text.slice(0,8192),sourceModel:lesson.sourceModel,...(cloud?{rulesRevision:lesson.rulesRevision}:{})}}
   // Only the UI's locally verified correct answer will request this transition.
   else if(action==='correct'&&live.taught===true){live.progress++;if(live.progress===TOTAL){live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;delete live.lesson}}
   else return null;

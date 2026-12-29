@@ -174,15 +174,17 @@ function state(name){
 
 // ---- Reuse main website's unified GoldyAudio component (constructor -> instance.start(items, options), zero duplicate TTS cache) ----
 let activeSpeakBtn=null,voicePlayer=null,pendingSpeak=null,preparedSpeakBtn=null;
+const narrationActions=new WeakMap();
 function ensureVoicePlayer(){if(!voicePlayer&&window.GoldyAudio){const Voice=window.GoldyGemSpeech||window.GoldyAudio;voicePlayer=new Voice({privateProvider:window.GoldyPrivateVoice?.getAudio})}return voicePlayer}
-function primeAutoSpeak(){if(!autoSpeak||activeSpeakBtn||window.GoldyGemInput?.isBusy?.())return;const player=ensureVoicePlayer();if(player&&!player.session&&!player.url)player.unlock()}
+function primeAutoSpeak({recordingFinish=false}={}){if(!autoSpeak||(!recordingFinish&&window.GoldyGemInput?.isBusy?.()))return;ensureVoicePlayer()?.unlock({contextOnly:recordingFinish})}
+function autoNarrate(button){if(!autoSpeak||!button||button===activeSpeakBtn)return;if(window.GoldyGemInput?.isBusy?.()){pendingSpeak=button;return}narrationActions.get(button)?.(true)}
 // The parent supplies only the active verified Memory account; no tokens persist in this iframe.
 
 window.addEventListener('goldy:voice-selectionchange',()=>stopSpeech());
 window.addEventListener('storage',e=>{if(['goldy.audio.multilingual.voice.v1:english','goldy.audio.voice-pair.v1:english'].includes(e.key))stopSpeech()});
-function stopSpeech(){
+function stopSpeech({releaseOutput=false}={}){
   pendingSpeak=null;preparedSpeakBtn=null;
-  try{voicePlayer?.stop();window.GoldyPrivateVoice?.reset?.()}catch{}
+  try{voicePlayer?.stop();if(releaseOutput)voicePlayer?.releaseOutput?.();window.GoldyPrivateVoice?.reset?.()}catch{}
   if(activeSpeakBtn){activeSpeakBtn.classList.remove('is-active');activeSpeakBtn=null}
 }
 function makeActBar(text,publicText=false){
@@ -191,10 +193,12 @@ function makeActBar(text,publicText=false){
   const sIcon='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   const cIcon='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const shIcon='<svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>' ;
-  const speakButton=mk(t('朗读','Speak'),sIcon,(b)=>{
+  const speakButton=mk(t('朗读','Speak'),sIcon,(b)=>narrationActions.get(b)?.(false));
+  narrationActions.set(speakButton,(automatic=false)=>{
+    const b=speakButton;
     if(window.GoldyGemInput?.isBusy?.()){notify(t('录音或转写进行中，完成后可以朗读。','Recording or transcription is active. Playback is available afterward.'));return;}
     if(preview){if(notice)notice.textContent=t('统一语音尚未接通','Unified voice is not connected');return;}
-    if(preparedSpeakBtn===b&&voicePlayer?.session&&voicePlayer.url){preparedSpeakBtn=null;activeSpeakBtn=b;b.classList.add('is-active');voicePlayer.resume();return}
+    if(preparedSpeakBtn===b&&voicePlayer?.session&&voicePlayer.url){if(!automatic)voicePlayer.unlock();preparedSpeakBtn=null;activeSpeakBtn=b;b.classList.add('is-active');voicePlayer.resume();return}
     if(activeSpeakBtn===b){stopSpeech();return}
     if(activeSpeakBtn||voicePlayer?.session)stopSpeech();
     const done=()=>{if(activeSpeakBtn===b){b.classList.remove('is-active');activeSpeakBtn=null}};
@@ -220,7 +224,7 @@ function makeActBar(text,publicText=false){
       else{const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});}
     }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-    if(!voicePlayer.unlockURL)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
+    if(!automatic)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
   });speakButton.dataset.speak='';bar.appendChild(speakButton);
   const copyButton=mk(t('复制','Copy'),cIcon,async(b)=>{
     try{await navigator.clipboard.writeText(text);const sp=b.querySelector('span');if(sp){const old=sp.textContent;sp.textContent=t('已复制','Copied');setTimeout(()=>{sp.textContent=old},1200)}}catch{}
@@ -318,7 +322,7 @@ async function submit(voiceText=null,voiceEngine=null){
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
  const before=session,threadBefore=conversationId,engineBefore=engineMode,translateBefore=window.goldyTranslateActive===true;
  preparingSend=true;try{
-  primeAutoSpeak();
+  primeAutoSpeak({recordingFinish:!!window.GoldyGemInput?.canFinish?.()});
   if(window.GoldyGemInput?.canFinish?.()){
    const ok=await window.GoldyGemInput.finishForSubmit();
    if(!ok||session!==before||threadBefore!==conversationId||engineBefore!==engineMode||controller||switching)return;
@@ -343,7 +347,7 @@ async function submit(voiceText=null,voiceEngine=null){
     if(result.cloudFailure===true){notify(result.text,{reveal:true});return}
     const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction,sourceModel:result.ok===true?result.sourceModel:undefined,rulesRevision:result.ok===true?result.rulesRevision:undefined});
     if(result.ok!==false&&submittedThread===conversationId){
-      if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}
+      autoNarrate(speak)
       try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();}
     if(result.actionResult?.committed){root.dataset.finished='true';q('[data-auto-status]')?.replaceChildren(t('已完成','Completed'))}
   }catch(err){
@@ -357,6 +361,8 @@ input.addEventListener('focus',()=>(window.GoldyEnglishGemHost||window.parent.Go
 input.addEventListener('input',()=>{if(current==='sleep')state('chat');else resetIdleSleep();saveDraft(session?.uid||null,input.value);resize();update()});
 // Chat is one standalone editor, not a multi-field web form. Preserve the actual send action.
 send.addEventListener('click',()=>void submit());
+// Restored auto-read remains ON; unlock on real interaction without a new prompt.
+document.addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest?.('[data-auto-speak],[data-voice]'))primeAutoSpeak()},true);
 // Preserve editing on the compatibility mouse down, never cancel touch pointerdown:
 // mobile WebKit would suppress the real click and swallow a mic/send tap.
 // Keyboard Tab interaction and the existing click handlers stay untouched.
@@ -381,16 +387,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){panel.hidden=true;s
 document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('[data-settings],.gem-identity'))panel.hidden=true});
 window.addEventListener('storage',e=>{if(!session?.uid||storeInvalid||!e.key?.startsWith(journalPrefix(session.uid)))return;threads=mergeJournal(session.uid,threads);renderThreads()});
 window.addEventListener('pagehide',()=>{abort();stopSpeech();voicePlayer?.destroy();voicePlayer=null;window.GoldyGemInput?.reset?.()});
-window.addEventListener('goldy:gem-recording-start',stopSpeech);
+window.addEventListener('goldy:gem-recording-start',()=>stopSpeech({releaseOutput:true}));
 
 window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
   setReviewActive(active){if(active===true)primeAutoSpeak();reviewLock=active===true;update()},
-  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();return true}const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click();return true;},
+  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});autoNarrate(existing?.querySelector('[data-speak]'));return true}const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();autoNarrate(speak);return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
-  reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
-  setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
+  reminder(message){const speak=append(message);autoNarrate(speak)},
+  setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)autoNarrate(button)}},
   setState:state,
   attachRenderer(candidate){
     if(!candidate||typeof candidate.setState!=='function'||typeof candidate.dispose!=='function')throw Error('Invalid renderer');
@@ -421,7 +427,7 @@ window.GoldyGem=Object.freeze({
     syncOnboardCard();syncAuthStatus();update();welcomeAngel();
   },
   unbindProvider(){
-    reviewLock=false;    window.GoldyGemInput?.reset?.();window.GoldyGemInput?.setContext?.(null,null);stopSpeech();autoSpeak=false;syncAutoSpeak();
+    reviewLock=false;    window.GoldyGemInput?.reset?.();window.GoldyGemInput?.setContext?.(null,null);stopSpeech({releaseOutput:true});autoSpeak=false;syncAutoSpeak();
     if(histPanel)showDrawer(false);
     if(histList)histList.textContent='';const search=q('[data-history-search]');if(search){search.value='';search.hidden=true;}
     clear();input.value='';resize();
@@ -444,7 +450,7 @@ q('[data-drawer-settings]')?.addEventListener('click',()=>{showDrawer(false);(wi
 function syncAutoSpeak(){const b=q('[data-auto-speak]');b?.setAttribute('aria-pressed',String(autoSpeak));b?.setAttribute('aria-label',autoSpeak?t('关闭自动朗读','Turn off auto-read'):t('开启自动朗读','Turn on auto-read'))}
 function enableAutoSpeak(){const u=window.GoldyEnglishGemHost?.voiceAccount(window);if(!session||!u?.uid||!u.emailVerified||!window.GoldyPrivateVoice?.allowConsent){notice.textContent=t('请先登录已验证的 Goldy Account。','Sign in to a verified Goldy Account first.');return}window.GoldyPrivateVoice.allowConsent(u.uid);autoSpeak=true;writeStored(session.uid,voiceKey(session.uid),'1');syncAutoSpeak();ensureVoicePlayer()?.unlock()}
 q('[data-auto-speak]')?.addEventListener('click',()=>{
- if(autoSpeak){autoSpeak=false;writeStored(session?.uid,voiceKey(session?.uid),'0');stopSpeech();syncAutoSpeak();return}
+ if(autoSpeak){autoSpeak=false;writeStored(session?.uid,voiceKey(session?.uid),'0');stopSpeech({releaseOutput:true});syncAutoSpeak();return}
  const u=window.GoldyEnglishGemHost?.voiceAccount(window),first=!window.GoldyPrivateVoice?.hasConsent?.(u?.uid);
  enableAutoSpeak();
  if(autoSpeak&&first)notify(t('已开启自动朗读。新回复将由现有微软语音服务处理，按账号加密缓存；再点喇叭即可关闭。','Auto-read is on. New replies use the existing Microsoft voice service and account-encrypted cache. Tap the speaker to turn it off.'));

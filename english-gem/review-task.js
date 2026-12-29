@@ -67,30 +67,61 @@ function update(task,action,lesson){
   db[task.word]=live;return {...live}
  })
 }
-// AI conversation progress is separate from older multiple-choice progress.
+// AI vocabulary training: the six content standards are taught in four
+// substantive parts (each with AI-assessed formative comprehension). Only
+// after these are grasped can guided practice precede independent testing.
+const COURSE_PROTOCOL=2, courseState=(task)=>task?.dialogue?.protocol===COURSE_PROTOCOL?task.dialogue.courseState:null;
 const validReply=r=>r?.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(r.rulesRevision||'')&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=8192;
-function advanceDialogue(task,reply,kind,interval=null){
- if(!task||!wordOK(task.word)||!validReply(reply)||kind==='mastered'&&(!Number.isInteger(interval)||interval<0||interval>90))return null;
+function courseTransition(task,kind,next){
+ const old=courseState(task);
+ if(!old)return kind==='teach'&&next==='teach1';
+ const stage=/^(?:teach|review)([1-4])$/.exec(old);
+ if(stage){const n=Number(stage[1]);if(kind==='teach'&&next==='review'+n)return true;
+  if(n<4)return kind==='teach'&&next==='teach'+(n+1);
+  return kind==='question'&&next==='guide';
+ }
+ if(old==='guide')return kind==='teach'&&next==='remediate'||['retry','pass'].includes(kind)&&next==='guide'||kind==='pass'&&next==='test';
+ if(old==='test')return kind==='teach'&&next==='remediate'||['retry','pass'].includes(kind)&&['guide','test'].includes(next)||kind==='mastered'&&next==='mastered';
+ if(old==='remediate')return kind==='teach'&&next==='remediate'||kind==='question'&&next==='guide';
+ return false;
+}
+function nextDialogue(task,reply,kind,interval,next){
+ if(!validReply(reply)||!courseTransition(task,kind,next)||kind==='mastered'&&(!Number.isInteger(interval)||interval<0||interval>90))return null;
+ const previous=task.dialogue, legacy=!courseState(task);
+ const progress=(legacy?0:task.progress)+(kind==='pass'||kind==='mastered'?1:0);
+ const dialogue={protocol:COURSE_PROTOCOL,seq:(previous?.seq||0)+1,courseState:next,
+   phase:kind==='teach'?'teach':'question',text:reply.text,lastKind:kind};
+ return {progress,dialogue,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision},pending:kind!=='mastered'};
+}
+function advanceDialogue(task,reply,kind,interval=null,next){
+ if(!task||!wordOK(task.word))return null;
  return mutate(db=>{
   const live=Object.hasOwn(db,task.word)?db[task.word]:null;
   if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
-  const previous=live.dialogue;
-  if((previous?.seq||0)!==(task.dialogue?.seq||0))return null;
-  if(!previous){
-   if(kind!=='teach')return null;
-   // Preserve the old quiz progress for continuity, but it is not proof of AI mastery.
-   live.priorQuizProgress=live.progress;live.progress=0;
-  }else{
-   if(previous.phase==='teach'&&!['teach','question'].includes(kind))return null;
-   if(previous.phase==='question'&&!['teach','retry','pass','mastered'].includes(kind))return null;
-   if(kind==='pass'||kind==='mastered')live.progress++;
+  if((live.dialogue?.seq||0)!==(task.dialogue?.seq||0))return null;
+  const updated=nextDialogue(live,reply,kind,interval,next);if(!updated)return null;
+  if(!courseState(live)){
+   // The old unstructured teaching/quiz progress is retained for continuity
+   // but never treated as proof that the newly required parts were taught.
+   if(live.dialogue)live.priorDialogueProgress=live.progress;
+   else live.priorQuizProgress=live.progress;
   }
-  live.taught=true;
-  live.lesson={text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision};
-  live.dialogue={seq:(previous?.seq||0)+1,phase:kind==='teach'?'teach':'question',text:reply.text,lastKind:kind};
+  live.progress=updated.progress;live.taught=true;live.lesson=updated.lesson;live.dialogue=updated.dialogue;
   if(kind==='mastered'){live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;live.mastery={at:live.completedAt,successfulApplications:live.progress,sourceModel:reply.sourceModel,nextReviewAt:interval?live.completedAt+interval*86400000:null};delete live.lesson;delete live.dialogue}
   db[task.word]=live;return {...live};
  })
 }
-window.GoldyEnglishReview=Object.freeze({record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},markTaught:(task,lesson)=>update(task,'taught',lesson),markCorrect:task=>update(task,'correct'),advanceDialogue,scope,EVENT,TOTAL});
+// Deliberate lessons may use the same genuine mastery receipt without ever
+// manufacturing a wrong attempt or clearing a separately queued review.
+function recordManualMastery(task,reply,kind,interval,next){
+ if(kind!=='mastered'||!task||!wordOK(task.word)||!nextDialogue(task,reply,kind,interval,next))return null;
+ return mutate(db=>{
+  const live=Object.hasOwn(db,task.word)?db[task.word]:null;
+  if(live?.pending)return null; // An existing wrong-word task is independent.
+  const now=Date.now(),row=live||{word:task.word,streak:0,pending:false,progress:0,cycle:0};
+  row.mastery={at:now,successfulApplications:task.progress+1,sourceModel:reply.sourceModel,nextReviewAt:interval?now+interval*86400000:null};
+  db[task.word]=row;return {...row};
+ })
+}
+window.GoldyEnglishReview=Object.freeze({record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},markTaught:(task,lesson)=>update(task,'taught',lesson),markCorrect:task=>update(task,'correct'),advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

@@ -67,3 +67,13 @@ body:has(#training-view) #match-game :is(#level-number,#game-combo,#game-score){
 html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress{-webkit-tap-highlight-color:transparent;outline:none!important}
 html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress:focus{outline:none!important;box-shadow:none!important}
 html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress:focus-visible{text-decoration:underline;text-underline-offset:2px}
+
+/* Preserve each original numeric button and decorative map; overlay original
+   numbers with a 70% transparent code-drawn lock, only while locked. */
+#journey .pearls .training-locked{position:relative}
+#journey .pearls .training-locked>span{position:relative;z-index:1;opacity:1}
+#journey .pearls .training-locked>.training-stage-lock{position:absolute;width:70%;height:76%;left:15%;top:11%;z-index:2;color:var(--training-deep,#527cae);opacity:.3;pointer-events:none}
+#journey .training-group-lock{display:inline-flex;vertical-align:middle;margin-left:4px;width:13px;height:15px;color:var(--training-deep,#527cae)}
+#journey .training-group-lock svg{width:100%;height:100%;display:block}
+#journey .training-lock-shake{animation:training-lock-shake .32s ease}
+@keyframes training-lock-shake{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}

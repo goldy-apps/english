@@ -5,7 +5,8 @@
   const keys = /^(?:goldy-(?:(?:getting-started-1|a1-course-guide):(?:assessment|complete)|last-selection-v1-(?:classroom|match|listening|speaking|reading|writing)|noun-split-(?:4|6|7|8|9|1[0-5]):assessment|quiz-review(?:-local-v1|-history-v1)?|error-ledger(?:-config)?-v1|mini-lessons-v1|a1-letter-sounds-1:classification|a1-first-sounds-2:onset-assessment|a1-phonics-3:word-sound-assessment|vocabulary-4:practice)|word-match-home-preview-v1|wordmatch-current-week-v2|wm-wordmatch-catalog-v2|wm-(?:wordmatch-v(?:32|35)|journey-(?:selection|game-progress)-v21|sentences-v9-progress|assessment-blocks-v21|match-(?:last-completed-rating-v1|review-words-v6451)|learning-(?:stats-v6453|activities)|stage-practice-v6430-(?:reading|speaking|writing)|practice-assessment-v17|shared-stage-library-v6430|listening-(?:progress-v13|learned-v6444|lessons)|study-(?:learned-v6446|favorites-v6447|order-v6460)-(?:listening|reading|speaking|writing)|v64-(?:learning|classroom-progress)|active-course-v23))(?:\:\:[\w.-]+)?$/;
   const quizKey = key => /^(?:goldy-(?:getting-started-1|a1-course-guide|noun-split-(?:4|6|7|8|9|1[0-5]))):assessment$/.test(key);
   const trainingKey='wm-training-progress-v1::goldy-10k-v1';
-  const isKey = key => typeof key === 'string' && (key === trainingKey || key === 'goldy-home-custom-shortcut-v1' || keys.test(key));
+  const trainingGoalsKey='wm-training-goals-v1::goldy-10k-v1';
+  const isKey = key => typeof key === 'string' && (key === trainingKey || key === trainingGoalsKey || ['wm-training-reading-learned-v1::goldy-10k-v1','wm-training-reading-position-v1::goldy-10k-v1','wm-training-reading-settings-v1::goldy-10k-v1'].includes(key) || key === 'goldy-home-custom-shortcut-v1' || keys.test(key));
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   const range = (...items) => [...new Set(items.flatMap(item => Object.keys(item || {})))];
@@ -195,6 +196,7 @@
       if (key === 'wm-match-last-completed-rating-v1' && !path.length && isObject(local) && isObject(remote)) {
         return rank(local, remote, ['completedAt', 'attempts']);
       }
+      if(key===trainingGoalsKey&&path.length===1&&isObject(local)&&isObject(remote))return rank(local,remote,['at']);
       if(key===trainingKey&&path[0]==='settings'&&path.length===1&&isObject(local)&&isObject(remote))return rank(local,remote,['at']);
       if(key===trainingKey&&path[0]==='positions'&&path.length===2&&isObject(local)&&isObject(remote))return rank(local,remote,['at']);
       if (label === 'firstAt' || label === 'firstWrongAt' || label === 'doneAt' ||

@@ -186,3 +186,8 @@ html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-b
 .gem-shell[data-app="english-gem"] .gem-composer[data-dictation]:not([data-dictation=""]) :is(.eg-cancel-voice,.gem-send){display:grid!important;place-items:center;flex:0 0 40px!important;height:40px!important;padding:0!important;position:relative;z-index:4;pointer-events:auto!important;touch-action:manipulation}
 .gem-shell[data-app="english-gem"] .gem-composer .gem-send:not(:disabled){color:white!important;background:var(--jm-theme)!important;border-radius:50%}
 .gem-shell .gem-composer .gem-send svg{stroke:currentColor!important}
+.gem-shell[data-app="english-gem"] .gem-recent .translate-pin{position:sticky!important;left:0;z-index:8;flex:0 0 auto;border:1px solid var(--jm-edge,#a5bdd7)!important;border-radius:999px;padding:5px 13px!important;background:#f5f6fcf5!important;color:#355b80!important;font-size:13px;font-weight:600;white-space:nowrap}
+.gem-shell[data-app="english-gem"] .gem-recent .translate-pin[aria-pressed=true]{background:#345b82!important;color:white!important}
+
+/* One compact, theme-bound pending-review row above the composer. */
+.eg-review-task{display:flex;align-items:center;gap:8px;padding:5px 9px;margin:3px 0;border:1px solid currentColor;border-radius:12px;color:inherit;font-size:13px;line-height:1.25;min-width:0;background:transparent}.eg-review-task[hidden]{display:none!important}.eg-review-task span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eg-review-task button{flex:none;border:1px solid currentColor;border-radius:999px;padding:5px 10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}.eg-review-task button:disabled{opacity:.6}

@@ -72,5 +72,10 @@ function respond(req,fallback){
  const answer=unit?[unit.lessons[0].en,unit.lessons[0].cn].join('\n'):w&&(!/^(hello|hi|你好|hello!|thanks|谢谢|早安|晚安|你好呀|hey)$/.test(lookup)||q.includes('意思'))?[w.en,w.zh,u?.phrase,u?.phraseZh,u?.sentence,u?.sentenceZh].filter(Boolean).join('\n'):topics.find(([r])=>r.test(q))?.[1]||fallback(q);
  s.items=[];s.last=answer;return answer
 }
-window.EnglishTutor={respond,reset:()=>sessions.clear(),size:()=>new Set([...dictionary().values()].map(x=>x.en)).size}
+// Keep explicit step-by-step lesson commands in the original local tutor.
+function handlesControl(req){
+ const q=req.text.trim(),s=sessions.get(JSON.stringify([req.uid,req.threadId]));
+ return !!s?.items?.length||/停止跟读|退出练习|停止教学|不要逐句|stop (practi|lesson)|一句一[句个]|一句句|一句一句|逐句|逐段|分句|按逗号|一逗号|拆开教|慢慢教|sentence by sentence|one (?:sentence|line|phrase) at a time/i.test(q)
+}
+window.EnglishTutor={respond,handlesControl,reset:()=>sessions.clear(),size:()=>new Set([...dictionary().values()].map(x=>x.en)).size}
 })();

@@ -105,11 +105,7 @@ async function chooseGem(ctx){
   return
  }
  try{
-  const available=await client.status(signal);guard(ctx);
-  if(!available.available){window.GoldyGem.notify(cloudError({message:available.unavailableCode||'free_plan_unverified',phase:'status',httpStatus:200}));return}
-  if(available.consented){const yes=await askCloudAuthorization(t('此账号已有有效云端授权。启用 Gem 免费云端对话，或继续本机。','This account already has cloud consent. Enable free cloud Gem, or keep the local assistant.'),[[t('启用','Enable'),true],[t('保留本机','Keep local'),false]],signal);guard(ctx);if(yes){await client.enable(signal);guard(ctx)}return}
-  const yes=await askCloudAuthorization(t('启用 Gem 免费云端试用（OpenAI gpt-oss-120b / Cloudflare Workers AI）：仅发送你新输入的文本、本次会话最近两轮对话，以及按需检索的至多三条公开词库片段；翻译模式只发送本次原文。开始易错词复习时，只发送该词和公开教材释义，不发送错误答案、次数、历史学习记录、附件或其他 App 数据。免费额度用完即停止，不升级付费，可随时撤销。','Enable the free Gem cloud pilot (OpenAI gpt-oss-120b / Cloudflare Workers AI): only newly submitted text, up to two turns in this session, and up to three relevant dictionary excerpts are sent. Translation mode sends only the current passage. Starting a vocabulary review sends only the selected word and its public teaching meaning. No wrong answers, counts, old chats, learning records, attachments or other app data. It stops at the free limit, does not upgrade to paid, and can be revoked anytime.'),[[t('已成年，同意启用','I am an adult; enable'),true],[t('保留本机','Keep local'),false]],signal);
-  guard(ctx);if(yes){await client.enable(signal);guard(ctx)}
+  await client.resumeAuthorized(signal);guard(ctx);
  }catch(e){guard(ctx);window.GoldyGem.notify(cloudError(e))}
 }
 async function send(req){
@@ -195,7 +191,7 @@ async function runReview(){
  reviewRunning=ctx;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
  try{
   if(!task.taught){
-   if(!cloudGem?.selected()){await chooseGem(ctx);guard(ctx)}
+   if(!cloudGem?.selected()){await cloudGem?.resumeAuthorized(ctx.cancel.signal);guard(ctx)}
    if(!cloudGem?.selected()){window.GoldyGem.notify(t('任务已保留，启用云端 Gem 后再开始。','Your task is saved. Enable cloud Gem to begin.'));return}
    // Do not include normal chat history, original wrong responses or learning counters.
    const entry=window.GoldyLanguage?.lookup?.(task.word),meaning=String(task.meaning||entry?.short||entry?.zh||'').slice(0,120);

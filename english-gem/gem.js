@@ -99,13 +99,14 @@ function activeThread(){return threads.find(x=>x.id===conversationId&&!x.deleted
 function recordMsg(text,kind,meta={}){
  if(!session?.uid||kind==='note')return kind==='note';if(storeInvalid)return false;
  threads=mergeJournal(session.uid,threads);const row=activeThread();if(!row)return false;
- const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{})};
+ const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(kind!=='user'&&meta.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(meta.rulesRevision||'')?{sourceModel:meta.sourceModel,rulesRevision:meta.rulesRevision}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{})};
  if(!journalWrite(session.uid,{eventId:journalId,kind:'message',threadId:row.id,title:row.title,created:row.created,ts,message}))return false;
  row.messages.push(message);if(row.messages.length===1&&kind==='user')row.title=text.slice(0,54);row.updated=ts;
  // The immutable per-message entry is durable even if the optional aggregate cache cannot be written.
  persistThreads();renderThreads();return true
 }
 
+let reviewLock=false;
 let current='chat', renderer=null, provider=null, generation=0, controller=null, session=null, idleTimer=null, wakeTimer=null, eggTimer=null, autoSleepTimer=null, seqTimer1=null, seqTimer2=null, taskAction='hold_egg';
 
 const IDLE_SLEEP_MS=45000;
@@ -134,11 +135,11 @@ function syncEngine(){
  const placeholder=engineMode==='gemini-collab'?t('给 Gemini 发消息…','Message Gemini…'):t('给 Gem 发消息…','Message Gem…');input.placeholder=placeholder;input.setAttribute('aria-label',placeholder);
  const label=q('[data-engine-status]');if(label)label.textContent=engineLabel();const status=q('[data-work-status]');if(status)status.textContent=voiceStatus||taskDetail|| (root.dataset.finished==='true'?t('任务已完成','Completed'):({chat:t('等待指令','Ready'),thinking:t('正在处理请求…','Processing…'),work:t('正在执行任务…','Working…'),reminder:t('正在处理提醒…','Processing reminder…'),sleep:t('等待指令','Ready')}[current]));
  q('.gem-identity')?.setAttribute('aria-label',engineLabel()+' · '+stateNames[current]);
- root.querySelectorAll('[data-engine-mode]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.engineMode===engineMode));b.disabled=!!controller||switching})
+ root.querySelectorAll('[data-engine-mode]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.engineMode===engineMode));b.disabled=!!controller||switching||reviewLock})
 }
 function applyEngine(mode){if(!['autonomous','gemini-collab'].includes(mode))return false;engineMode=mode;syncEngine();return true}
 async function requestEngine(mode){
- if(controller||switching||!session||window.GoldyGemInput?.canFinish?.())return false;
+ if(controller||switching||reviewLock||!session||window.GoldyGemInput?.canFinish?.())return false;
  panel.hidden=true;switching=true;syncEngine();
  try{const result=await (window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.selectMode(window,mode);
  if(result==='selected')return applyEngine(mode);
@@ -228,13 +229,13 @@ function makeActBar(text,publicText=false){
 }
 
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
-function author(mode){const el=document.createElement('span');el.className='gem-author';el.textContent=mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
+function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
 function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
   const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
   if(kind!=='user'&&kind!=='note'&&kind!=='notice'&&typeof document.createElement==='function'&&chat.appendChild){
     const w=document.createElement('div');w.className='gem-msg-wrap';
-    w.appendChild(author(meta.engineMode));w.appendChild(p);w.appendChild(makeActBar(text));
+    w.appendChild(author(meta.engineMode,meta.sourceModel,meta.rulesRevision));w.appendChild(p);w.appendChild(makeActBar(text));
     chat.appendChild(w);
   }else if(kind==='user'){
     const wrap=document.createElement('div');wrap.className='gem-msg-wrap gem-own';wrap.append(p,makeActBar(text));chat.appendChild(wrap);
@@ -260,20 +261,20 @@ function ask(message,choices,signal){
 }
 new MutationObserver(()=>{const message=notice.textContent.trim();if(message){notice.textContent='';notify(message)}}).observe(notice,{childList:true,characterData:true,subtree:true});
 function resize(){input.style.height='42px';input.style.height=Math.min(128,Math.max(42,input.scrollHeight))+'px'} // The memory composer keeps a stable height; long input scrolls.
-function update(){input.disabled=!preview&&!session;send.disabled=(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
+function update(){input.disabled=reviewLock||(!preview&&!session);send.disabled=reviewLock||(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
 function abort(){generation++;standbyAngel();workAppearance=-1;taskDetail='';delete root.dataset.finished;safeClear(idleTimer);safeClear(wakeTimer);safeClear(eggTimer);safeClear(autoSleepTimer);safeClear(seqTimer1);safeClear(seqTimer2);safeClear(idleMotionTimer);safeClear(flightTimer);delete root.dataset.flight;if(controller)controller.abort();controller=null;update()}
 function syncOnboardCard(){root.dataset.bound=String(verifiedCaps.has('text'))}
 function clear(){abort();stopSpeech();chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;syncLatestButton();notice.textContent=''}
 function ensureThread(){let row=activeThread();if(row)return row;row={id:newId(),title:t('新对话','New chat'),messages:[],created:Date.now(),updated:Date.now()};threads.push(row);conversationId=row.id;if(session?.uid&&!storeInvalid)journalWrite(session.uid,{kind:'create',threadId:row.id,title:row.title,created:row.created,ts:row.created});return row}
 function switchThread(id,{create=false}={}){
- if(!session||controller||(create&&storeInvalid)||window.GoldyGemInput?.canLeave?.()===false)return false;
+ if(!session||controller||reviewLock||(create&&storeInvalid)||window.GoldyGemInput?.canLeave?.()===false)return false;
  if(!create&&!threads.some(x=>x.id===id&&!x.deleted))return false;
- if(conversationId)saveDraft(session.uid,input.value);window.GoldyGemInput?.reset?.();
+ if(conversationId)saveDraft(session.uid,input.value);window.GoldyEnglishGemHost?.resetModelContext?.(window);window.GoldyGemInput?.reset?.();
  if(create){conversationId=null;ensureThread()}else{conversationId=id}
  clear();const row=activeThread();(row?.messages||[]).forEach(m=>{if(typeof m.text==='string')append(m.text,m.kind==='user'?'user':'',true,m)});
  input.value=loadDraft(session.uid);resize();scrollToLatest();persistThreads();window.GoldyGemInput?.setContext?.(session.uid,conversationId);window.GoldyGemInput?.renderCards?.();syncOnboardCard();renderThreads();update();return true
 }
-function deleteThread(id){if(!session||controller||storeInvalid||window.GoldyGemInput?.canLeave?.()===false)return;const row=threads.find(x=>x.id===id&&!x.deleted);if(!row)return;row.deleted=Date.now();if(!journalWrite(session.uid,{kind:'delete',threadId:id,ts:row.deleted})){delete row.deleted;renderThreads();return}persistThreads();if(id===conversationId){const next=threads.find(x=>!x.deleted);switchThread(next?.id,{create:!next})}else{persistThreads();renderThreads()}}
+function deleteThread(id){if(!session||controller||reviewLock||storeInvalid||window.GoldyGemInput?.canLeave?.()===false)return;const row=threads.find(x=>x.id===id&&!x.deleted);if(!row)return;row.deleted=Date.now();if(!journalWrite(session.uid,{kind:'delete',threadId:id,ts:row.deleted})){delete row.deleted;renderThreads();return}persistThreads();if(id===conversationId){const next=threads.find(x=>!x.deleted);switchThread(next?.id,{create:!next})}else{persistThreads();renderThreads()}}
 function renderThreads(){
  const rows=threads.filter(x=>!x.deleted&&x.id&&Array.isArray(x.messages)).sort((a,b)=>(b.updated||0)-(a.updated||0)),term=(q('[data-history-search]')?.value||'').trim().toLowerCase();
  function list(host,items){if(!host)return;host.replaceChildren();for(const row of items){const w=document.createElement('div');w.className='gem-history-item';const open=document.createElement('button');open.type='button';open.textContent=row.title||t('新对话','New chat');open.title=open.textContent;open.setAttribute('aria-current',String(row.id===conversationId));open.addEventListener('click',()=>{if(switchThread(row.id))showDrawer(false)});const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label',t('删除对话 ','Delete chat ')+open.textContent);del.addEventListener('click',()=>deleteThread(row.id));w.append(open,del);host.append(w)}}
@@ -290,9 +291,9 @@ function renderThreads(){
 }
 let preparingSend=false;
 async function submit(voiceText=null,voiceEngine=null){
- if(preparingSend||controller||switching)return;
+ if(preparingSend||controller||switching||reviewLock)return;
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
- const before=session,threadBefore=conversationId,engineBefore=engineMode;
+ const before=session,threadBefore=conversationId,engineBefore=engineMode,translateBefore=window.goldyTranslateActive===true;
  preparingSend=true;try{
   if(autoSpeak&&voicePlayer&&!activeSpeakBtn&&!window.GoldyGemInput?.isBusy?.())voicePlayer.unlock();
   if(window.GoldyGemInput?.canFinish?.()){
@@ -311,10 +312,11 @@ async function submit(voiceText=null,voiceEngine=null){
   }
   const token=++generation,identity=session,aborter=new AbortController();controller=aborter;state('thinking');update();
   try{
-    const result=await provider.send({text,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
+    const result=await provider.send({text,translate:translateBefore,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
-    const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction});
+    if(result.cloudFailure===true){notify(result.text,{reveal:true});return}
+    const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction,sourceModel:result.ok===true?result.sourceModel:undefined,rulesRevision:result.ok===true?result.rulesRevision:undefined});
     if(result.ok!==false&&submittedThread===conversationId){
       if(autoSpeak&&speak){if(window.GoldyGemInput?.isBusy?.())pendingSpeak=speak;else speak.click()}
       try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();}
@@ -359,7 +361,9 @@ window.addEventListener('goldy:gem-recording-start',stopSpeech);
 window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,
-  canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend,
+  setReviewActive(active){reviewLock=active===true;update()},
+  reviewReply(result,{replay=false}={}){if(!session||storeInvalid||result?.sourceModel!=='@cf/openai/gpt-oss-120b'||typeof result.text!=='string'||!result.text.trim())return false;const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click();return true;},
+  canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
   setState:state,
@@ -391,7 +395,7 @@ window.GoldyGem=Object.freeze({
     syncOnboardCard();syncAuthStatus();update();welcomeAngel();
   },
   unbindProvider(){
-    window.GoldyGemInput?.reset?.();window.GoldyGemInput?.setContext?.(null,null);stopSpeech();autoSpeak=false;syncAutoSpeak();
+    reviewLock=false;    window.GoldyGemInput?.reset?.();window.GoldyGemInput?.setContext?.(null,null);stopSpeech();autoSpeak=false;syncAutoSpeak();
     if(histPanel)showDrawer(false);
     if(histList)histList.textContent='';const search=q('[data-history-search]');if(search){search.value='';search.hidden=true;}
     clear();input.value='';resize();
@@ -425,7 +429,7 @@ function applyLanguage(value){
  Object.assign(stateNames,{chat:t('陪伴','Chat'),thinking:t('思考','Thinking'),work:t('工作','Working'),reminder:t('提醒','Reminder'),sleep:t('待机','Resting')});
  const labels=[['[data-drawer-new]','新建','New'],['[data-history-search]','搜索对话','Search chats']];
  for(const [sel,zh,english] of labels){const el=q(sel);if(!el)continue;if(el.tagName==='INPUT')el.placeholder=t(zh,english);else el.textContent=t(zh,english)}
- for(const [page,zh,english] of [['gem','Gem','Gem'],['match','配对','Match'],['class','课堂','Class'],['home','我的','Me']]){const el=document.querySelector('.english-main-nav [data-english-nav="'+page+'"] span');if(el)el.textContent=t(zh,english)}
+ for(const [page,zh,english] of [['gem','Gem','Gem'],['match','训练','Training'],['class','课堂','Class'],['home','我的','Me']]){const el=document.querySelector('.english-main-nav [data-english-nav="'+page+'"] span');if(el)el.textContent=t(zh,english)}
  const langBtn=q('[data-lang]');if(langBtn){langBtn.querySelector('span').textContent=en?'EN':'中';langBtn.title=t('切换至 English','Switch to 简体中文');langBtn.setAttribute('aria-label',langBtn.title)}
  const uiLabels=[['[data-history]','历史对话','Chat history'],['[data-new]','新建对话','New chat'],['[data-chat-search]','搜索对话','Search chats'],['[data-drawer-search]','搜索对话','Search chats'],['[data-settings]','设置','Settings'],['[data-history-close]','关闭','Close'],['[data-drawer-backdrop]','关闭历史对话','Close chat history'],['[data-drawer-settings]','我的设置','My settings']];
  for(const [sel,z,e] of uiLabels){const b=q(sel);if(b){b.setAttribute('aria-label',t(z,e));if(sel==='[data-history-close]')b.textContent=t(z,e)}}

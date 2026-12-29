@@ -88,8 +88,33 @@ window.WMErrorLedger = (() => {
         reviewSourceCourse:provenOrigin?course:undefined,reviewSourceId:provenOrigin?sourceId:undefined}};
   }
 
+  // Resolve only a genuine English word from the original visible task. Never
+  // guess a target from arbitrary words in a long prompt or a user's wrong answer.
+  function reviewWord(e) {
+    if(!e || e.aspect==='letters')return null;
+    const wordOK=s=>typeof s==='string'&&/^[A-Za-z]+(?:[-'’][A-Za-z]+)*$/.test(s.trim())&&s.trim().length<=48;
+    const norm=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
+    const q=e.question, card=e.item, bank=window.WMWordBank?.registry?.get(e.course);
+    const words=[...(bank?.words||[]),...(bank?.extraWords||[]),...(window.WMVocabulary4?.courses?.[e.course]?.words||[])];
+    const original=String(e.sourceId||'');
+    const formal=/^formal:\d+:word:(.+)$/.exec(original);
+    const source=formal?.[1]||original.replace(/-(?:meaning|class|type)$/,'');
+    const matched=words.filter(w=>w?.id===source||(w.uses||[]).some(u=>u.id===source||u.id?.replace('-use-','-')===source));
+    let word=card?.en;
+    if(!wordOK(word)){
+      if(matched.length&&matched.every(w=>norm(w.en)===norm(matched[0].en))&&wordOK(matched[0].en))word=matched[0].en;
+      else if(wordOK(q?.context))word=q.context;
+      else {const quoted=String(q?.prompt||'').match(/[“"]([A-Za-z]+(?:[-'’][A-Za-z]+)*)[”"]/g)||[];if(quoted.length===1)word=quoted[0].slice(1,-1);}
+    }
+    if(!wordOK(word))return null;
+    let meaning=e.aspect==='meaning'?(card?.zh||q?.answers?.find(a=>/[\u3400-\u9fff]/.test(a))):'';
+    const candidates=words.filter(w=>norm(w.en)===norm(word));
+    if(!meaning&&candidates.length===1)meaning=candidates[0].zh||candidates[0].main||candidates[0].uses?.[0]?.zh;
+    return {word:word.trim(),meaning:typeof meaning==='string'&&/[\u3400-\u9fff]/.test(meaning)?meaning:'',context:typeof card?.context==='string'?card.context:typeof q?.context==='string'?q.context:'',aspect:e.aspect};
+  }
   function record(evidence, correct = false) {
     if (!evidence) return;
+    try{const word=reviewWord(evidence);if(word)window.GoldyEnglishReview?.record(word,correct)}catch{}
     const db = read(KEY);
     const entry = db[evidence.key];
     if (correct && !entry) return;
@@ -201,7 +226,7 @@ window.WMErrorLedger = (() => {
     return aggregate(Object.values(db).filter(entry => Number.isInteger(entry?.course) && entry.course >= 1));
   }
 
-  return {config, setThreshold, resolveItem, entries,
+  return {config, setThreshold, resolveItem, entries, reviewWord,
     recordQuiz(lesson, item, chosen) { return record(quizEvidence(lesson, item, chosen)); },
     recordQuizCorrect(lesson, item) { return record(quizEvidence(lesson, item), true); },
     recordMatch(lesson, item, mode, details) { return record(matchEvidence(Number(lesson), item, details), mode === 'correct'); }};

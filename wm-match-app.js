@@ -4,10 +4,11 @@
 const pane=document.querySelector('#match-game'),barrier=document.documentElement?.dataset.goldyLearningIdentityBarrier==='1';
 if(!pane)return;
 function boot(){'use strict';
-const DATA=window.WMMatchData,Engine=window.WMMatchEngine,KEY=DATA?.courseId?'wm-wordmatch-v35::'+DATA.courseId:'wm-wordmatch-v35',root=document.getElementById('match-game');if(!root||!DATA||!Engine)return;
+if(window.T10&&!window.T10.activate())return false;
+const T=window.T10,DATA=T?.data||window.WMMatchData,Engine=window.WMMatchEngine,KEY=DATA?.courseId?'wm-wordmatch-v35::'+DATA.courseId:'wm-wordmatch-v35',root=document.getElementById('match-game');if(!root||!DATA||!Engine)return;
 const $=id=>document.getElementById(id),stage=root.querySelector('.match-stage'),board=$('board'),effects=$('effects');
 let store;try{store=JSON.parse(localStorage.getItem(KEY)||'null');if(!store){const legacy=JSON.parse(localStorage.getItem('wm-wordmatch-v35')||localStorage.getItem('wm-wordmatch-v32')||'{}');const previous=DATA.courseId?{total:legacy.total,bestCombo:legacy.bestCombo,pronunciation:legacy.pronunciation,effects:legacy.effects}:legacy;store={...previous,rounds:{}}}}catch{}if(!store||typeof store!=='object'||Array.isArray(store))store={};store.rounds=store.rounds&&typeof store.rounds==='object'?store.rounds:{};store.completed=store.completed&&typeof store.completed==='object'?store.completed:{};store.total=Number.isSafeInteger(store.total)?store.total:0;store.bestCombo=Number.isSafeInteger(store.bestCombo)?store.bestCombo:0;store.pronunciation=store.pronunciation!==false;store.effects=store.effects!==false;
-const params=new URLSearchParams(location.search),requested=Number(params.get('level'))===6&&params.get('legacyNouns')!=='1'?6006:Number(params.get('level'));if(!store.v6493 && DATA.levels.some(plan=>plan.level===201)){
+const params=new URLSearchParams(location.search),requested=!T&&Number(params.get('level'))===6&&params.get('legacyNouns')!=='1'?6006:Number(params.get('level'));if(!store.v6493 && DATA.levels.some(plan=>plan.level===201)){
  const previous=store.rounds[4]||store.completedRounds?.[4];
  for(const name of ['rounds','completed','completedRounds','completedReviews','replaying']){
   const states=store[name];if(!states)continue;
@@ -25,17 +26,17 @@ const params=new URLSearchParams(location.search),requested=Number(params.get('l
  store.v6493=true;
 }
 store=window.WMMatchSaveRecovery?.recover(KEY,store,localStorage,window.GoldyLearningMerge)||store;
-const splitPart=n=>window.WMNounCourseNav?.trainingPart(n)||0;
-const displayOrder=n=>(splitPart(n)?window.WMNounCourseNav.displayed(6,splitPart(n)):window.WMNounCourseNav?.displayed(n))|| (n===1001?1:n>=1&&n<=5?n+2:n===201?4.5:n===6?8:n>=7&&n<=10?n+11:n+20);const displayLabel=n=>n===201?'拼读':String(displayOrder(n));const choiceLabel=n=>window.WMNounCourseNav?.shortTitle({number:splitPart(n)?6:n,part:splitPart(n)})||displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
+const splitPart=n=>T?0:window.WMNounCourseNav?.trainingPart(n)||0;
+const displayOrder=n=>T?n:(splitPart(n)?window.WMNounCourseNav.displayed(6,splitPart(n)):window.WMNounCourseNav?.displayed(n))|| (n===1001?1:n>=1&&n<=5?n+2:n===201?4.5:n===6?8:n>=7&&n<=10?n+11:n+20);const displayLabel=n=>n===201?'拼读':String(displayOrder(n));const choiceLabel=n=>window.WMNounCourseNav?.shortTitle({number:splitPart(n)?6:n,part:splitPart(n)})||displayLabel(n);// Compact topics keyed by the existing match IDs, not the on-screen lesson numbers.
 const levelTopics={1001:'入门指南',1002:'课程指引',1:'字母与音素',2:'单词首音',3:'词类入门',4:'可数与不可数名词',5:'冠词与名词',6:'名词分类',7:'动词四种用法',8:'形容词用法',9:'副词用法',10:'一词多词类'};
 function levelTopic(n){
  const full=window.WMClassroomCatalog?.lessons.find(lesson=>lesson.number===n)?.titleZh||'';
  return window.WMNounCourseNav?.shortTopic(splitPart(n)?6:n,splitPart(n))||levelTopics[n]||full.split(' · ').at(-1).replace(/^第[一二三四五六七八九十百零\d]+课[：:]?\s*/, '')||'课堂词汇';
-}const FLOW=window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
+}const FLOW=T?.flow||window.WMFormalCourseFlow,lessonOrder=FLOW.formal.filter(n=>DATA.levels.some(p=>p.level===n));
 const nextLevel=n=>{const next=FLOW.next(n);return lessonOrder.includes(next)?next:undefined};
 const previousLevel=n=>FLOW.previous(n);
 const validLevel=n=>DATA.levels.some(p=>p.level===n),explicitLevel=params.has('level')||params.get('from')==='journey'||params.get('choose')==='1';function levelCompleted(n){const snap=store.completedRounds?.[n]||(store.rounds[n]?.finished?store.rounds[n]:null);if([1001,1002].includes(n)||window.WMPartsArticlesMatchOccurrences?.[n]?.length||splitPart(n)||(n===6&&window.WMNounTrainingData?.[6])){const official=DATA.levels.find(p=>p.level===n)?.sourceWordIds||[];return !!snap?.finished&&Array.isArray(snap.levelWords)&&official.every(id=>snap.levelWords.includes(id));}return store.completed[n]===true||store.rounds[n]?.finished===true;}
-if(store.level===6&&params.get('legacyNouns')!=='1')store.level=6006;
+if(!T&&store.level===6&&params.get('legacyNouns')!=='1')store.level=6006;
 let initial=explicitLevel&&validLevel(requested)?requested:(validLevel(store.level)&&store.level!==201)?store.level:validLevel(requested)?requested:validLevel(1001)?1001:1;
 let accountedScore=0;let game,locked=false,session=0,lastFocus=null,dialogOpen=false;const tileNodes=new Map();const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;const score=v=>(v/10).toFixed(1);
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -45,7 +46,7 @@ store.completedRounds ??= {};
 store.replaying ??= {};
 // Persist next-class reviews as soon as a wrong pair (or existing hint review) happens.
 store.crossReviews??={};store.crossReviewMigrated??=false;
-if(FLOW.migrateMatch(store)){try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}}
+if(!T&&FLOW.migrateMatch(store)){try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}}
 function scheduleCross(level,word,item){
  const target=nextLevel(level);if(!target||!item)return;
  const id=item.reviewOrigin||word.replace(/^(review:)+/,'');
@@ -76,13 +77,13 @@ function clearCross(result){
   const id=game.item(card.word)?.reviewOrigin||card.word.replace(/^(review:)+/,'');if(bucket[id]&&game.s.incomingReviews?.includes(card.word))delete bucket[id];
  }
 }
-function save(){store.total+=game.s.score-accountedScore;accountedScore=game.s.score;store.rounds[game.level]=game.snapshot();store.level=game.level;try{localStorage.setItem(window.WMJourneySelectionKey||'wm-journey-selection-v21',String(splitPart(game.level)?6:game.level))}catch{}store.bestCombo=Math.max(store.bestCombo,game.s.bestCombo);if(game.s.finished){
+function save(){if(T&&!T.valid())return;store.total+=game.s.score-accountedScore;accountedScore=game.s.score;store.rounds[game.level]=game.snapshot();store.level=game.level;try{if(!T)localStorage.setItem(window.WMJourneySelectionKey||'wm-journey-selection-v21',String(splitPart(game.level)?6:game.level))}catch{}store.bestCombo=Math.max(store.bestCombo,game.s.bestCombo);if(game.s.finished){
  store.completed[game.level]=true;
  store.completedRounds[game.level]=game.snapshot();
  delete store.replaying[game.level];
  store.completedReviews??={};
  if(game.s.completedAt||!store.completedReviews[game.level])store.completedReviews[game.level]={words:game.s.reviewOut,meanings:game.s.meanings,items:game.s.reviewItems};
-}try{localStorage.setItem(KEY,JSON.stringify(store));window.WMMatchResults?.publish(game.s);}catch{announce('Progress could not be saved · 进度暂时无法保存');}}
+}try{localStorage.setItem(KEY,JSON.stringify(store));if(!T)window.WMMatchResults?.publish(game.s);}catch{announce('Progress could not be saved · 进度暂时无法保存');}}
 const PALETTES=[['#22c8f7','#087bd5','#fff','#326291'],['#ffd943','#dc9713','#653405','#fff3b3'],['#f466bf','#b72c86','#fff','#88396f'],['#b57af0','#7842bb','#fff','#6f3ca4'],['#94e840','#50a520','#3b255b','#dbffab']];
 function palette(t){const n=Number(t.id.split('-').pop());return PALETTES[(n*7+game.level)%PALETTES.length];}
 function entry(id){
@@ -158,7 +159,7 @@ function renderBoard(old=null,{initial=false,newIds=[]}={}){window.WMVoiceInvent
  else if(old?.has(t.id)){const prev=old.get(t.id);if(prev.x!==x||prev.y!==y)animations.push(motion(n,[{transform:`translate(${prev.x-x}px,${prev.y-y}px) rotate(-1deg)`},{offset:.82,transform:'translate(0,3px)'},{transform:'translate(0,0)'}],{duration:420+Math.min(180,Math.abs(prev.y-y))}));}
  });return Promise.all(animations);}
 function renderTargets(){const host=$('targets');host.replaceChildren();host.hidden=true;document.querySelector('.target-heading')?.setAttribute('hidden','');}
-function renderNumbers(){const counter=$('level-pair-progress');if(counter)counter.textContent=game.s.pairs+'/'+game.s.levelWords.length;const text=score(store.total);$('game-score').textContent=text;$('game-score').style.setProperty('--match-score-size',Math.max(1.7,Math.min(4.3,31/Math.max(1,text.length)))+'cqw');$('game-combo').textContent='×'+game.s.combo;$('level-number').textContent=String(displayOrder(game.level));$('level-chinese').textContent='';$('choose-level').setAttribute('aria-label','选择课次 · '+choiceLabel(game.level));}
+function renderNumbers(){if(T)return T.numbers(game.level);const counter=$('level-pair-progress');if(counter)counter.textContent=game.s.pairs+'/'+game.s.levelWords.length;const text=score(store.total);$('game-score').textContent=text;$('game-score').style.setProperty('--match-score-size',Math.max(1.7,Math.min(4.3,31/Math.max(1,text.length)))+'cqw');$('game-combo').textContent='×'+game.s.combo;$('level-number').textContent=String(displayOrder(game.level));$('level-chinese').textContent='';$('choose-level').setAttribute('aria-label','选择课次 · '+choiceLabel(game.level));}
 function helpTitle(started=true){if(started)$('howto-controls').hidden=true;$('help-heading').replaceChildren(document.createTextNode(started?'Word Meaning ':'How to Play '),el('small','',started?'单词释义':'游戏说明'));}
 function message(word,meaning){$('matched-pair').hidden=true;$('feedback-word').hidden=!word;$('feedback-meaning').hidden=!meaning;$('feedback-word').textContent=word;$('feedback-meaning').textContent=meaning;}
 const rules=[['Match English and Chinese','字母和音素配类别。每个单词分别配首音类别和中文释义。'],['Clear every word to finish this level','本关课堂的单词及上一级薄弱词配完，棋盘清空即可晋级。'],['Ten pairs per batch','每批十组拆成二十张独立卡片一起洗牌。补牌时从洗好的队头逐张发，有几个空位就补几张。'],['Review weak words','原定牌发完后，有空位就自动补入队尾复习牌，直到独立配对成功。下一关再混入词池巩固一次。'],['New Batch','当前未配完的卡退到队尾，从队头逐张发牌补满棋盘。退回的卡之后还要配完。'],['Score bonuses at 10, 20 and 30 in a row','连续配对正确10、20、30次，分别获得额外积分。']];
@@ -231,7 +232,7 @@ let audioContext=null;function tone(kind){if(!store.effects)return;try{const C=w
 // V37: confirmed English word -> uploaded clip -> original cheer -> applause.
 const speechDeadline=(promise,ms)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio effect timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 let speechQueue=[],speakingEpoch=null,speechEpoch=0,activeSpeechKind=null,onlineVoice=null,effectSource=null;
-try{if(window.WMMicrosoftVoice)onlineVoice=new WMMicrosoftVoice($('match-audio'));}catch{}
+try{if(window.WMMicrosoftVoice)onlineVoice=new WMMicrosoftVoice($('match-audio'),{standardEnglish:!!T});}catch{}
 const cueFiles={excellent:'wm-cheer-excellent.mp3',amazing:'wm-cheer-amazing.mp3',unbelievable:'wm-cheer-unbelievable.mp3',applause:'wm-match-kids-applause.mp3'},cueBuffers=new Map(),cueBytes=new Map();
 for(const [name,file]of Object.entries(cueFiles))cueBytes.set(name,typeof fetch==='function'?fetch(file+'?v=36').then(r=>{if(!r.ok)throw Error('sound');return r.arrayBuffer();}).catch(()=>null):Promise.resolve(null));
 async function playEffect(name,epoch){
@@ -310,11 +311,11 @@ async function collideCards(cards){
 async function scoreFlight(result,rects){const base=stageRect(),start={x:rects.reduce((n,r)=>n+r.left+r.width/2,0)/2-base.left,y:rects.reduce((n,r)=>n+r.top+r.height/2,0)/2-base.top},end=midpoint($('game-score').getBoundingClientRect(),base);const text='+'+score(result.base)+(result.bonus?'  +'+score(result.bonus):'');const cls='flying-score'+(result.firstTarget?' target':'')+(result.bonus===5?' bonus5':result.bonus===10?' bonus10':'');const n=el('div',cls,text);n.style.left=start.x+'px';n.style.top=start.y+'px';effects.append(n);await motion(n,[{transform:'translate(-50%,-50%) scale(.7)',opacity:0},{offset:.12,transform:'translate(-50%,-65%) scale(1.08)',opacity:1},{offset:.72,transform:'translate(-50%,-95%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${end.x-start.x}px),calc(-50% + ${end.y-start.y}px)) scale(.35)`,opacity:0}],{duration:1600});n.remove();}
 function particles(x,y,n=15){const colors=['#fff4a0','#f59fd5','#a6f4ff','#f0cdff'];for(let i=0;i<n;i++){const dot=el('i','spark');dot.style.left=x+'px';dot.style.top=y+'px';dot.style.setProperty('--spark',colors[i%colors.length]);effects.append(dot);const a=i/n*Math.PI*2,d=35+(i*17%70);motion(dot,[{transform:'scale(.4)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${i*50}deg) scale(.5)`,opacity:0}],{duration:650+i%4*90}).then(()=>dot.remove());}}
 function cheer(result){if(!result.bonus||result.combo===10)return;effects.querySelector('.combo-cheer')?.remove();const large=result.bonus===10,count=game.s.combo,spoken=({3:'Three',5:'Five',10:'Ten'})[count]||String(count),english=large?spoken+' in a row! Amazing!':result.bonus===5?spoken+' in a row! Amazing!':'Wow! '+spoken.toLowerCase()+' in a row!',zh=large?'势不可挡！':result.bonus===5?'太厉害了！':'真棒！';const n=el('div','combo-cheer',english);n.append(el('small','',zh));effects.append(n);motion(n,[{transform:'scale(.55)',opacity:0},{offset:.2,transform:'scale(1.08)',opacity:1},{offset:.7,transform:'scale(1)',opacity:1},{transform:'translateY(-20px) scale(1.02)',opacity:0}],{duration:1650}).then(()=>n.remove());particles(stage.clientWidth*.5,stage.clientHeight*.32,large?28:result.bonus===5?20:9);if(large){for(const side of ['girl','boy']){const s=el('div','kid-cheer '+side,'★ ✦ ★');effects.append(s);motion(s,[{transform:'translateY(6px) scale(.6)',opacity:0},{offset:.3,transform:'translateY(-7px) scale(1.15)',opacity:1},{offset:.7,transform:'translateY(-2px) scale(1)',opacity:1},{transform:'translateY(-15px)',opacity:0}],{duration:1100}).then(()=>s.remove());}tone('win');}else tone('combo');celebrate(english,large,result.bonus);}
-async function tap(id){const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;if(locked){sayTile(t);return;}clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),previousCards=game.s.board.slice(),result=game.select(id);if(result.kind!=='match')sayTile(t);if(result.kind==='selected'){renderBoard();return;}if(result.kind==='wrong')for(const word of result.reviewWords)scheduleCross(game.level,word,game.s.reviewItems[word]);else clearCross(result);try{if(result.kind==='wrong'){const cards=result.ids.map(id=>previousCards.find(card=>card.id===id)).filter(Boolean).map(card=>({wordId:card.word,side:card.lang,text:tileText(card)}));for(const word of result.reviewWords)window.WMErrorLedger?.recordMatch(game.level,game.item(word),'wrong',{wordId:word,cards});}}catch{}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
-if(result.kind!=='match')return;const matched=game.item(result.word);try{if(matched?.pairType)window.WMErrorLedger?.recordMatch(game.level,matched,'correct',{wordId:result.word});}catch{}if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+score(result.base+result.bonus));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
+async function tap(id){if(T&&!T.valid())return;const t=game.s.board.find(x=>x.id===id);if(!t||dialogOpen||game.s.finished)return;if(locked){sayTile(t);return;}clearHint();helpTitle();message(t.lang==='en'?tileText(t):'',t.lang==='zh'?tileText(t):'');const old=capture(),previousCards=game.s.board.slice(),result=game.select(id);if(result.kind!=='match')sayTile(t);if(T&&result.kind==='wrong')for(const w of result.reviewWords)T.star(w);if(result.kind==='selected'){renderBoard();return;}if(result.kind==='wrong')for(const word of result.reviewWords)scheduleCross(game.level,word,game.s.reviewItems[word]);else clearCross(result);try{if(result.kind==='wrong'){const cards=result.ids.map(id=>previousCards.find(card=>card.id===id)).filter(Boolean).map(card=>({wordId:card.word,side:card.lang,text:tileText(card)}));for(const word of result.reviewWords)window.WMErrorLedger?.recordMatch(game.level,game.item(word),'wrong',{wordId:word,cards});}}catch{}save();if(result.kind==='wrong'){let favoritesFailed=false;try{WMStudyTools.matchFavorites(result.reviewWords.filter(word=>game.item(word).kind==='word').map(word=>({en:game.item(word).en,zh:game.item(word).match||entry(word).zh})),game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{favoritesFailed=true}locked=true;const refill=renderBoard(null,{newIds:result.newIds});renderNumbers();tone('wrong');announce('Try again · 配对错误，连消重新计算'+(favoritesFailed?' · Favorites not saved，收藏未保存，请重试':''));await Promise.all(result.ids.map(id=>motion(tileNodes.get(id),[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:280})));await refill;locked=false;return;}
+if(result.kind!=='match')return;const matched=game.item(result.word);const fresh=T?.mark(result.word);try{if(matched?.pairType)window.WMErrorLedger?.recordMatch(game.level,matched,'correct',{wordId:result.word});}catch{}if(matched?.kind==='word'&&matched.pairType==='meaning')window.WMLearningStats?.recordWord('match',matched.en);locked=true;const token=session;const rects=result.ids.map(id=>{const r=tileNodes.get(id).getBoundingClientRect(),t=result.previous.find(t=>t.id===id);return {left:r.left,top:r.top,width:r.width,height:r.height,lang:t.lang};});result.ids.forEach(id=>{const n=tileNodes.get(id);n.classList.remove('selected');if(result.firstTarget)n.style.opacity='.12';});tone('match');matchedWord(result,t);cheer(result);void pumpSpeech();void showcasePair(result.ids,rects,result.ids.map(id=>result.previous.find(x=>x.id===id)));const scoreAnimation=T?Promise.resolve():scoreFlight(result,rects);await wordFlight(result,rects);if(token!==session)return;save();renderTargets();await renderBoard(old,{newIds:result.newIds});await scoreAnimation;if(token!==session)return;renderNumbers();locked=false;announce('Matched · 配对成功'+' +'+(T?Number(fresh):score(result.base+result.bonus)));if(result.finished)showFinish();else if(!game.availablePairs())await doNewBatch(true);}
 function closeDialog(){if(game.s.finished&&$('dialog').dataset.kind==='finish')return;$('dialog').hidden=true;dialogOpen=false;lastFocus?.focus?.({preventScroll:true});}
 function openDialog(title,kind){if(kind!=='finish')stopSpeech();lastFocus=document.activeElement;dialogOpen=true;$('dialog-title').textContent=title;$('dialog-content').replaceChildren();$('dialog').dataset.kind=kind;$('dialog').hidden=false;$('close-dialog').hidden=kind==='finish';$('close-dialog').focus?.({preventScroll:true});return $('dialog-content');}
-function chooseLevel(){
+function chooseLevel(){if(T)return T.map(game.level);
  if(locked)return;
  const host=openDialog('Choose a level · 选择关卡','levels'),grid=el('div','level-grid');
  for(const i of lessonOrder.filter(level=>level!==201)){
@@ -342,7 +343,7 @@ window.GoldyMatchAudio=Object.freeze({
  set:setMatchAudio
 });
 function settings(){if(locked)return;const host=openDialog('Settings · 设置','settings');for(const [key,en,zh]of [['pronunciation','Pronunciation','单词朗读'],['effects','Sound effects','游戏音效']]){const row=el('div','setting-row');row.append(el('span','',en+' · '+zh));const b=btn(store[key]?'On 开':'Off 关',()=>{setMatchAudio(key,!store[key]);b.textContent=store[key]?'On 开':'Off 关';b.setAttribute('aria-pressed',String(store[key]));});b.setAttribute('aria-pressed',String(store[key]));row.append(b);host.append(row);}const total=el('p','','Total game points · 累计游戏积分：'+score(store.total)),best=el('p','','Best combo · 最高连消：'+store.bestCombo);total.style.fontSize=best.style.fontSize='14px';host.append(total,best);}
-function showFinish(revisited=false){
+function showFinish(revisited=false){if(T){T.numbers(game.level);T.map(game.level);return}
  const stars=Engine.stars(game.s.bestCombo),host=openDialog(nextLevel(game.level)&&game.level%window.WMClassGroups?.classSize===0?'Learning Stage Complete · 学习阶段完成':'Level Complete! · 本关完成','finish'),summary=el('div','finish-compact'),top=el('div','finish-top'),title=el('div','finish-copy'),headline=el('div','finish-headline');
  headline.append(el('span','victory','✌️'),el('strong','',revisited?'本关已完成 · Level Complete':'Level Complete!'),el('span','party-poppers','🎉'.repeat(stars)));title.append(headline,el('small','','本级全部词已完成 · Board Cleared'));const metric=el('div','finish-metric');metric.append(el('strong','',score(game.s.score)),el('small','','得分 · 最高连消 '+game.s.bestCombo));top.append(title,metric);
  const actions=el('div','finish-actions');if(nextLevel(game.level))actions.append(btn('Next 下一关 ›',()=>load(nextLevel(game.level)),'finish-next'));const practiceButton=btn('Classroom Practice 课堂练习',()=>{const part=splitPart(game.level);location.href=window.WMNounCourseNav?.trainingHref('assessment',part?6:game.level,part)||'sentence-game.html?level='+game.level+'#a1-assessment';});practiceButton.dataset.preserveCourseLabel='true';actions.append(practiceButton,btn('Replay 重玩',()=>load(game.level,true)),btn('Home 首页',()=>{location.href='index.html';}));
@@ -350,7 +351,8 @@ function showFinish(revisited=false){
  summary.append(fireworks,top,actions);for(const cls of ['left','top','right']){const star=el('span','finish-bling '+cls,'✦');star.setAttribute('aria-hidden','true');summary.append(star);}summary.setAttribute('aria-label',stars+'星通关');host.append(summary);actions.querySelector('button')?.focus({preventScroll:true});
 }
 function load(level,restart=false){
- window.WMLastSelection?.save({level,legacyNouns:level===6?'1':null});
+ if(T&&!T.valid())return;
+ if(!T)window.WMLastSelection?.save({level,legacyNouns:level===6?'1':null});
  session++;stopSpeech();stopApplause();if(game)save();
  const previousRound=store.rounds[level];
  const savedComplete=store.completedRounds[level]||(previousRound?.finished?previousRound:null);
@@ -399,11 +401,12 @@ function load(level,restart=false){
  });
  window.dispatchEvent(new CustomEvent('wm-match-round-start'));
 }
-$('hint').onclick=async()=>{if(locked||dialogOpen||game.s.finished)return;clearHint();const pair=game.useHint();if(!pair.length){await doNewBatch(true);return;}const hintedWord=game.s.board.find(t=>pair.includes(t.id)&&t.lang==='en');if(hintedWord)scheduleCross(game.level,hintedWord.word,game.s.reviewItems[hintedWord.word]);save();renderNumbers();hintCostEffect();for(const id of pair)tileNodes.get(id)?.classList.add('hinted');
+$('hint').onclick=async()=>{if(T&&!T.valid())return;if(locked||dialogOpen||game.s.finished)return;clearHint();const pair=game.useHint();if(!pair.length){await doNewBatch(true);return;}const hintedWord=game.s.board.find(t=>pair.includes(t.id)&&t.lang==='en');if(hintedWord&&T){T.star(hintedWord.word);try{const item=game.item(hintedWord.word);window.WMStudyTools?.matchFavorites([{en:item.en,zh:item.zh}],game.plan.group||game.plan.stage||'kindergarten',DATA.courseId)}catch{}}if(hintedWord)scheduleCross(game.level,hintedWord.word,game.s.reviewItems[hintedWord.word]);save();renderNumbers();if(!T)hintCostEffect();for(const id of pair)tileNodes.get(id)?.classList.add('hinted');
  const selected=pair.map(id=>game.s.board.find(t=>t.id===id)).filter(Boolean);
  const english=selected.find(t=>t.lang==='en'),chinese=selected.find(t=>t.lang==='zh');
  if(english&&chinese&&store.pronunciation){enqueueTileParts([...tileSpeech(english),...tileSpeech(chinese)]);}
  announce('The highlighted blocks form a pair · 发光的两个词块可以配对');};async function doNewBatch(automatic=false){
+ if(T&&!T.valid())return;
  if(locked||dialogOpen||game.s.finished)return;
  if(!automatic&&!game.s.queue.length){
   announce('No cards waiting · 暂无待发卡片，请继续配对');
@@ -438,29 +441,36 @@ function scheduleCardFit(){
 const resizeObserver=window.ResizeObserver?new ResizeObserver(scheduleCardFit):null;
 resizeObserver?.observe(board);
 window.addEventListener('resize',scheduleCardFit,{passive:true});
-document.fonts?.ready.then(scheduleCardFit);window.addEventListener('pagehide',()=>{session++;save();stopSpeech();stopApplause();resizeObserver?.disconnect();if(pendingFit){cancelAnimationFrame(pendingFit);pendingFit=0;}});window.addEventListener('pageshow',e=>{if(e.persisted){resizeObserver?.observe(board);scheduleCardFit();}});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopApplause();}});load(initial);
+document.fonts?.ready.then(scheduleCardFit);window.addEventListener('pagehide',()=>{session++;save();stopSpeech();stopApplause();resizeObserver?.disconnect();if(pendingFit){cancelAnimationFrame(pendingFit);pendingFit=0;}});window.addEventListener('pageshow',e=>{if(e.persisted){resizeObserver?.observe(board);scheduleCardFit();}});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpeech();stopApplause();}});load(initial);T?.init(()=>game.level,n=>load(n,!!store.completed[n]));
 
-window.addEventListener('goldy-learning-identity-ready',()=>{if(!window.GoldyLearningSync?.identityReady?.()){session++;stopSpeech();stopApplause();}});
+let invalidated=false;
+function invalidateMatch(){if((!window.GoldyLearningSync?.identityReady?.()||(T&&!T.valid()))&&!invalidated){invalidated=true;session++;locked=true;stopSpeech();stopApplause();if(T){T.invalidate();$('dialog').hidden=true;pairShowcase.replaceChildren();effects.replaceChildren();board.replaceChildren();}}}
+for(const event of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(event,invalidateMatch);
+return true;
 
 }
 if(!barrier){boot();return;}
 const hint=document.createElement('p');hint.setAttribute('role','status');hint.style.cssText='text-align:center;padding:18px 12px;color:inherit;';pane.before(hint);
-let started=false,gateApplied=false,oldAria=null;
+let started=false,revoked=false,gateApplied=false,oldAria=null;
 const privacyStyle=document.createElement('style');privacyStyle.textContent='[data-goldy-learning-pending],[data-goldy-learning-pending] *{visibility:hidden!important;pointer-events:none!important}';document.head.append(privacyStyle);
 function settle(){
  const ready=window.GoldyLearningSync?.identityReady?.()===true;
- if(!ready){
+ if(ready&&revoked){location.reload();return;}
+ if(!ready||(started&&window.T10&&!window.T10.valid())){
+  if(started&&window.T10){revoked=true;window.T10.invalidate();}
   if(!gateApplied){gateApplied=true;oldAria=pane.getAttribute('aria-hidden');pane.setAttribute('data-goldy-learning-pending','1');pane.setAttribute('aria-hidden','true');}hint.hidden=false;
   const status=window.GoldyLearningSync?.state?.();hint.textContent=['error','offline','config-error'].includes(status)?'账户恢复暂不可用，原记录保留，请刷新重试。 · Account restoration unavailable; local data retained. Refresh to retry.':'正在恢复账户… · Restoring account…';
   return;
  }
+ if(revoked){location.reload();return;}
+ if(!started){started=boot()!==false;if(!started){if(!gateApplied){gateApplied=true;oldAria=pane.getAttribute('aria-hidden');pane.setAttribute('aria-hidden','true');pane.setAttribute('data-goldy-learning-pending','1');}hint.hidden=false;hint.textContent='训练记录暂不可用，原记录保留，请刷新。 · Training record unavailable; refresh to retry.';return;}}
  if(gateApplied){gateApplied=false;pane.removeAttribute('data-goldy-learning-pending');if(oldAria===null)pane.removeAttribute('aria-hidden');else pane.setAttribute('aria-hidden',oldAria);}
  hint.hidden=true;
- if(!started){started=true;boot();}
 }
 window.addEventListener('goldy-learning-identity-ready',settle);
 window.addEventListener('goldy-learning-sync-status',settle);
 window.addEventListener('goldy:account-state',settle);
+window.addEventListener('pageshow',settle);
 settle();
 })();
 

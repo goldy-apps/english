@@ -2,6 +2,8 @@
 'use strict';
 const root=document.querySelector('.gem-shell');if(!root)return;
 const preview=root.dataset.preview==='true';
+// Opt in ONLY for English Gem; same authenticated endpoint, audio and cache identity.
+if(!preview&&window.GoldyVoiceConfig?.privateEndpoint==='https://wordmatch-voice.442599013.workers.dev/ga-audio-private-v1'){window.GoldyVoiceConfig=Object.freeze({...window.GoldyVoiceConfig,privateEndpoint:window.GoldyVoiceConfig.privateEndpoint+'?cacheRecovery=english-gem-v1'})}
 const q=s=>root.querySelector(s), chat=q('.gem-chat'), input=q('textarea'), send=q('.gem-send'), panel=q('.gem-panel'), notice=q('.gem-notice');
 const topBar=q('.gem-top'),footerBar=q('.gem-footer'),jumpLatest=q('[data-jump-latest]');
 const END_EPSILON=8;

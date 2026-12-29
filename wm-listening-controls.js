@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
  const make=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls||'';if(txt!==undefined)e.textContent=txt;return e};
  const svg=(tag,attrs)=>{const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
- function mount(id,title,zh){const select=$(id);if(!select||select.dataset.goldyPicker)return;select.dataset.goldyPicker='1';select.hidden=true;select.classList.add('goldy-listen-native');const trigger=make('button','goldy-listen-entry');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label',title+' / '+zh);select.after(trigger);
+ function mount(id,title,zh,root=document){const select=root.querySelector('#'+id);if(!select||select.dataset.goldyPicker)return;select.dataset.goldyPicker='1';select.hidden=true;select.classList.add('goldy-listen-native');const trigger=make('button','goldy-listen-entry');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label',title+' / '+zh);select.after(trigger);
   let dialog,draw;const label=()=>id==='repeat'?select.value+' 次':Number(select.value)?select.value+' min':'Off';
   function sync(){trigger.textContent=label();draw?.(Number(select.value));}
   function set(n){if(select.value!==String(n)){select.value=String(n);select.dispatchEvent(new Event('change',{bubbles:true}));}sync();}
@@ -16,7 +16,8 @@
     let drag=false;function point(e){const r=dial.getBoundingClientRect(),x=(e.clientX-r.left)*300/r.width-150,y=(e.clientY-r.top)*300/r.height-150;if(Math.hypot(x,y)<35)return;const a=(Math.atan2(y,x)+Math.PI/2+Math.PI*2)%(Math.PI*2);set(Math.round(a*60/(Math.PI*2))||60);}dial.onpointerdown=e=>{drag=true;dial.setPointerCapture(e.pointerId);point(e)};dial.onpointermove=e=>{if(drag)point(e)};dial.onpointerup=dial.onpointercancel=()=>drag=false;dial.onkeydown=e=>{if(!['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Home','End'].includes(e.key))return;e.preventDefault();const n=Math.max(1,Math.min(60,Number(select.value)));set(e.key==='Home'?1:e.key==='End'?60:Math.max(1,Math.min(60,n+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))));};
    }
    dialog.addEventListener('close',()=>{dialog.remove();dialog=null;draw=null;trigger.focus();},{once:true});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});sync();dialog.showModal();
-  };select.addEventListener('change',sync);window.addEventListener('goldy-sleep-timer-change',sync);sync();
+  };select.addEventListener('change',sync);if(root===document)window.addEventListener('goldy-sleep-timer-change',sync);else select.addEventListener('goldy-listening-refresh',sync);sync();
  }
- mount('repeat','Repeat Count','复读次数');mount('sleep','Sleep Timer','定时关闭');
+ function mountPair(root=document){mount('repeat','Repeat Count','复读次数',root);mount('sleep','Sleep Timer','定时关闭',root)}
+ window.GoldyListeningControls=Object.freeze({mount:mountPair});mountPair();
 })();

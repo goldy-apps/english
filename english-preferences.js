@@ -214,7 +214,7 @@ function preferences(){
  const extra=['',...(voice?.legacyChoices?.('english')||[])];
  const voiceOptionLabel=id=>{
  if(!id)return t('沿用原声','Default');
- if(ids.includes(id)){const name=id.slice(6,-18);return t(({Xiaoxiao:'晓晓',Xiaoyou:'晓悠',Yunyi:'云逸',Yunfan:'云帆'})[name]||name,name)+' · '+t('中英双语','Bilingual')}
+ if(ids.includes(id)){const name=id.slice(6,-18);return t(({Xiaoxiao:'晓晓',Yunyi:'云逸',Yunfan:'云帆'})[name]||name,name)+' · '+t('中英双语','Bilingual')}
  const name=id.slice(6,-6);
  return id.startsWith('zh')?t(({Xiaoxiao:'晓晓',Xiaoyi:'晓伊',Yunxi:'云希',Yunjian:'云健'})[name]||name,name)+' · '+t('普通话专用','Mandarin'):name+' · '+(id.startsWith('en-GB')?t('英式','UK'):t('美式英语专用','US English'))
  };
@@ -247,8 +247,8 @@ function preferences(){
  function selectSingle(id){player?.destroy?.();editingSingle=false;if(!voice?.setVoiceSelection?.(id)){status.textContent=t('音色未保存','Voice not saved');return}mark()}
  extra.forEach((id,i)=>choices.append(button(labels[i],()=>selectSingle(id),'alt')));
  ids.forEach((id,i)=>{
-  const name=['晓晓','晓悠','云逸','云帆'][i],english=id.slice(6,-18),b=button('',()=>selectSingle(id),'voice');
-  const orb=el('span','orb','ıⅡı');orb.style.background=['#d66d97','#9476ce','#518eba','#599f94'][i];
+  const english=id.slice(6,-18),name=({Xiaoxiao:'晓晓',Yunyi:'云逸',Yunfan:'云帆'})[english]||english,b=button('',()=>selectSingle(id),'voice');
+  const orb=el('span','orb','ıⅡı');orb.style.background=({Xiaoxiao:'#d66d97',Yunyi:'#518eba',Yunfan:'#599f94'})[english];
   grid.append(add(b,orb,add(el('span'),el('b','',name),el('span','',english))))
  });
  add(more,caption,choices);sound.append(grid,more,pairPanel);repaintVoice=()=>{editingSingle=false;mark()};mark();

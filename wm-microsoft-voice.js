@@ -19,7 +19,11 @@ window.WMMicrosoftVoice=class{
   const filled=text.replace(blank,()=>insert);
   return this.speechText(filled).replace(/[ \t]+/g,' ').replace(/ +([,.!?;:，。！？；：])/gu,'$1').trim();
  }
- static multilingualVoices=Object.freeze(['zh-CN-XiaoxiaoMultilingualNeural','zh-CN-XiaoyouMultilingualNeural','zh-CN-YunyiMultilingualNeural','zh-CN-YunfanMultilingualNeural']);
+ static allMultilingualVoices=Object.freeze(['zh-CN-XiaoxiaoMultilingualNeural','zh-CN-XiaoyouMultilingualNeural','zh-CN-YunyiMultilingualNeural','zh-CN-YunfanMultilingualNeural']);
+ // Scoped retirement: keep the common provider capability and other App selections intact.
+ static isRetiredEnglishVoice(v){return this.voiceApp()==='english'&&/^(?:zh-CN-)?xiaoyou(?:multilingual)?(?:neural)?$|^(?:晓悠|小悠|小U)$/iu.test(String(v??'').trim())}
+ static get multilingualVoices(){return this.voiceApp()==='english'?this.allMultilingualVoices.filter(v=>!this.isRetiredEnglishVoice(v)):this.allMultilingualVoices}
+ static standardVoice(locale){return String(locale).toLowerCase().startsWith('zh')?'zh-CN-XiaoxiaoNeural':'en-US-JennyNeural'}
  static legacyLocales=Object.freeze({'zh-CN-XiaoxiaoNeural':'zh-CN','zh-CN-XiaoyiNeural':'zh-CN','zh-CN-YunxiNeural':'zh-CN','zh-CN-YunjianNeural':'zh-CN','en-GB-SoniaNeural':'en-GB','en-GB-RyanNeural':'en-GB','en-US-JennyNeural':'en-US','en-US-AriaNeural':'en-US','en-US-GuyNeural':'en-US'});
  static legacyChoices(app=this.voiceApp()){return app==='english'?Object.keys(this.legacyLocales):app==='destiny'?['zh-CN-XiaoxiaoNeural','zh-CN-YunxiNeural','en-GB-SoniaNeural','en-GB-RyanNeural']:[]}
  // An explicit English-only independent voice pair. Keep the old single preference untouched until a user chooses another single voice.
@@ -32,7 +36,18 @@ window.WMMicrosoftVoice=class{
  }
  static voicePair(){
   if(this.voiceApp()!=='english')return null;
-  try{const p=JSON.parse(localStorage.getItem(this.pairStorageKey)||'null');return p?.mode==='separate'&&this.voiceChoices('zh-CN').includes(p.zh)&&this.voiceChoices('en-US').includes(p.en)?{mode:'separate',zh:p.zh,en:p.en}:null}catch{return null}
+  let p=null,single='';
+  const singleKey='goldy.audio.multilingual.voice.v1:english';
+  try{single=localStorage.getItem(singleKey)||''}catch{}
+  try{p=JSON.parse(localStorage.getItem(this.pairStorageKey)||'null')}catch{}
+  const retiredSingle=this.isRetiredEnglishVoice(single);
+  const retiredPair=p?.mode==='separate'&&(this.isRetiredEnglishVoice(p.zh)||this.isRetiredEnglishVoice(p.en));
+  let pair=p?.mode==='separate'?{mode:'separate',zh:p.zh,en:p.en}:null;
+  if(retiredPair){if(this.isRetiredEnglishVoice(pair.zh))pair.zh=this.standardVoice('zh-CN');if(this.isRetiredEnglishVoice(pair.en))pair.en=this.standardVoice('en-US')}
+  if(pair&&(!this.voiceChoices('zh-CN').includes(pair.zh)||!this.voiceChoices('en-US').includes(pair.en)))pair=null;
+  if(retiredSingle&&!pair)pair={mode:'separate',zh:this.standardVoice('zh-CN'),en:this.standardVoice('en-US')};
+  if(pair&&(retiredSingle||retiredPair))try{localStorage.setItem(this.pairStorageKey,JSON.stringify(pair));if(retiredSingle)localStorage.removeItem(singleKey)}catch{}
+  return pair;
  }
  static voiceChanged(){window.dispatchEvent(new Event('goldy:voice-selectionchange'))}
  static setVoicePair(pair){
@@ -62,7 +77,7 @@ window.WMMicrosoftVoice=class{
   }
   if(segment.trim())chunks(segment,active||locale);return items
  }
- static verifyVoice(response,voice){const actual=response.headers.get('X-Microsoft-Voice');window.WMVoiceDiagnostics={requested:voice,actual,status:response.status,service:response.headers.get('X-Voice-Service')};if(actual!==voice)throw Error('语音服务尚未确认所选音色，请更新语音服务。')}
+ static verifyVoice(response,voice){const actual=response.headers.get('X-Microsoft-Voice');if(this.isRetiredEnglishVoice(voice)||this.isRetiredEnglishVoice(actual))throw Error('English voice retired');window.WMVoiceDiagnostics={requested:voice,actual,status:response.status,service:response.headers.get('X-Voice-Service')};if(actual!==voice)throw Error('语音服务尚未确认所选音色，请更新语音服务。')}
  static audioMode(type){
   try{
    const session=navigator.audioSession;
@@ -93,7 +108,7 @@ window.WMMicrosoftVoice=class{
  }
  destroy(){this.cancelPageWarm();this.cancelNext();this.stop();this.prefetchController?.abort();window.WMMicrosoftVoice.instances.delete(this)}
  static stopForMicrophone(){for(const instance of this.instances){instance.cancelNext();instance.stop()}}
- constructor(audio){this.audio=audio;this.token=0;this.repeatAudio=new Map();this.nextAudio=null;this.audioJobs=new Map();this.pageWarm=null;audio.volume=1;audio.muted=false;window.WMMicrosoftVoice.instances.add(this)}
+ constructor(audio,{standardEnglish=false}={}){this.standardEnglish=standardEnglish===true;this.audio=audio;this.token=0;this.repeatAudio=new Map();this.nextAudio=null;this.audioJobs=new Map();this.pageWarm=null;audio.volume=1;audio.muted=false;window.WMMicrosoftVoice.instances.add(this)}
  preload(items){if(WMMicrosoftVoice.rawPlaybackTrial())return;const queue=items.map(([text,locale])=>[WMMicrosoftVoice.speechText(text),locale]).filter(([text])=>text.trim()).slice(0,90);if(this.prefetchController)this.prefetchController.abort();const controller=this.prefetchController=new AbortController();let cursor=0;const run=async()=>{let cache;try{cache=await deadline(caches.open('wordmatch-microsoft-bilingual-v9'),500,'Cache timeout')}catch{}while(cursor<queue.length&&!controller.signal.aborted){if(WMMicrosoftVoice.busy()){await new Promise(r=>setTimeout(r,100));continue;}const [text,requestedLocale]=queue[cursor++],originalLocale=String(requestedLocale).startsWith('en')?'en-GB':requestedLocale,{voice,key}=this.audioKey(text,originalLocale),locale=WMMicrosoftVoice.effectiveLocale(originalLocale,voice);try{if(cache&&await deadline(cache.match(key),500,'Cache timeout'))continue;const response=await deadline(fetch('https://wordmatch-voice.442599013.workers.dev/tts-cache-v6493',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,locale,voice,lookupOnly:true}),signal:controller.signal}),4500,'Preload timeout');if(!response.ok)continue;window.WMMicrosoftVoice.verifyVoice(response,voice);const blob=await deadline(response.blob(),3500,'Preload body timeout');if(blob.size&&blob.type.startsWith('audio/')&&cache)void cache.put(key,new Response(blob)).catch(()=>{})}catch{}}};void Promise.all([run(),run()])}
  static normalizeSamples(channels){let sum=0,count=0;for(const samples of channels)for(const v of samples)if(Math.abs(v)>.003){sum+=v*v;count++}const rms=count?Math.sqrt(sum/count):0;if(rms<.0001)return channels;const gain=Math.max(1,Math.min(6,.16/rms));return channels.map(samples=>Float32Array.from(samples,v=>{const x=v*gain,a=Math.abs(x);return a<=.8?x:Math.sign(x)*(.8+.18*(1-Math.exp(-(a-.8)/.18)))}))}
  async louder(blob){const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return {blob,changed:false};const context=new Offline(1,1,24000);const decoded=await context.decodeAudioData(await blob.arrayBuffer());const channels=[];for(let c=0;c<decoded.numberOfChannels;c++)channels.push(decoded.getChannelData(c));const pcm=window.WMMicrosoftVoice.normalizeSamples(channels),n=decoded.length,count=pcm.length,buffer=new ArrayBuffer(44+n*count*2),view=new DataView(buffer);const ascii=(at,text)=>{for(let i=0;i<text.length;i++)view.setUint8(at+i,text.charCodeAt(i))};ascii(0,'RIFF');view.setUint32(4,36+n*count*2,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,count,true);view.setUint32(24,decoded.sampleRate,true);view.setUint32(28,decoded.sampleRate*count*2,true);view.setUint16(32,count*2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,n*count*2,true);for(let i=0;i<n;i++)for(let c=0;c<count;c++){const v=Math.max(-1,Math.min(1,pcm[c][i]));view.setInt16(44+(i*count+c)*2,v<0?v*32768:v*32767,true)}return {blob:new Blob([buffer],{type:'audio/wav'}),changed:true}}
@@ -101,15 +116,17 @@ window.WMMicrosoftVoice=class{
  stop(){WMMicrosoftVoice.foreground.delete(this);this.token++;this.pendingPlayback=null;this.controller?.abort();this.cancel?.();this.audio.pause();if(this.url)URL.revokeObjectURL(this.url);this.url=null}
  audioKey(text,locale){
   text=WMMicrosoftVoice.speechText(text);
-  const voice=window.WMMicrosoftVoice.voiceFor(locale);
-  const effectiveLocale=WMMicrosoftVoice.effectiveLocale(locale,voice),identity=WMMicrosoftVoice.multilingualVoices.includes(voice)?voice+'~'+effectiveLocale:voice;
+  const en=String(locale).toLowerCase().startsWith('en'),selection=WMMicrosoftVoice.voiceSelection(),explicit=WMMicrosoftVoice.voicePair()||WMMicrosoftVoice.multilingualVoices.includes(selection)||String(WMMicrosoftVoice.legacyLocales[selection]||'').startsWith('en');
+  const defaultTrainingVoice=this.standardEnglish&&en&&!explicit;
+  const voice=defaultTrainingVoice?WMMicrosoftVoice.standardVoice('en-US'):window.WMMicrosoftVoice.voiceFor(locale);
+  const effectiveLocale=defaultTrainingVoice?'en-US':WMMicrosoftVoice.effectiveLocale(locale,voice),identity=WMMicrosoftVoice.multilingualVoices.includes(voice)?voice+'~'+effectiveLocale:voice;
   return {voice,locale:effectiveLocale,key:new URL('./'+(WMMicrosoftVoice.rawPlaybackTrial()?WMMicrosoftVoice.rawAudioNamespace:'__microsoft_audio_v6432__')+'/'+identity+'/'+encodeURIComponent(text),location.href).href};
  }
  cancelNext(){this.nextAudio?.controller.abort();this.nextAudio=null;}
  remember(key,blob){this.repeatAudio.delete(key);this.repeatAudio.set(key,blob);while(this.repeatAudio.size>16)this.repeatAudio.delete(this.repeatAudio.keys().next().value);}
  async fetchAudio(text,locale,signal){
   text=WMMicrosoftVoice.speechText(text);if(!text.trim())throw Error('No speakable text');
-  const started=performance.now(),{voice,key,locale:resolvedLocale=WMMicrosoftVoice.effectiveLocale(locale,voice)}=this.audioKey(text,locale),cached=this.repeatAudio.get(key);
+  const started=performance.now(),{voice,key,locale:resolvedLocale=WMMicrosoftVoice.effectiveLocale(locale,voice)}=this.audioKey(text,locale);if(WMMicrosoftVoice.isRetiredEnglishVoice(voice))throw Error('English voice retired');const cached=this.repeatAudio.get(key);
   if(cached){window.WMVoiceTiming={local:'memory',localMs:performance.now()-started};return cached;}
   const originalOnly=WMMicrosoftVoice.rawPlaybackTrial();
   const boostedKey=originalOnly?null:key.replace('__microsoft_audio_v6432__','__microsoft_audio_louder_v6481__');
@@ -157,7 +174,7 @@ window.WMMicrosoftVoice=class{
  }
  async getAudio(text,locale,signal){
   text=WMMicrosoftVoice.speechText(text);if(!text.trim())throw Error('No speakable text');
-  const {key}=this.audioKey(text,locale);if(signal.aborted)throw new DOMException('Stopped','AbortError');
+  const {voice,key}=this.audioKey(text,locale);if(WMMicrosoftVoice.isRetiredEnglishVoice(voice))throw Error('English voice retired');if(signal.aborted)throw new DOMException('Stopped','AbortError');
   const ready=this.repeatAudio.get(key);if(ready){window.WMVoiceTiming={local:'memory',localMs:0};return ready;}
   let job=this.audioJobs.get(key);
   if(!job){

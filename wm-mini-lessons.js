@@ -99,6 +99,10 @@ window.WMMiniLessons = (() => {
     const threshold = ledger.config().threshold;
     for (const entry of ledger.entries()) {
       if (entry.count < threshold) continue;
+      // Newly tracked word errors are assigned to Gem instead of generating a
+      // duplicate new legacy passage. Existing passages and history still render.
+      const targetWord=ledger.reviewWord?.(entry.matchEvidence)||ledger.reviewWord?.(entry.evidence);
+      if(targetWord&&window.GoldyEnglishReview?.tracks(targetWord.word))continue;
       const previous = [entry.key,...(entry.aliases||[])].map(key=>latest.get(key)).filter(Boolean).sort((a,b)=>b.variant-a.variant||String(b.doneAt||'').localeCompare(String(a.doneAt||''))).at(0);
       if (previous?.doneAt) {
         // Variant numbers were local to each old alias; the latest completion

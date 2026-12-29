@@ -1,0 +1,250 @@
+(()=>{
+if(!new URLSearchParams(location.search).has('training'))return;
+const rows=window.GoldyLexicon,levels=[],words={},ranges=[0,8,28,58,92,125,153,173,200];
+for(let n=1;n<=200;n++){
+ const sourceWordIds=[],meanings={};
+ for(const r of rows.slice((n-1)*50,n*50)){
+ const id='voc:'+r.en;
+ sourceWordIds.push(id);meanings[id]=r.short;
+ words[id]={id,en:r.en,zh:r.short,kind:'word',pairType:'meaning',matchKey:r.short};
+ }
+ levels.push({level:n,sourceWordIds,meanings,lessons:[],group:n,stage:'words'});
+}
+const data={words,levels,courseId:'goldy-10k-v1',version:6427,fillerIds:[]};
+const flow={formal:levels.map(l=>l.level),next:n=>n+1,previous:n=>n-1};
+// New training record goes through the same verified GoldyLearningSync proxy as
+// the existing match/learning saves. Do not claim or merge 2035's old raw buckets.
+const key='wm-training-progress-v1::goldy-10k-v1';
+const empty=()=>({stars:{},first:{},positions:{}});
+let owner=null,progress=null,revoked=false;
+function currentOwner(){
+ try{const sync=window.GoldyLearningSync;
+ if(sync?.identityReady?.()!==true)return null;
+ const uid=localStorage.getItem('goldy-cloud-v2:active')||'';
+ return uid?(sync.isCurrentAccount?.(uid)===true?'uid:'+encodeURIComponent(uid):null):'guest';}catch{return null}
+}
+function valid(){return !!progress&&!revoked&&owner!==null&&currentOwner()===owner}
+function activate(){
+ if(owner!==null)return valid();
+ const verified=currentOwner();if(!verified||window.GoldyLearningMerge?.isKey?.(key)!==true)return false;
+ try{
+  const raw=localStorage.getItem(key),data=raw===null?empty():JSON.parse(raw);
+  if(!data||typeof data!=='object'||Array.isArray(data)||!['stars','first','positions'].every(k=>data[k]&&typeof data[k]==='object'&&!Array.isArray(data[k])))throw Error('invalid training record');
+  if(currentOwner()!==verified)return false;
+  owner=verified;progress=data;return true;
+ }catch{return false}
+}
+function save(){if(!valid())return false;try{localStorage.setItem(key,JSON.stringify(progress));return true}catch{if(valid())alert('本机未能保存学习进度，请检查存储空间。');return false}}
+function count(n){return valid()?(levels[n-1]?.sourceWordIds||[]).filter(id=>progress.first[id]).length:0}
+function mark(id){if(!valid()||!Object.hasOwn(words,id)||progress.first[id])return false;progress.first[id]=Date.now();if(!save()){if(progress)delete progress.first[id];return false}return true}
+function star(id){if(!valid()||!Object.hasOwn(words,id))return false;const prior=progress.stars[id];progress.stars[id]=true;if(!save()){if(progress){if(prior===undefined)delete progress.stars[id];else progress.stars[id]=prior}return false}return true}
+const sheet=document.createElement('dialog');sheet.id='training-view';document.body.append(sheet);
+const $=s=>sheet.querySelector(s);
+let timer,sleep,seq=0,active=1,go,voice=null,onStop=null;
+function stop(){seq++;clearTimeout(timer);voice?.cancelNext?.();voice?.stop?.();onStop?.();}
+function disposeVoice(){stop();voice?.destroy?.();voice=null;onStop=null;}
+function closeSettings(){for(const d of document.querySelectorAll?.('.goldy-listen-dialog[open]')||[])d.close();}
+function close(){disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
+function invalidate(){revoked=true;close();sheet.replaceChildren();progress=null;}
+function guard(){if(valid())return true;if(owner!==null&&!revoked)invalidate();return false;}
+for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(e,()=>{if(owner!==null&&!valid()&&!revoked)invalidate()});
+window.addEventListener('pagehide',close);
+sheet.addEventListener('cancel',close);
+function page(title,body){
+ if(!guard())return false;
+ disposeVoice();clearTimeout(sleep);closeSettings();
+ sheet.innerHTML='<header><button id="tv-back" aria-label="返回">‹</button><b>'+title+'</b></header>'+body;
+ $('#tv-back').onclick=close;if(!sheet.open)sheet.showModal();sheet.scrollTop=0;return true
+}
+function stats(){
+ if(!guard())return;
+ page('WORDS LEARNED','<section class="tv-stats"><div></div><article> <p></p><strong></strong> words</article><small>每个单词仅在首次配对成功时计入。</small></section>');
+ for(const [i,name] of ['Today','This Week','This Month','All Time'].entries()){
+ const b=document.createElement('button');b.textContent=name;$('.tv-stats div').append(b);
+ b.onclick=()=>{if(!guard())return;let d=new Date();d.setHours(0,0,0,0);if(i===1)d.setDate(d.getDate()-(d.getDay()+6)%7);if(i===2)d.setDate(1);
+ $('.tv-stats strong').textContent=Object.values(progress.first).filter(t=>i===3||t>=+d).length;
+ $('.tv-stats p').textContent=i===3?'Total Words Learned':'New Words '+name;
+ for(const x of b.parentElement.children)x.classList.toggle('sel',x===b)};
+ if(!i)b.click()
+ }
+}
+const level=n=>ranges.findIndex(x=>x>=n),label=l=>l===1?'1～3个字母':l===8?'10个及以上字母':(l+2)+'个字母';
+function map(n){
+ if(!guard())return;
+ page('进阶之路 · Path to Mastery','<div id="journey"></div>');
+ for(let l=8;l>=1;l--){
+ const a=ranges[l-1]+1,b=ranges[l],d=document.createElement('details');
+ d.innerHTML='<summary><span>Level '+l+'<small>'+label(l)+' · '+(b-a+1)+'关</small></span></summary><div class="pearls"></div>';
+ $('#journey').append(d);
+ for(let j=a;j<=b;j++){
+ const btn=document.createElement('button');btn.textContent=j;btn.className=j===n?'current':count(j)===50?'done':'';
+ btn.onclick=()=>choose(j);d.lastChild.append(btn)
+ }
+ d.ontoggle=()=>{if(d.open){for(const e of sheet.querySelectorAll('details'))if(e!==d)e.open=false;requestAnimationFrame(()=>d.scrollIntoView({block:'center'}))}};
+ d.open=l===level(n)
+ }
+}
+function choose(n){
+ if(!guard())return;
+ const m=document.createElement('div');m.className='tv-mask';
+ m.innerHTML='<article>Level '+level(n)+' · '+label(level(n))+'<h2>第 '+n+' 关</h2><p>已学会 '+count(n)+' / 50 个单词</p><div><button><svg viewBox="0 0 24 24"><path d="M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 10H17M17 13H19"/></svg>去闯关</button><button><svg viewBox="0 0 24 24"><path d="M3 15V11a9 9 0 0118 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>去训练</button></div></article>';
+ sheet.append(m);m.onclick=e=>{if(e.target===m)m.remove()};
+ const [match,study]=m.querySelectorAll('button');
+ match.onclick=()=>{if(!guard())return;close();go(n)};study.onclick=()=>learn(n)
+}
+// The card HTML is copied from walkman.html's actual Listening Practice card;
+// the Reading choice container and answer classes/styles are from reading-study.html.
+// Only the top selectors and selected content are new, as requested.
+function learn(n){
+ if(!guard())return;
+ active=n;const l=level(n),list=rows.slice(50*n-50,n*50);
+ let i=Math.max(0,list.findIndex(r=>'voc:'+r.en===progress.positions[n]?.wordId));
+ let part=0,show=false,visible=true,favoritesOnly=false,running=false,paused=false,segmentActive=false,deadline=0,answerTimer=null;
+ let answerPosition=-1,answerStreak=0;const answerCounts=[0,0,0,0];
+ page('听读训练 · Listening & Reading',`<div class="tv-study wm-study-page">
+ <div class="two tv-stage-selectors"><select id="lv" aria-label="等级"></select><select id="st" aria-label="关卡"></select></div>
+ <section class="study-content"><div class="study-top-tools"><button id="learned" type="button">❤️ Learned 0</button><button id="favorite" type="button" aria-pressed="false">☆ Favorites 0</button></div><p id="empty" hidden>No content available</p><div class="study-progress-row"><p id="position"></p><span class="study-progress-actions"><button id="top-play" type="button">Play</button><button id="meaning-toggle" type="button">Show meaning</button></span><button id="favorites-only" type="button" aria-pressed="false">Favorites only</button></div><h2 id="english"></h2><p id="chinese"></p><div class="controls study-shared-playback"><button id="prev">Previous / 上一条</button><button id="play">Play / 播放</button><button id="next">Next / 下一条</button><button id="bottom-meaning" type="button">Show meaning</button></div><audio id="audio" controls playsinline data-goldy-reading-audio></audio><p id="status" role="status"></p></section>
+ <div id="answers" class="answers" aria-label="Reading · 单词释义选择"></div>
+ <section class="tv-content-settings"><strong>学习内容 / Learning Content</strong>
+ <div class="tv-content-checks"><label><input type="checkbox" data-content="word" checked>单词</label><label><input type="checkbox" data-content="phrase" checked>词组</label><label><input type="checkbox" data-content="sentence" checked>短句</label></div></section>
+ <section class="settings"><label>Repeats · 每条英中重复<select id="repeat"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label><label>Loop · 循环<select id="loop"><option value="book">All · 全部循环</option><option value="single">Item · 单条循环</option><option value="off">Off · 播完停止</option></select></label><label>Sleep timer · 定时关闭<select id="sleep"><option value="0">Off · 不定时</option><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option><option value="4">4 min</option><option value="5">5 min</option><option value="6">6 min</option><option value="7">7 min</option><option value="8">8 min</option><option value="9">9 min</option><option value="10">10 min</option><option value="11">11 min</option><option value="12">12 min</option><option value="13">13 min</option><option value="14">14 min</option><option value="15">15 min</option><option value="16">16 min</option><option value="17">17 min</option><option value="18">18 min</option><option value="19">19 min</option><option value="20">20 min</option><option value="21">21 min</option><option value="22">22 min</option><option value="23">23 min</option><option value="24">24 min</option><option value="25">25 min</option><option value="26">26 min</option><option value="27">27 min</option><option value="28">28 min</option><option value="29">29 min</option><option value="30">30 min</option><option value="31">31 min</option><option value="32">32 min</option><option value="33">33 min</option><option value="34">34 min</option><option value="35">35 min</option><option value="36">36 min</option><option value="37">37 min</option><option value="38">38 min</option><option value="39">39 min</option><option value="40">40 min</option><option value="41">41 min</option><option value="42">42 min</option><option value="43">43 min</option><option value="44">44 min</option><option value="45">45 min</option><option value="46">46 min</option><option value="47">47 min</option><option value="48">48 min</option><option value="49">49 min</option><option value="50">50 min</option><option value="51">51 min</option><option value="52">52 min</option><option value="53">53 min</option><option value="54">54 min</option><option value="55">55 min</option><option value="56">56 min</option><option value="57">57 min</option><option value="58">58 min</option><option value="59">59 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">120 min</option></select></label><label id="spell-setting">Spelling / 拼写朗读<select id="spell"><option value="off">Off / 不读拼写</option><option value="on">On / 读拼写</option></select></label><p id="timer-status"></p></section>
+ <button id="toMatch" type="button">去闯关</button></div>`);
+ for(let k=1;k<=8;k++)$('#lv').add(new Option('Level '+k+' · '+label(k),k,false,k===l));
+ for(let k=ranges[l-1]+1;k<=ranges[l];k++)$('#st').add(new Option('第 '+k+' 关',k,false,k===n));
+ $('#lv').onchange=e=>{if(guard())learn(ranges[e.target.value-1]+1)};$('#st').onchange=e=>{if(guard())learn(+e.target.value)};
+ $('#toMatch').onclick=()=>{if(!guard())return;close();go(n)};
+ $('#learned').onclick=stats;
+ const boxes=[...sheet.querySelectorAll('[data-content]')],audio=$('#audio'),playButton=$('#play');
+ let old={};try{old=JSON.parse(localStorage.getItem('wm-shared-stage-library-v6430')||'{}')||{}}catch{}
+ const prior=progress.settings||{};
+ const repeat=Number(prior.repeat??old.repeat);
+ $('#repeat').value=String(Number.isInteger(repeat)&&repeat>=1&&repeat<=10?repeat:3);
+ $('#loop').value=['book','single','off'].includes(prior.loop??old.loop)?prior.loop??old.loop:'book';
+ $('#spell').value=(prior.spell??old.spell)==='on'?'on':'off';
+ if(Array.isArray(prior.content))boxes.forEach(b=>{b.checked=prior.content.includes(b.dataset.content)});
+ function settingsSave(){if(!guard())return;progress.settings={at:Date.now(),repeat:$('#repeat').value,loop:$('#loop').value,spell:$('#spell').value,content:boxes.filter(x=>x.checked).map(x=>x.dataset.content)};save()}
+ if(window.WMMicrosoftVoice)voice=new WMMicrosoftVoice(audio,{standardEnglish:true});
+ if(voice)voice.isUserPaused=()=>paused;
+ const icon=(button,type,label)=>window.WMStudyIcons?.set?WMStudyIcons.set(button,type,label):(button.textContent=label);
+ icon($('#prev'),'previous','Previous');icon($('#next'),'next','Next');
+ function transport(){
+  icon(playButton,running&&!paused?'pause':'play',running&&!paused?'Pause':'Play');
+  icon($('#top-play'),running&&!paused?'pause':'speaker',running&&!paused?'Pause':'Play');
+  for(const b of [playButton,$('#top-play')])b.disabled=!window.WMMicrosoftVoice||!boxes.some(x=>x.checked)||!current();
+  for(const b of [$('#bottom-meaning'),$('#meaning-toggle')]){icon(b,'eye',show?'Hide meaning':'Show meaning');b.setAttribute('aria-expanded',String(show))}
+ }
+ function current(){const r=list[i];return r&&(!favoritesOnly||progress?.stars['voc:'+r.en])?r:null}
+ function parts(){const r=current();return r?[[r.en,r.zh],r.phrase,r.sentence].map((x,j)=>x&&boxes[j].checked&&Array.isArray(x)&&x[0]&&x[1]?{pair:x,kind:boxes[j].dataset.content}:null).filter(Boolean):[]}
+ function display(){
+  if(!guard())return;
+  const p=parts()[part];$('#english').textContent=visible?p?.pair[0]||(current()?'当前所选内容暂无可核实资料':'暂无收藏单词'):'••••';
+  $('#chinese').textContent=p?.pair[1]||'';$('#chinese').hidden=!show;transport()
+ }
+ function status(text){if(guard())$('#status').textContent=text}
+ function toggleFavorite(r=current()){
+  if(!guard()||!r)return;const id='voc:'+r.en,prior=progress.stars[id];
+  if(prior){delete progress.stars[id];if(!save()){if(progress)progress.stars[id]=prior;return}}
+  else if(!star(id))return;
+  if(favoritesOnly&&!progress.stars[id]){stop();i=findNext(1)??i}
+  render()
+ }
+ function autoFavorite(r){
+  if(!guard()||!star('voc:'+r.en))return;
+  try{window.WMStudyTools?.matchFavorites([{en:r.en,zh:r.zh}],n,data.courseId)}catch{status('收藏同步暂不可用，请重试')}
+  updateCounts()
+ }
+ function updateCounts(){if(!guard())return;const r=current();$('#learned').textContent='❤️ Learned '+Object.keys(progress.first).length;
+  $('#favorite').textContent=(r&&progress.stars['voc:'+r.en]?'★':'☆')+' Favorites '+Object.keys(progress.stars).length;
+  $('#favorite').setAttribute('aria-pressed',String(!!(r&&progress.stars['voc:'+r.en])));$('#favorite').disabled=!r;
+  $('#favorites-only').setAttribute('aria-pressed',String(favoritesOnly));$('#favorites-only').textContent=favoritesOnly?'All words':'Favorites only'}
+ function shuffle(items){const a=items.slice();for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a}
+ const familySets=['all any few lot per one two six ten','he her him his it its me my our she us we who you','ago now often yet day end','far here near out off up on in way','bad big dry fit hot ill low mad new odd old raw red sad shy wet','act add ask beg buy cry cut dig die eat fix fly fry get hit lay let lie mix nod opt owe pay put rip rob run say see sit sue try use win'].map(x=>new Set(x.split(' ')));
+ const family=x=>familySets.findIndex(set=>set.has(x.toLowerCase()));
+ const meanings=text=>String(text||'').split(/[；;、，,／/]/u).map(t=>t.replace(/（[^）]*）|\([^)]*\)/g,'').replace(/^[^：:]{1,10}[：:]/u,'').trim()).filter(Boolean);
+ function readingOptions(r){
+  const accepted=meanings(r.zh),candidates=shuffle(list.filter(x=>x!==r&&x.zh!==r.zh&&x.short!==r.short&&!meanings(x.zh).some(m=>accepted.includes(m)||m===r.short)&&!accepted.includes(x.short)));
+  const preferred=candidates.filter(x=>family(x.en)===family(r.en)),choices=[];
+  for(const x of [...preferred,...candidates]){if(!choices.some(y=>y.zh===x.zh)&&choices.length<3)choices.push(x)}
+  const size=choices.length+1,allowed=Array.from({length:size},(_,k)=>k).filter(k=>size===1||answerStreak<2||k!==answerPosition);
+  const low=Math.min(...allowed.map(k=>answerCounts[k])),pool=allowed.filter(k=>answerCounts[k]<=low+1),pos=pool[Math.floor(Math.random()*pool.length)];
+  answerCounts[pos]++;answerStreak=pos===answerPosition?answerStreak+1:1;answerPosition=pos;const result=shuffle(choices);result.splice(pos,0,r);return result
+ }
+ function render(){
+  if(!guard())return;
+  clearTimeout(answerTimer);const r=current();
+  if(r){progress.positions[n]={wordId:'voc:'+r.en,at:Date.now()};save()}
+  part=0;updateCounts();$('#position').textContent=r?(i+1)+' / 50':'0 / 50';$('#prev').disabled=$('#next').disabled=!r;display();
+  const answers=$('#answers');answers.replaceChildren();
+  if(!r)return;
+  for(const choice of readingOptions(r)){
+   const b=document.createElement('button');b.type='button';b.className='answer rs-choice';b.textContent=choice.zh;
+   b.onclick=()=>{if(!guard()||current()!==r)return;for(const button of answers.children)delete button.dataset.state;
+    try{window.GoldyEnglishReview?.record({word:r.en,meaning:r.short||r.zh,context:r.sentence?.[0],aspect:'meaning'},choice===r)}catch{}
+    if(choice!==r){b.dataset.state='wrong';autoFavorite(r);status('Try again · 请再试一次');return}
+    b.dataset.state='correct';status('Correct · 回答正确');
+    // Do not interrupt ongoing whole-word listening. Idle reading practice
+    // retains the original automatic advance after a correct answer.
+    if(!running){clearTimeout(answerTimer);answerTimer=setTimeout(()=>{if(guard()&&current()===r&&!running)move(1)},850)}
+   };answers.append(b)
+  }
+ }
+ function findNext(by,wrap=true){
+  for(let delta=1;delta<=50;delta++){const next=i+by*delta;if(!wrap&&(next<0||next>=50))return null;const k=(next%50+50)%50;if(!favoritesOnly||progress.stars['voc:'+list[k].en])return k}return null
+ }
+ function move(by){if(!guard())return;stop();const next=findNext(by);if(next!==null)i=next;show=false;render()}
+ $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);
+ function toggleMeaning(){if(!guard())return;show=!show;display()}
+ $('#bottom-meaning').onclick=$('#meaning-toggle').onclick=toggleMeaning;
+ $('#favorite').onclick=()=>toggleFavorite();
+ $('#favorites-only').onclick=()=>{if(!guard())return;stop();favoritesOnly=!favoritesOnly;if(favoritesOnly&&!progress.stars['voc:'+list[i].en])i=findNext(1)??i;render()};
+ for(const b of boxes)b.onchange=()=>{if(!guard())return;stop();settingsSave();render()};
+ for(const id of ['repeat','loop','spell'])$('#'+id).onchange=()=>settingsSave();
+ function finishSleep(){if(!guard())return;stop();deadline=0;$('#sleep').value='0';$('#sleep').dispatchEvent(new Event('goldy-listening-refresh'));$('#timer-status').textContent='Timer ended · 定时已停止';status('Timer ended · 定时已停止')}
+ $('#sleep').onchange=e=>{if(!guard())return;clearTimeout(sleep);const mins=+e.target.value;deadline=mins?Date.now()+mins*60000:0;$('#timer-status').textContent=mins?'After '+mins+' min · '+mins+' 分钟后停止':'';if(mins)sleep=setTimeout(finishSleep,mins*60000)};
+ window.GoldyListeningControls?.mount(sheet);
+ onStop=()=>{running=false;paused=false;segmentActive=false;clearTimeout(answerTimer);if(valid()&&sheet.open)transport()};
+ async function play(){
+  if(!guard())return;
+  if(!voice){status('Microsoft voice unavailable · 微软朗读不可用');return}
+  if(running){paused=!paused;if(segmentActive){if(paused)audio.pause();else audio.play().catch(()=>{if(guard()){paused=true;transport();status('请点击音频播放键，再重试')}})}transport();status(paused?'Paused · 已暂停':'Playing · 正在播放');return}
+  if(!boxes.some(x=>x.checked)||!current())return;
+  const token=++seq;running=true;paused=false;transport();
+  function alive(){return token===seq&&running&&guard()}
+  async function waitResume(){while(paused&&alive())await new Promise(r=>setTimeout(r,80));return alive()}
+  async function speak(text,locale){
+   if(!await waitResume())return;
+   segmentActive=false;status('Loading · 正在准备语音');
+   await voice.play(text,locale,window.WMGlobalSettings?.getReadingSpeed?.()||1,()=>{if(!alive())return;segmentActive=true;status('Playing · 正在播放');if(paused)audio.pause()});
+  }
+  try{let empty=0;while(alive()){
+   if(deadline&&Date.now()>=deadline){finishSleep();break}
+   const ps=parts();if(!ps.length){if(++empty>=50||$('#loop').value==='single'){status('当前所选内容暂无可核实资料');break}}else empty=0;
+   for(let k=0;k<ps.length;k++){
+    if(!alive())return;part=k;display();const [en,zh]=ps[k].pair;
+    for(let repetition=0;repetition<Number($('#repeat').value);repetition++){
+     await speak(en,'en-US');if(!alive())return;
+     if(ps[k].kind==='word'&&$('#spell').value==='on'){const letters=en.match(/[A-Za-z]/g)||[];if(letters.length){await speak(letters.map(x=>x.toUpperCase()).join(', '),'en-US');if(!alive())return}}
+     await speak(zh,'zh-CN');if(!alive())return
+    }
+   }
+   if($('#loop').value!=='single'){const next=findNext(1,$('#loop').value==='book');if(next===null){status('List finished · 当前列表已播放完');break}i=next;render()}
+  }}catch(e){if(alive())status('Microsoft voice unavailable · 微软朗读暂不可用，请重试')}finally{if(token===seq&&guard()){running=false;paused=false;segmentActive=false;part=0;display()}}
+ }
+ playButton.onclick=$('#top-play').onclick=play;
+ render()
+}
+function bind(el,fn){el.style.setProperty('pointer-events','auto','important');el.tabIndex=0;el.setAttribute('role','button');el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}}
+function init(get,load){
+ if(!guard())return;
+ go=load;
+ const q=s=>document.querySelector(s);
+ const title=q('.game-title');title.querySelector('strong').textContent='Training';bind(title,stats);bind(q('#level-pair-progress'),stats);
+ q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
+ bind(q('.combo-label'),()=>learn(get()));q('#choose-level').onclick=()=>map(get());
+}
+function numbers(n){
+ if(!guard())return;
+ for(const [id,t] of Object.entries({'game-score':count(n)+'/50','level-number':n+'/200','game-combo':'Training','level-pair-progress':Object.keys(progress.first).length+' / 10,000'}))document.getElementById(id).textContent=t
+}
+window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,learn,count};
+})();

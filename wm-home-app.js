@@ -248,7 +248,7 @@ const homeBarrier=document.documentElement.dataset.goldyLearningIdentityBarrier=
 const homeOwnerReady=()=>!homeBarrier||window.GoldyLearningSync?.identityReady?.()===true;
 const safeRead=()=>{if(!homeOwnerReady())return {};try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch{return {}}};
 const makeHomeData=stored=>({nickname:typeof stored.nickname==='string'?stored.nickname:'',sound:stored.sound!==false,accent:stored.accent==='en-GB'?'en-GB':'en-US',voiceChoice:typeof stored.voiceChoice==='string'?stored.voiceChoice:'',voiceSpeed:[0.75,0.9,1,1.15,1.3].includes(Number(stored.voiceSpeed))?Number(stored.voiceSpeed):1,learnedWords:Array.isArray(stored.learnedWords)?stored.learnedWords:[],examHistory:Array.isArray(stored.examHistory)?stored.examHistory:[],passedLevels:Array.isArray(stored.passedLevels)?stored.passedLevels:[],
- stage:stored.stage||null,wordsEliminated:Array.isArray(stored.learnedWords)?new Set(stored.learnedWords).size:0,examScores:Array.isArray(stored.examHistory)?stored.examHistory.map(x=>x.score):Array.isArray(stored.examScores)?stored.examScores:[],pteScores:stored.pteScores||{},azureVoice:stored.azureVoice||'',azureChineseVoice:stored.azureChineseVoice||'zh-CN-XiaoxiaoNeural',wordsSeen:Array.isArray(stored.wordsSeen)?stored.wordsSeen:[],studyDays:Array.isArray(stored.studyDays)?stored.studyDays:[],examMistakes:Array.isArray(stored.examMistakes)?stored.examMistakes:[]});
+ stage:stored.stage||null,wordsEliminated:Array.isArray(stored.learnedWords)?new Set(stored.learnedWords).size:0,examScores:Array.isArray(stored.examHistory)?stored.examHistory.map(x=>x.score):Array.isArray(stored.examScores)?stored.examScores:[],pteScores:stored.pteScores||{},azureVoice:window.WMMicrosoftVoice?.isRetiredEnglishVoice(stored.azureVoice)?(stored.accent==='en-GB'?'en-GB-SoniaNeural':'en-US-JennyNeural'):(stored.azureVoice||''),azureChineseVoice:window.WMMicrosoftVoice?.isRetiredEnglishVoice(stored.azureChineseVoice)?'zh-CN-XiaoxiaoNeural':(stored.azureChineseVoice||'zh-CN-XiaoxiaoNeural'),wordsSeen:Array.isArray(stored.wordsSeen)?stored.wordsSeen:[],studyDays:Array.isArray(stored.studyDays)?stored.studyDays:[],examMistakes:Array.isArray(stored.examMistakes)?stored.examMistakes:[]});
 const data=makeHomeData(safeRead());
 let homeHydrated=homeOwnerReady();
 function hydrateOwnedHome(){if(!homeOwnerReady())return false;if(!homeHydrated){Object.assign(data,makeHomeData(safeRead()));homeHydrated=true;}return true;}
@@ -677,6 +677,7 @@ window.addEventListener('wordmatch:data-changed', e=>updateHomeData(e.detail||{}
 window.WordMatchCreateAzureVoice=(voice,locale,audio=new Audio())=>{
  const Base=window.WMMicrosoftVoice;
  if(!Base||typeof voice!=='string'||!['zh-CN','en-GB','en-US'].includes(locale))throw Error('Microsoft voice unavailable');
+ if(Base.isRetiredEnglishVoice(voice))voice=locale==='en-GB'?'en-GB-SoniaNeural':Base.standardVoice(locale);
  const multilingual=Base.multilingualVoices.includes(voice),effective=multilingual?(locale==='zh-CN'?'zh-CN':'en-US'):Base.legacyLocales[voice];
  if(!effective||effective.split('-')[0]!==locale.split('-')[0])throw Error('Unsupported Microsoft voice or language');
  const identity=multilingual?voice+'~'+effective:voice;

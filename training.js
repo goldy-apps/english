@@ -36,7 +36,10 @@ function activate(){
  }catch{return false}
 }
 function save(){if(!valid())return false;try{localStorage.setItem(key,JSON.stringify(progress));return true}catch{if(valid())alert('本机未能保存学习进度，请检查存储空间。');return false}}
-function count(n){return valid()?(levels[n-1]?.sourceWordIds||[]).filter(id=>progress.first[id]).length:0}
+function count(n){return valid()?(levels[n-1]?.sourceWordIds||[]).filter(id=>Number.isFinite(progress.first[id])&&progress.first[id]>0).length:0}
+function maxUnlocked(){if(!valid())return 0;let n=1;while(n<200&&count(n)===50)n++;return n}
+function unlocked(n){return valid()&&Number.isInteger(n)&&n>=1&&n<=maxUnlocked()}
+const lockSVG='<svg class="training-stage-lock" viewBox="0 0 48 52" aria-hidden="true"><path d="M12 23V16a12 12 0 0 1 24 0v7" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="3" y="18" width="42" height="31" rx="6" fill="currentColor"/></svg>';
 function mark(id){if(!valid()||!Object.hasOwn(words,id)||progress.first[id])return false;progress.first[id]=Date.now();if(!save()){if(progress)delete progress.first[id];return false}return true}
 function star(id){if(!valid()||!Object.hasOwn(words,id))return false;const prior=progress.stars[id];progress.stars[id]=true;if(!save()){if(progress){if(prior===undefined)delete progress.stars[id];else progress.stars[id]=prior}return false}return true}
 const sheet=document.createElement('dialog');sheet.id='training-view';document.body.append(sheet);
@@ -72,32 +75,33 @@ function stats(){
 const level=n=>ranges.findIndex(x=>x>=n),label=l=>l===1?'1～3个字母':l===8?'10个及以上字母':(l+2)+'个字母';
 function map(n){
  if(!guard())return;
+ n=Math.max(1,Math.min(n,maxUnlocked()));
  page('进阶之路 · Path to Mastery','<div id="journey"></div>');
  for(let l=8;l>=1;l--){
  const a=ranges[l-1]+1,b=ranges[l],d=document.createElement('details');
- d.innerHTML='<summary><span>Level '+l+'<small>'+label(l)+' · '+(b-a+1)+'关</small></span></summary><div class="pearls"></div>';
+ const groupLocked=!unlocked(a);d.innerHTML='<summary><span>Level '+l+(groupLocked?'<i class="training-group-lock">'+lockSVG+'</i>':'')+'<small>'+label(l)+' · '+(b-a+1)+'关</small></span></summary><div class="pearls"></div>';if(groupLocked){d.dataset.locked='true';d.firstChild.setAttribute('aria-disabled','true');d.firstChild.setAttribute('aria-label','Level '+l+' 未解锁');d.firstChild.onclick=e=>{e.preventDefault()}}
  $('#journey').append(d);
  for(let j=a;j<=b;j++){
  const btn=document.createElement('button');btn.textContent=j;btn.className=j===n?'current':count(j)===50?'done':'';
- btn.onclick=()=>choose(j);d.lastChild.append(btn)
+ if(!unlocked(j)){btn.classList.add('training-locked');btn.innerHTML='<span>'+j+'</span>'+lockSVG;btn.setAttribute('aria-disabled','true');btn.setAttribute('aria-label','第'+j+'级 未解锁');btn.onclick=()=>{btn.classList.remove('training-lock-shake');void btn.offsetWidth;btn.classList.add('training-lock-shake')}}else btn.onclick=()=>choose(j);d.lastChild.append(btn)
  }
- d.ontoggle=()=>{if(d.open){for(const e of sheet.querySelectorAll('details'))if(e!==d)e.open=false;requestAnimationFrame(()=>d.scrollIntoView({block:'center'}))}};
+ d.ontoggle=()=>{if(groupLocked&&d.open){d.open=false;return}if(d.open){for(const e of sheet.querySelectorAll('details'))if(e!==d)e.open=false;requestAnimationFrame(()=>d.scrollIntoView({block:'center'}))}};
  d.open=l===level(n)
  }
 }
 function choose(n){
- if(!guard())return;
+ if(!guard()||!unlocked(n))return;
  const m=document.createElement('div');m.className='tv-mask';
  m.innerHTML='<article>Level '+level(n)+' · '+label(level(n))+'<h2>第 '+n+' 关</h2><p>已学会 '+count(n)+' / 50 个单词</p><div><button><svg viewBox="0 0 24 24"><path d="M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 10H17M17 13H19"/></svg>去闯关</button><button><svg viewBox="0 0 24 24"><path d="M3 15V11a9 9 0 0118 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>去训练</button></div></article>';
  sheet.append(m);m.onclick=e=>{if(e.target===m)m.remove()};
  const [match,study]=m.querySelectorAll('button');
- match.onclick=()=>{if(!guard())return;close();go(n)};study.onclick=()=>learn(n)
+ match.onclick=()=>{if(!guard()||!unlocked(n))return;close();go(n)};study.onclick=()=>{if(guard()&&unlocked(n)){close();location.href='training-reading.html?level='+n+'&v=20261229-1425'}}
 }
 // The card HTML is copied from walkman.html's actual Listening Practice card;
 // the Reading choice container and answer classes/styles are from reading-study.html.
 // Only the top selectors and selected content are new, as requested.
 function learn(n){
- if(!guard())return;
+ if(!guard()||!unlocked(n))return;
  active=n;const l=level(n),list=rows.slice(50*n-50,n*50);
  let i=Math.max(0,list.findIndex(r=>'voc:'+r.en===progress.positions[n]?.wordId));
  let part=0,show=false,visible=true,favoritesOnly=false,running=false,paused=false,segmentActive=false,deadline=0,answerTimer=null;
@@ -241,15 +245,15 @@ function init(get,load){
  const q=s=>document.querySelector(s);
  const title=q('.game-title');title.querySelector('strong').textContent='Training';
  title.setAttribute('aria-label','Training · Words Learned');
- const openWords=()=>{if(guard())location.href='training-words.html?v=20261229-1220'};
+ const openWords=()=>{if(guard())location.href='training-words.html?v=20261229-1425'};
  bind(title,openWords);const meter=q('#level-pair-progress');meter.setAttribute('aria-label','Words Learned · Training progress');bind(meter,openWords);
  q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
  const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');
- bind(reading,()=>{if(guard())location.href='training-reading.html?v=20261229-1220'});q('#choose-level').onclick=()=>map(get());
+ bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1425'});q('#choose-level').onclick=()=>map(get());
 }
 function numbers(n){
  if(!guard())return;
  for(const [id,t] of Object.entries({'game-score':count(n)+'/50','level-number':n+'/200','game-combo':'Training','level-pair-progress':Object.keys(progress.first).length+' / 10,000'}))document.getElementById(id).textContent=t
 }
-window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,learn,count};
+window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,learn,count,maxUnlocked,unlocked};
 })();

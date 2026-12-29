@@ -25,7 +25,7 @@
   let identitySettled = false;
   const storagePrefix = account ? prefix + 'u:' + account + ':' : null;
   const page = location.pathname.split('/').pop() || 'index.html';
-  const passive = ['index.html', 'legacy-home.html', 'learning-stats.html'].includes(page);
+  const passive = ['index.html', 'legacy-home.html', 'learning-stats.html', 'training-words.html'].includes(page);
   let valid = true;
   let netState = account ? 'connecting' : 'guest';
   let firebase, connecting, cloud, unsub, retryTimer, flushTimer, authorizedUser = null;

@@ -38,6 +38,14 @@ output,.accent{color:var(--a);font-size:14px}
 .mkt-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .switch{appearance:none;width:46px;height:28px;flex:none;border-radius:24px;margin:0;background:var(--edge);padding:3px}
 .switch:checked{background:var(--a)}.switch:before{content:'';display:block;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}.switch:checked:before{transform:translateX(18px)}
+/* Training-only additions use the existing white card surfaces and active theme. */
+.training-contents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+.training-contents label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 3px;border:1px solid var(--edge);border-radius:13px;background:#fff;font-size:13px;white-space:nowrap}
+.training-contents label:has(input:checked){background:var(--p);border-color:var(--a);font-weight:600}
+.training-contents input{margin:0;accent-color:var(--a)}
+.training-play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.training-play-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;min-width:0}
+.training-play-grid select{width:100%;min-width:0;border:1px solid var(--edge);border-radius:12px;background:var(--page);color:var(--a);font:inherit;padding:10px 7px;min-height:44px}
 details{margin:12px 0}.alt{background:var(--page);color:var(--a);padding:10px 4px;border:1px solid transparent}.alt[aria-pressed=true]{border-color:var(--a);color:var(--a);background:var(--p)}summary{cursor:pointer;color:var(--a)}
 /* Account-only layout from the approved My interaction preview. No settings override. */
 main[data-mode=me]{padding:calc(14px + env(safe-area-inset-top)) 15px calc(20px + env(safe-area-inset-bottom))}
@@ -186,8 +194,46 @@ window.addEventListener('goldy-learning-sync-status',sync);
 window.addEventListener('goldy:voice-selectionchange',()=>repaintVoice?.());
 window.addEventListener('storage',e=>{if(['goldy.audio.multilingual.voice.v1:english','goldy.audio.voice-pair.v1:english'].includes(e.key))repaintVoice?.()});
 window.addEventListener('goldy:account-state',()=>{if(d.open&&delegated&&delegated.isCurrent?.()!==true){d.close();return}if(d.open&&mode==='me'&&(owner!==user()?.uid||!!user()?.emailVerified!==!!shadow.querySelector('.hero')))open('me')});
+function mountTrainingOptions(){
+ // The original shared preferences captures the actual top-right gear on every page.
+ // Add these sections only on the copied 10k Reading route, not My, Gem, classroom or Match.
+ if(!location.pathname.endsWith('/training-reading.html')||document.body.dataset.skill!=='reading')return;
+ const training=window.GoldyTrainingReadingSettings;
+ if(!training?.read||!training?.update)return;
+ const p=training.read(),content=el('div','training-contents'),saveStatus=note('');
+ saveStatus.setAttribute('role','status');
+ const sync=()=>{
+  const selected=training.read().content;
+  for(const b of content.querySelectorAll('input'))b.checked=selected.includes(b.value);
+  for(const s of playGrid.querySelectorAll('select'))s.value=String(training.read()[s.dataset.trainingOption]);
+ };
+ function update(patch){
+  const ok=training.update(patch);
+  sync();saveStatus.textContent=ok?'':t('未保存，请确认账户已恢复。','Not saved; check your account.');
+ }
+ for(const [key,z,e] of [['word','听单词','Words'],['phrase','听词组','Phrases'],['sentence','听短句','Sentences']]){
+  const b=el('input');b.type='checkbox';b.value=key;b.checked=p.content.includes(key);b.setAttribute('aria-label',t(z,e));
+  b.onchange=()=>update({content:[...content.querySelectorAll('input:checked')].map(x=>x.value)});
+  content.append(add(el('label'),b,el('span','',t(z,e))));
+ }
+ const playGrid=el('div','training-play-grid');
+ for(const [key,z,e,choices] of [
+  ['repeat','重复次数','Repeats',Array.from({length:10},(_,i)=>[i+1,t((i+1)+' 次',String(i+1))])],
+  ['loop','循环模式','Loop',[['book',t('全部循环','All')],['single',t('单条循环','Item')],['off',t('播完停止','Off')]]],
+  ['spell','拼写朗读','Spelling',[['off',t('不读拼写','Off')],['on',t('读拼写','On')]]],
+  ['sleep','定时关闭','Sleep timer',[[0,t('关闭','Off')],...[1,2,3,4,5,6,7,8,9,10,15,20,25,30,45,60,90,120].map(n=>[n,t(n+' 分钟',n+' min')])]]
+ ]){
+  const select=el('select');select.dataset.trainingOption=key;select.setAttribute('aria-label',t(z,e));
+  for(const [value,label] of choices){const option=el('option','',label);option.value=String(value);select.append(option)}
+  select.value=String(p[key]);
+  select.onchange=()=>update({[key]:['repeat','sleep'].includes(key)?Number(select.value):select.value});
+  playGrid.append(add(el('label'),el('b','',t(z,e)),select));
+ }
+ view.append(card(el('h2','',t('听读训练 · 学习内容','Listening & Reading · Content')),content),card(el('h2','',t('播放与循环','Playback & loop')),playGrid,saveStatus));
+}
 function preferences(){
  const voice=window.WMMicrosoftVoice,api=window.WMGlobalSettings;
+ mountTrainingOptions();
  const game=window.GoldyMatchAudio;
  if(game&&document.getElementById('match-game')){
  const block=card();block.classList.add('match-audio-card');

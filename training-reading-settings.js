@@ -16,7 +16,21 @@
   function readLocal(){if(!pageReady())return {};try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{}}catch{return {}}}
   function writeLocal(patch){if(!pageReady())return false;try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...readLocal(),...patch,at:Date.now()}));return true}catch{return false}}
   function readTraining(){const r=readLocal(),content=Array.isArray(r.content)?r.content.filter(x=>['word','phrase','sentence'].includes(x)):['word','phrase','sentence'];return {content,repeat:Number.isInteger(r.repeat)&&r.repeat>=1&&r.repeat<=10?r.repeat:3,loop:['book','single','off'].includes(r.loop)?r.loop:'book',sleep:Number.isInteger(r.sleep)&&r.sleep>=0&&r.sleep<=120?r.sleep:0,spell:r.spell==='on'?'on':'off'}}
-  window.GoldyTrainingReadingSettings={read:readTraining};
+  function updateTraining(patch){
+    if(!patch||typeof patch!=='object'||Array.isArray(patch))return false;
+    const valid={};
+    for(const [k,value] of Object.entries(patch)){
+      if(k==='content'&&Array.isArray(value)&&value.every(x=>['word','phrase','sentence'].includes(x)))valid[k]=[...new Set(value)];
+      else if(k==='repeat'&&Number.isInteger(value)&&value>=1&&value<=10)valid[k]=value;
+      else if(k==='loop'&&['book','single','off'].includes(value))valid[k]=value;
+      else if(k==='spell'&&['on','off'].includes(value))valid[k]=value;
+      else if(k==='sleep'&&Number.isInteger(value)&&value>=0&&value<=120)valid[k]=value;
+      else return false;
+    }
+    if(!Object.keys(valid).length||!writeLocal(valid))return false;
+    window.dispatchEvent(new Event('goldy:training-settings-changed'));return true;
+  }
+  window.GoldyTrainingReadingSettings=Object.freeze({read:readTraining,update:updateTraining});
   // Only this copied page overrides the existing Microsoft preference methods.
   const Voice=window.WMMicrosoftVoice;
   if(Voice){const inheritedPair=Voice.voicePair.bind(Voice),inheritedSelection=Voice.voiceSelection.bind(Voice);
@@ -241,7 +255,7 @@
     let patch;
     if(b.matches('[data-tr-content]'))patch={content:[...dialog.querySelectorAll('[data-tr-content]:checked')].map(x=>x.dataset.trContent)};
     else {const k=b.dataset.trSetting;patch={[k]:['repeat','sleep'].includes(k)?Number(b.value):b.value};}
-    if(writeLocal(patch))window.dispatchEvent(new Event('goldy:training-settings-changed'));
+    updateTraining(patch);
   });
   for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state'])window.addEventListener(e,()=>{if(!pageReady())document.getElementById('goldy-global-settings')?.close();else{speed=readSpeed();updateControls()}});
   window.addEventListener('goldy:voice-selectionchange',()=>{document.querySelectorAll('[data-goldy-voice-config]').forEach(root=>{root.dataset.showSingle=''});updateControls()});

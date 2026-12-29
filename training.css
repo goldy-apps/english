@@ -61,3 +61,9 @@ body:has(#training-view) #match-game :is(#level-number,#game-combo,#game-score){
 #training-view .tv-study{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 
 #training-view .answers button.rs-choice{font-size:15px!important;overflow-wrap:anywhere}
+
+/* Training only: suppress the blue tap/focus rectangle on the progress number.
+   Preserve the live count, position, title, and pointer/keyboard activation. */
+html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress{-webkit-tap-highlight-color:transparent;outline:none!important}
+html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress:focus{outline:none!important;box-shadow:none!important}
+html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match-game .match-stage #level-pair-progress:focus-visible{text-decoration:underline;text-underline-offset:2px}

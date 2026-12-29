@@ -1,5 +1,6 @@
 (()=>{
 if(!new URLSearchParams(location.search).has('training'))return;
+document.documentElement.dataset.goldyTrainingCopies='1';
 const rows=window.GoldyLexicon,levels=[],words={},ranges=[0,8,28,58,92,125,153,173,200];
 for(let n=1;n<=200;n++){
  const sourceWordIds=[],meanings={};
@@ -238,9 +239,13 @@ function init(get,load){
  if(!guard())return;
  go=load;
  const q=s=>document.querySelector(s);
- const title=q('.game-title');title.querySelector('strong').textContent='Training';bind(title,stats);bind(q('#level-pair-progress'),stats);
+ const title=q('.game-title');title.querySelector('strong').textContent='Training';
+ title.setAttribute('aria-label','Training · Words Learned');
+ const openWords=()=>{if(guard())location.href='training-words.html?v=20261229-1220'};
+ bind(title,openWords);const meter=q('#level-pair-progress');meter.setAttribute('aria-label','Words Learned · Training progress');bind(meter,openWords);
  q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
- bind(q('.combo-label'),()=>learn(get()));q('#choose-level').onclick=()=>map(get());
+ const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');
+ bind(reading,()=>{if(guard())location.href='training-reading.html?v=20261229-1220'});q('#choose-level').onclick=()=>map(get());
 }
 function numbers(n){
  if(!guard())return;

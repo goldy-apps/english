@@ -133,30 +133,50 @@ async function send(req){
 // Gem displays it without spending quota. The Start button explicitly sends
 // only one vocabulary word and its public teaching meaning, never attempts or identity.
 const reviewApi=()=>window.GoldyEnglishReview;
-const reviewRow=document.querySelector('[data-eg-review-task]');
-let reviewRunning=false,reviewPrompted='';
+const reviewDialog=document.getElementById('english-gem-review');
+let reviewRunning=null,reviewPrompted='';
+const closeReviewPrompt=()=>{if(reviewDialog?.open)reviewDialog.close()};
+function currentReview(){
+ return valid(window)&&session.account&&user()?.emailVerified===true&&reviewApi()?.scope()===session.account?reviewApi().pending():[];
+}
+function openReviewPrompt(){
+ if(reviewRunning||!currentReview().length||!reviewDialog||reviewDialog.open)return;
+ if(!document.querySelector('dialog[open]'))reviewDialog.showModal();
+}
 function renderReview(){
- if(!reviewRow)return;
- const validOwner=!!session&&ready()&&session.account&&user()?.emailVerified===true&&reviewApi()?.scope()===session.account;
- const tasks=validOwner?reviewApi().pending():[];
- reviewRow.hidden=!tasks.length;
- if(!tasks.length){reviewPrompted='';return}
+ if(!reviewDialog)return;
+ if(reviewRunning&&reviewRunning!==session){reviewRunning=null;busy=false;window.GoldyGem.setReviewActive(false)}
+ const tasks=currentReview();
+ if(!tasks.length){closeReviewPrompt();reviewPrompted='';window.GoldyGem.reviewInvite(null);return}
  const first=tasks[0],count=tasks.length;
- reviewRow.querySelector('[data-eg-review-label]').textContent=t('待完成 '+count+' 项 · '+first.word+(first.progress?' '+first.progress+'/3':''),count+' pending · '+first.word+(first.progress?' '+first.progress+'/3':''));
- const button=reviewRow.querySelector('[data-eg-review-start]');
- button.textContent=reviewRunning?t('复习中','Reviewing'):first.progress||first.taught?t('继续复习','Continue'):t('开始复习','Start review');
- button.disabled=reviewRunning;
- const stamp=session.owner+':'+first.word+':'+first.cycle;
- if(reviewPrompted!==stamp&&!reviewRunning){
+ const progress=first.progress?(' · '+first.progress+'/3'):'';
+ const label=first.progress||first.taught?t('继续复习','Continue review'):t('开始复习','Start review');
+ const message=t('你有 '+count+' 项待完成的易错词复习任务。今天我们来复习 '+first.word+' 吧！', 'You have '+count+' unfinished vocabulary review tasks. Let’s review '+first.word+' today!')+progress;
+ reviewDialog.querySelector('#eg-review-title').textContent=t('易错词复习','Vocabulary review');
+ reviewDialog.querySelector('[data-eg-review-label]').textContent=t('待完成 '+count+' 项复习任务','Pending review tasks: '+count)+progress;
+ reviewDialog.querySelector('[data-eg-review-word]').textContent=first.word;
+ reviewDialog.querySelector('[data-eg-review-description]').textContent=t('Gem 为你讲解这个单词，完成三道练习后即可消除这项任务。','Gem will explain this word. Complete three exercises to finish the task.');
+ reviewDialog.querySelector('[data-eg-review-later]').textContent=t('稍后复习','Later');
+ reviewDialog.querySelector('[data-eg-review-start]').textContent=label;
+ window.GoldyGem.reviewInvite(message,label,openReviewPrompt,reviewRunning);
+ const stamp=session.version+':'+first.word+':'+first.cycle;
+ if(reviewRunning){closeReviewPrompt();return}
+ if(reviewPrompted!==stamp){
   reviewPrompted=stamp;
-  window.GoldyGem.notify(t('你有'+count+'个待完成的易错词复习任务。今天我们来复习 '+first.word+' 吧！讲解后完成三道练习，任务才算完成。','You have '+count+' unfinished vocabulary review tasks. Let’s review '+first.word+' today! Complete three practice questions after the lesson.'),{reveal:true})
+  openReviewPrompt();
  }
 }
 async function runReview(){
- if(reviewRunning||busy||!valid(window)||!session.account||!user()?.emailVerified||!window.GoldyGem.canStartVoice?.())return;
- const ctx=session,api=reviewApi();let task=api?.pending()[0];if(!task)return;
- if(mode!=='autonomous'){window.GoldyGem.notify(t('请先选择 Gem，再开始易错词复习。','Select Gem before starting your review.'));return}
- reviewRunning=true;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
+ if(reviewRunning)return;
+ const ctx=session,api=reviewApi();let task=currentReview()[0];
+ if(!task){closeReviewPrompt();renderReview();return}
+ closeReviewPrompt();
+ if(busy||window.GoldyGemInput?.isBusy?.()||!window.GoldyGem.canStartVoice?.()){
+  window.GoldyGem.notify(t('Gem 正在处理当前操作，请完成后再开始复习。','Gem is busy. Finish the current action, then start the review.'),{reveal:true});return
+ }
+ if(mode!=='autonomous'){window.GoldyGem.notify(t('请先选择 Gem，再开始易错词复习。','Select Gem before starting your review.'),{reveal:true});return}
+ reviewRunning=ctx;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
+ window.GoldyGem.notify(t('正在准备 '+task.word+' 的复习…','Preparing your review of '+task.word+'…'),{reveal:true});
  try{
   if(!task.taught){
    if(!cloudGem?.selected()){await chooseGem(ctx);guard(ctx)}
@@ -191,9 +211,12 @@ async function runReview(){
    renderReview();
   }
  }catch(error){if(session===ctx&&!ctx.cancel.signal.aborted)window.GoldyGem.notify(t('复习任务仍然保留，稍后继续。','Your review task is saved. Continue later.')+'\n'+cloudError(error),{reveal:true})}
- finally{if(session===ctx){cloudGem?.clear();busy=false;}reviewRunning=false;window.GoldyGem.setReviewActive(false);renderReview()}
+ finally{if(reviewRunning===ctx){reviewRunning=null;busy=false;if(session===ctx)cloudGem?.clear();window.GoldyGem.setReviewActive(false);renderReview()}}
 }
-reviewRow?.querySelector('[data-eg-review-start]')?.addEventListener('click',runReview);
+reviewDialog?.querySelector('[data-eg-review-start]')?.addEventListener('click',runReview);
+reviewDialog?.querySelector('[data-eg-review-later]')?.addEventListener('click',closeReviewPrompt);
+reviewDialog?.addEventListener('cancel',event=>{event.preventDefault();closeReviewPrompt()});
+reviewDialog?.addEventListener('click',event=>{if(event.target===reviewDialog){const r=reviewDialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeReviewPrompt()}});
 window.addEventListener('goldy-english-review-changed',renderReview);
 window.addEventListener('storage',event=>{if(String(event.key||'').startsWith('goldy.english.gem.review.v1:'))renderReview()});
 window.addEventListener('pageshow',renderReview);
@@ -314,5 +337,5 @@ function syncPalette(){let scene='forest-stairs';try{scene=JSON.parse(localStora
 syncPalette();window.addEventListener('storage',syncPalette);window.addEventListener('pageshow',syncPalette);window.addEventListener('goldy:themechange',syncPalette);
 const deep=new URL(location.href).searchParams.get('settings');if(['1','gemini','voice','account'].includes(deep)){if(deep==='1'||deep==='account'){const attempt=()=>{if(valid(window))openUnified(deep==='1'?'settings':'me')};window.GoldyAccount?.whenReady?.().then(attempt).catch(()=>{});if(valid(window))attempt()}else openDialog(deep)}
 syncViewport();
-window.addEventListener('pageshow',async event=>{if(!event.persisted)return;historyReturn=true;const generation=++bfcacheGeneration;bfcacheRestore=true;shell.dataset.englishAccount='restoring';session?.cancel.abort();window.GoldyGem.unbindProvider();try{await window.GoldyAccount?.whenReady?.();await new Promise(resolve=>requestAnimationFrame(resolve))}catch{}if(generation!==bfcacheGeneration)return;bfcacheRestore=false;sync()});window.addEventListener('pagehide',()=>{closeParentDelegate();bfcacheGeneration++;bfcacheRestore=false;session?.cancel.abort();cloudGem?.clear();settingDestroy?.();settingDestroy=null});
+window.addEventListener('pageshow',async event=>{if(!event.persisted)return;historyReturn=true;const generation=++bfcacheGeneration;bfcacheRestore=true;shell.dataset.englishAccount='restoring';session?.cancel.abort();window.GoldyGem.unbindProvider();try{await window.GoldyAccount?.whenReady?.();await new Promise(resolve=>requestAnimationFrame(resolve))}catch{}if(generation!==bfcacheGeneration)return;bfcacheRestore=false;sync()});window.addEventListener('pagehide',()=>{closeReviewPrompt();closeParentDelegate();bfcacheGeneration++;bfcacheRestore=false;session?.cancel.abort();cloudGem?.clear();settingDestroy?.();settingDestroy=null});
 })();

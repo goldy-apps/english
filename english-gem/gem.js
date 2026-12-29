@@ -249,6 +249,23 @@ function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='use
 }
 // App feedback is a normal non-persisted assistant chat message, not a banner.
 function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);previous.querySelector('.gem-msg-actions')?.replaceWith(makeActBar(String(message)));chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
+// One actionable normal-chat notice allows a dismissed review to be reopened.
+// It is never placed in the pointer-transparent footer or saved to chat history.
+let reviewInviteCard=null;
+function reviewInvite(message,label,onOpen,disabled=false){
+ if(!message){reviewInviteCard?.remove();reviewInviteCard=null;return}
+ const previous=reviewInviteCard;
+ if(!previous?.isConnected){
+  const wrap=document.createElement('div');wrap.className='gem-msg-wrap gem-review-invite';
+  const p=document.createElement('p');p.className='gem-msg notice';
+  const row=document.createElement('div');row.className='gem-inline-options';
+  const button=document.createElement('button');button.type='button';row.append(button);
+  wrap.append(author(engineMode),p,row);chat.append(wrap);reviewInviteCard=wrap;
+ }
+ const p=reviewInviteCard.querySelector('.gem-msg'),button=reviewInviteCard.querySelector('button');
+ p.textContent=message;button.textContent=label;button.disabled=disabled;button.onclick=onOpen;
+ if(previous!==reviewInviteCard)scrollToLatest();
+}
 function ask(message,choices,signal){
  return new Promise(resolve=>{if(signal?.aborted){resolve(false);return}
  const p=document.createElement('p');p.className='gem-msg notice';p.textContent=message;
@@ -360,7 +377,7 @@ window.addEventListener('goldy:gem-recording-start',stopSpeech);
 
 window.GoldyGem=Object.freeze({
   version:2,
-  notify,ask,
+  notify,ask,reviewInvite,
   setReviewActive(active){reviewLock=active===true;update()},
   reviewReply(result,{replay=false}={}){if(!session||storeInvalid||result?.sourceModel!=='@cf/openai/gpt-oss-120b'||typeof result.text!=='string'||!result.text.trim())return false;const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click();return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,

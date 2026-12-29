@@ -19,6 +19,22 @@ class Store extends WMStudyTools.Store{
  // Reuse the existing 10k matching-favorite scope, keep the separate learned flag
  // out of WMLearningStats' legacy scope enumeration. No original course records.
  key(type,item){return type+'|'+String(item.en||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()}
+ remaining(type,items,only=false){
+  if(type!=='word'||!only)return super.remaining(type,items,only);
+  this.refresh();
+  // Match errors are explicitly re-added, even if the word was previously learned.
+  // The normal queue still excludes learned words; graduation clears the favorite.
+  return this.sorted(type,items.filter(x=>this.hasFavorite(type,x)),'favorites')
+ }
+ counts(type,items){
+  if(type!=='word')return super.counts(type,items);
+  this.refresh();const seen=new Set();let learned=0,favorites=0;
+  for(const item of items){
+   const id=this.key(type,item);if(seen.has(id))continue;seen.add(id);
+   if(this.learned[id])learned++;if(this.favorites[id])favorites++;
+  }
+  return {learned,favorites}
+ }
 }
 window.GoldyTrainingReadingStore=Store;
 window.GoldyStudyIdentity.run('library',init);

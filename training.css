@@ -128,3 +128,8 @@ html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match
 @keyframes training-unlock-spark{0%,18%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1.9)}}
 @keyframes training-unlocked-pulse{0%,100%{outline:0 solid #f2cf6b00}50%{outline:5px solid #f2cf6b88}}
 @media(prefers-reduced-motion:reduce){#training-view .training-confetti,#training-view #journey .training-break-lock{display:none}#training-view .training-win-card,#training-view #journey .training-unlocked-glow,#training-view #journey .training-next-pulse{animation:none}}
+
+/* Selected training angel's original artwork, not hidden by neighboring stage cards. */
+#training-view #journey .training-current-angel{z-index:9}
+#training-view #journey .training-angel-image{position:relative;top:20px;z-index:2}
+#training-view #journey .training-current-label{z-index:5}

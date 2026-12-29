@@ -79,20 +79,37 @@ const cloudError=error=>{const code=typeof error==='string'?error:error?.message
  return phaseLabel?display+'\n\n'+t('连接阶段：','Connection stage: ')+phaseLabel+(status!==null?' / HTTP '+status:''):display;
 };
 function newCloud(ctx){return window.EnglishCloudGem?.create(user,()=>guard(ctx),ctx.account)||null}
+// Existing cloud authorization copy belongs to an authorization dialog, never an AI chat bubble.
+let cloudAuthorizationDialog=null;
+function askCloudAuthorization(message,choices,signal){
+ if(signal?.aborted||cloudAuthorizationDialog||document.querySelector('dialog[open]'))return Promise.resolve(false);
+ return new Promise(resolve=>{
+  const el=node('dialog','eg-cloud-authorization');el.setAttribute('aria-label',message);
+  const content=node('p','',message),actions=node('div','eg-cloud-authorization-actions');el.append(content,actions);
+  let done=false;
+  const finish=value=>{if(done)return;done=true;signal?.removeEventListener('abort',cancel);if(el.open)el.close();el.remove();if(cloudAuthorizationDialog===el)cloudAuthorizationDialog=null;resolve(value)};
+  const cancel=()=>finish(false);signal?.addEventListener('abort',cancel,{once:true});
+  el.addEventListener('cancel',e=>{e.preventDefault();cancel()});el.addEventListener('close',cancel);
+  el.addEventListener('click',e=>{if(e.target===el){const r=el.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel()}});
+  for(const [label,value] of choices)actions.append(btn(label,()=>finish(value),'eg-cloud-authorization-choice'));
+  cloudAuthorizationDialog=el;document.body.append(el);
+  try{el.showModal()}catch{cancel()}
+ })
+}
 async function chooseGem(ctx){
  if(!cloudGem?.enabled||!ctx.account||!user()?.emailVerified)return;
  const client=cloudGem,signal=ctx.cancel.signal;
  if(client.selected()){
-  const local=await window.GoldyGem.ask(t('Gem 云端对话已选用。你可以继续，或撤销云端授权并使用本机。','Cloud Gem is selected. Continue or revoke cloud access and use the local assistant.'),[[t('继续使用','Continue'),false],[t('撤销并用本机','Revoke and use local'),true]],signal);
+  const local=await askCloudAuthorization(t('Gem 云端对话已选用。你可以继续，或撤销云端授权并使用本机。','Cloud Gem is selected. Continue or revoke cloud access and use the local assistant.'),[[t('继续使用','Continue'),false],[t('撤销并用本机','Revoke and use local'),true]],signal);
   guard(ctx);if(local){try{await client.revoke(signal);guard(ctx);window.GoldyGem.notify(t('云端授权已撤销。现在使用本机 Gem。','Cloud consent revoked. Using local Gem.'))}catch(e){guard(ctx);window.GoldyGem.notify(t('本机已停用云端；服务器撤销未确认。可重新核对授权。','Cloud disabled on this device; server revocation is unconfirmed. You can check authorization again.'))}}
   return
  }
  try{
   const available=await client.status(signal);guard(ctx);
   if(!available.available){window.GoldyGem.notify(cloudError({message:available.unavailableCode||'free_plan_unverified',phase:'status',httpStatus:200}));return}
-  if(available.consented){const yes=await window.GoldyGem.ask(t('此账号已有有效云端授权。启用 Gem 免费云端对话，或继续本机。','This account already has cloud consent. Enable free cloud Gem, or keep the local assistant.'),[[t('启用','Enable'),true],[t('保留本机','Keep local'),false]],signal);guard(ctx);if(yes){await client.enable(signal);guard(ctx)}return}
-  const yes=await window.GoldyGem.ask(t('启用 Gem 免费云端试用（OpenAI gpt-oss-120b / Cloudflare Workers AI）：仅发送你新输入的文本、本次会话最近两轮对话，以及按需检索的至多三条公开词库片段；翻译模式只发送本次原文。开始易错词复习时，只发送该词和公开教材释义，不发送错误答案、次数、历史学习记录、附件或其他 App 数据。免费额度用完即停止，不升级付费，可随时撤销。','Enable the free Gem cloud pilot (OpenAI gpt-oss-120b / Cloudflare Workers AI): only newly submitted text, up to two turns in this session, and up to three relevant dictionary excerpts are sent. Translation mode sends only the current passage. Starting a vocabulary review sends only the selected word and its public teaching meaning. No wrong answers, counts, old chats, learning records, attachments or other app data. It stops at the free limit, does not upgrade to paid, and can be revoked anytime.'),[[t('已成年，同意启用','I am an adult; enable'),true],[t('保留本机','Keep local'),false]],signal);
-  guard(ctx);if(yes){await client.enable(signal);guard(ctx);window.GoldyGem.notify(t('云端试用授权已确认。','Cloud pilot consent confirmed.'))}
+  if(available.consented){const yes=await askCloudAuthorization(t('此账号已有有效云端授权。启用 Gem 免费云端对话，或继续本机。','This account already has cloud consent. Enable free cloud Gem, or keep the local assistant.'),[[t('启用','Enable'),true],[t('保留本机','Keep local'),false]],signal);guard(ctx);if(yes){await client.enable(signal);guard(ctx)}return}
+  const yes=await askCloudAuthorization(t('启用 Gem 免费云端试用（OpenAI gpt-oss-120b / Cloudflare Workers AI）：仅发送你新输入的文本、本次会话最近两轮对话，以及按需检索的至多三条公开词库片段；翻译模式只发送本次原文。开始易错词复习时，只发送该词和公开教材释义，不发送错误答案、次数、历史学习记录、附件或其他 App 数据。免费额度用完即停止，不升级付费，可随时撤销。','Enable the free Gem cloud pilot (OpenAI gpt-oss-120b / Cloudflare Workers AI): only newly submitted text, up to two turns in this session, and up to three relevant dictionary excerpts are sent. Translation mode sends only the current passage. Starting a vocabulary review sends only the selected word and its public teaching meaning. No wrong answers, counts, old chats, learning records, attachments or other app data. It stops at the free limit, does not upgrade to paid, and can be revoked anytime.'),[[t('已成年，同意启用','I am an adult; enable'),true],[t('保留本机','Keep local'),false]],signal);
+  guard(ctx);if(yes){await client.enable(signal);guard(ctx)}
  }catch(e){guard(ctx);window.GoldyGem.notify(cloudError(e))}
 }
 async function send(req){
@@ -176,7 +193,6 @@ async function runReview(){
  }
  if(mode!=='autonomous'){window.GoldyGem.notify(t('请先选择 Gem，再开始易错词复习。','Select Gem before starting your review.'),{reveal:true});return}
  reviewRunning=ctx;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
- window.GoldyGem.notify(t('正在准备 '+task.word+' 的复习…','Preparing your review of '+task.word+'…'),{reveal:true});
  try{
   if(!task.taught){
    if(!cloudGem?.selected()){await chooseGem(ctx);guard(ctx)}

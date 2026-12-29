@@ -44,11 +44,12 @@ function mark(id){if(!valid()||!Object.hasOwn(words,id)||progress.first[id])retu
 function star(id){if(!valid()||!Object.hasOwn(words,id))return false;const prior=progress.stars[id];progress.stars[id]=true;if(!save()){if(progress){if(prior===undefined)delete progress.stars[id];else progress.stars[id]=prior}return false}return true}
 const sheet=document.createElement('dialog');sheet.id='training-view';document.body.append(sheet);
 const $=s=>sheet.querySelector(s);
-let timer,sleep,seq=0,active=1,go,voice=null,onStop=null;
+let timer,sleep,seq=0,active=1,go,voice=null,onStop=null,mapObserver=null;
 function stop(){seq++;clearTimeout(timer);voice?.cancelNext?.();voice?.stop?.();onStop?.();}
 function disposeVoice(){stop();voice?.destroy?.();voice=null;onStop=null;}
 function closeSettings(){for(const d of document.querySelectorAll?.('.goldy-listen-dialog[open]')||[])d.close();}
-function close(){disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
+function clearRoadActor(){for(const img of sheet.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img)}
+function close(){mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
 function invalidate(){revoked=true;close();sheet.replaceChildren();progress=null;}
 function guard(){if(valid())return true;if(owner!==null&&!revoked)invalidate();return false;}
 for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(e,()=>{if(owner!==null&&!valid()&&!revoked)invalidate()});
@@ -56,7 +57,7 @@ window.addEventListener('pagehide',close);
 sheet.addEventListener('cancel',close);
 function page(title,body){
  if(!guard())return false;
- disposeVoice();clearTimeout(sleep);closeSettings();
+ mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();
  sheet.innerHTML='<header><button id="tv-back" aria-label="返回">‹</button><b>'+title+'</b></header>'+body;
  $('#tv-back').onclick=close;if(!sheet.open)sheet.showModal();sheet.scrollTop=0;return true
 }
@@ -73,14 +74,56 @@ function stats(){
  }
 }
 const level=n=>ranges.findIndex(x=>x>=n),label=l=>l===1?'1～3个字母':l===8?'10个及以上字母':(l+2)+'个字母';
+// Same layered botanical stem, leaf shapes, branching foliage and selected companion
+// as the original growth-road (v6419-journey.js), adapted to eight training groups.
+function trainingVine(journey){
+ const NS='http://www.w3.org/2000/svg',root=document.createElementNS(NS,'svg');
+ root.classList.add('training-vine');root.setAttribute('aria-hidden','true');
+ root.setAttribute('preserveAspectRatio','none');journey.prepend(root);
+ function svg(tag,attrs){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node}
+ function draw(){
+  if(!sheet.open||!journey.isConnected||!journey.clientWidth)return;
+  const scale=600/journey.clientWidth,rect=journey.getBoundingClientRect(),rows=[...journey.querySelectorAll('details>summary')].map((s,i)=>({top:(s.getBoundingClientRect().top-rect.top)*scale,height:s.offsetHeight*scale,side:i%2? -1:1}));
+  if(!rows.length)return;
+  const bottom=rows.at(-1).top+rows.at(-1).height;
+  root.setAttribute('viewBox','0 0 600 '+journey.clientHeight*scale);root.replaceChildren();
+  const defs=svg('defs',{}),gradient=svg('linearGradient',{id:'training-vine-green',x1:0,y1:0,x2:1,y2:0});
+  for(const [offset,color] of [['0%','#416c53'],['35%','#7cae75'],['65%','#c4df9a'],['100%','#527d5a']])gradient.append(svg('stop',{offset,'stop-color':color}));defs.append(gradient);root.append(defs);
+  let stem='M 300 '+Math.max(0,rows[0].top-12);
+  rows.forEach(({top,height,side},i)=>{
+   const end=i<rows.length-1?rows[i+1].top:bottom-4;
+   stem+=' C '+(300-side*100)+' '+(top+height*.28)+' '+(300-side*100)+' '+(top+height*.73)+' 300 '+(top+height);
+   if(end>top+height+1)stem+=' L 300 '+end;
+  });
+  root.append(svg('path',{d:stem,fill:'none',stroke:'#e9f8d366','stroke-width':29,'stroke-linecap':'round'}),svg('path',{d:stem,fill:'none',stroke:'url(#training-vine-green)','stroke-width':16,'stroke-linecap':'round'}),svg('path',{d:stem,fill:'none',stroke:'#e0efbd9c','stroke-width':2.4,'stroke-linecap':'round'}));
+  function leaf(x,y,angle,size=1){const g=svg('g',{transform:`translate(${x} ${y}) rotate(${angle}) scale(${size})`});g.append(svg('path',{d:'M 0 0 C -14 -42 -55 -54 -78 -39 C -69 -8 -28 12 0 0 Z',fill:'#76a580',stroke:'#ebf8d9','stroke-width':1.5}),svg('path',{d:'M -2 -1 Q -37 -27 -70 -36',fill:'none',stroke:'#e4efbe','stroke-width':1.4}),svg('path',{d:'M -25 -14 l -1 -14 M -39 -23 l -15 4',fill:'none',stroke:'#c7dfad','stroke-width':1}));root.append(g)}
+  rows.forEach(({top,height,side})=>{
+   const cy=top+height*.57;
+   root.append(svg('path',{d:`M 300 ${cy+42} Q ${300+side*65} ${cy+5} ${300+side*125} ${cy+27}`,fill:'none',stroke:'#71996c','stroke-width':6,'stroke-linecap':'round'}),svg('path',{d:`M 300 ${cy+18} Q ${300-side*85} ${cy+44} ${300-side*133} ${cy+66}`,fill:'none',stroke:'#8eb47a','stroke-width':5,'stroke-linecap':'round'}));
+   leaf(300+side*72,cy+22,side>0?155:-12,.72);leaf(300-side*64,cy+53,side>0?5:170,.88);leaf(296,cy-55,side>0?145:20,.58);
+   const flower=svg('g',{transform:`translate(${300+side*83} ${cy-5})`});
+   for(let k=0;k<5;k++)flower.append(svg('ellipse',{cx:0,cy:-8,rx:4.5,ry:9,fill:k%2?'#f7f0ff':'#fffdf4',stroke:'#e5cfed','stroke-width':.6,transform:`rotate(${k*72})`}));flower.append(svg('circle',{cx:0,cy:0,r:4,fill:'#ebd5a1'}));root.append(flower);
+  });
+ }
+ draw();requestAnimationFrame(draw);mapObserver=new ResizeObserver(draw);mapObserver.observe(journey);return draw;
+}
+function trainingActor(summary,n){
+ const C=window.WMCompanions;if(!valid()||!C?.read||!C?.setImage)return;
+ const id=C.read().slots[0];if(!id)return;
+ const host=document.createElement('div');host.className='training-current-angel';host.setAttribute('aria-label','Level '+level(n)+' · Current learning stage');
+ const img=document.createElement('img');img.className='training-angel-image';img.alt=C.catalog.find(c=>c.id===id)?.name||'Current angel';C.setImage(img,id);
+ const caption=document.createElement('div');caption.className='training-current-label';caption.textContent='Learning Here';
+ const sub=document.createElement('small');sub.textContent='正在这里学习';caption.append(sub);host.append(img,caption);summary.append(host);
+}
 function map(n){
  if(!guard())return;
  n=Math.max(1,Math.min(n,maxUnlocked()));
  page('进阶之路 · Path to Mastery','<div id="journey"></div>');
  for(let l=8;l>=1;l--){
  const a=ranges[l-1]+1,b=ranges[l],d=document.createElement('details');
- const groupLocked=!unlocked(a);d.innerHTML='<summary><span>Level '+l+(groupLocked?'<i class="training-group-lock">'+lockSVG+'</i>':'')+'<small>'+label(l)+' · '+(b-a+1)+'关</small></span></summary><div class="pearls"></div>';if(groupLocked){d.dataset.locked='true';d.firstChild.setAttribute('aria-disabled','true');d.firstChild.setAttribute('aria-label','Level '+l+' 未解锁');d.firstChild.onclick=e=>{e.preventDefault()}}
+ const groupLocked=!unlocked(a);d.dataset.trainingGroup=String(l);d.innerHTML='<summary><span>Level '+l+(groupLocked?'<i class="training-group-lock">'+lockSVG+'</i>':'')+'<small>'+label(l)+' · '+(b-a+1)+'关</small></span></summary><div class="pearls"></div>';if(groupLocked){d.dataset.locked='true';d.firstChild.setAttribute('aria-disabled','true');d.firstChild.setAttribute('aria-label','Level '+l+' 未解锁');d.firstChild.onclick=e=>{e.preventDefault()}}
  $('#journey').append(d);
+ if(l===level(n)){d.firstChild.setAttribute('aria-current','step');trainingActor(d.firstChild,n)}
  for(let j=a;j<=b;j++){
  const btn=document.createElement('button');btn.textContent=j;btn.className=j===n?'current':count(j)===50?'done':'';
  if(!unlocked(j)){btn.classList.add('training-locked');btn.innerHTML='<span>'+j+'</span>'+lockSVG;btn.setAttribute('aria-disabled','true');btn.setAttribute('aria-label','第'+j+'级 未解锁');btn.onclick=()=>{btn.classList.remove('training-lock-shake');void btn.offsetWidth;btn.classList.add('training-lock-shake')}}else btn.onclick=()=>choose(j);d.lastChild.append(btn)
@@ -88,6 +131,8 @@ function map(n){
  d.ontoggle=()=>{if(groupLocked&&d.open){d.open=false;return}if(d.open){for(const e of sheet.querySelectorAll('details'))if(e!==d)e.open=false;requestAnimationFrame(()=>d.scrollIntoView({block:'center'}))}};
  d.open=l===level(n)
  }
+ const draw=trainingVine($('#journey'));
+ for(const detail of $('#journey').querySelectorAll('details'))detail.addEventListener('toggle',()=>requestAnimationFrame(draw));
 }
 function choose(n){
  if(!guard()||!unlocked(n))return;
@@ -245,7 +290,7 @@ function init(get,load){
  const q=s=>document.querySelector(s);
  const title=q('.game-title');title.querySelector('strong').textContent='Training';
  title.setAttribute('aria-label','Training · Words Learned');
- const openWords=()=>{if(guard())location.href='training-words.html?v=20261229-1425'};
+ const openWords=()=>{if(guard())location.href='training-words.html?level='+Math.min(get(),maxUnlocked())+'&v=20261229-1805'};
  bind(title,openWords);const meter=q('#level-pair-progress');meter.setAttribute('aria-label','Words Learned · Training progress');bind(meter,openWords);
  q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
  const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');

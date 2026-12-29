@@ -50,7 +50,7 @@ const $=id=>document.getElementById(id);
 let editing=null,returnFocus=null,ownerAtEdit=null,nextDayTimer;
 const en=()=>{try{return localStorage.getItem('goldy.english.interface-language')==='en'}catch{return true}};
 const tr=(e,z)=>en()?e:z;
-function localize(){const main=document.querySelector('main');if(!main)return;const labels=[['.back','‹ Back to Training','‹ 返回训练'],['small','GOLDY AI ENGLISH','AI英语'],['h1','Learning Overview','学习总览'],['p:first-of-type','A little progress, every day.','每天进步一点点。'],['.label','LEARNING GOALS','学习目标']];for(const [q,e,z] of labels){const node=main.querySelector(q);if(node)node.textContent=tr(e,z)}$('editHelp').textContent=tr('Set your target number of words.','设置目标单词数量。');$('goalForm').querySelector('label').textContent=tr('Target words','目标单词');$('cancelEdit').textContent=tr('Cancel','取消');$('goalForm').querySelector('.save').textContent=tr('Save','保存')}
+function localize(){const main=document.querySelector('main');if(!main)return;const labels=[['.back','‹ Back to Matching','‹ 返回配对'],['small','GOLDY AI ENGLISH','AI英语'],['h1','Learning Overview','学习总览'],['p:first-of-type','A little progress, every day.','每天进步一点点。'],['.label','LEARNING GOALS','学习目标']];for(const [q,e,z] of labels){const node=main.querySelector(q);if(node)node.textContent=tr(e,z)}$('editHelp').textContent=tr('Set your target number of words.','设置目标单词数量。');$('goalForm').querySelector('label').textContent=tr('Target words','目标单词');$('cancelEdit').textContent=tr('Cancel','取消');$('goalForm').querySelector('.save').textContent=tr('Save','保存')}
 function drawGoals(report=summary()){
  $('goals').innerHTML=keys.map((k,i)=>{
   const actual=report.totals[k],goal=report.goals[k],pct=Math.round(actual/goal*100);
@@ -83,7 +83,10 @@ $('goalForm').onsubmit=e=>{
  try{saveGoal(editing,Number($('goalValue').value));drawGoals();closeEdit();$('status').textContent='Goal saved.'}
  catch(e){$('editError').textContent='Could not save goal: '+e.message}
 };
-$('back').onclick=()=>{location.href='word-match.html?training=1&v=20261229-1425'};
+const sourceLevel=Number(new URLSearchParams(location.search).get('level'));
+const returnParams=new URLSearchParams({training:'1',v:'20261229-1805'});
+if(Number.isInteger(sourceLevel)&&sourceLevel>=1&&sourceLevel<=200)returnParams.set('level',String(sourceLevel));
+$('back').href='word-match.html?'+returnParams.toString();
 function refresh(){
  clearTimeout(nextDayTimer);localize();
  if(!ready()){

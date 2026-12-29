@@ -379,7 +379,7 @@ window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
   setReviewActive(active){reviewLock=active===true;update()},
-  reviewReply(result,{replay=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click();return true;},
+  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();return true}const speak=append(result.text,'',replay,{engineMode:'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click();return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);if(autoSpeak&&speak&&!window.GoldyGemInput?.isBusy?.())speak.click()},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)button.click()}},
@@ -394,6 +394,7 @@ window.GoldyGem=Object.freeze({
   setLanguage:applyLanguage,
   setEngineMode:mode=>applyEngine(mode),
   getEngineMode:()=>engineMode,
+  getThreadId:()=>conversationId,
   setTaskAction,
   getTaskAction:()=>taskAction,
   // Host website mounts verified account identity & unified Gemini authorization adapter. No keys stored in Gem.

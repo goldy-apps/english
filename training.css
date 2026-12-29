@@ -96,3 +96,35 @@ html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match
 #training-view #journey .training-current-label{position:relative;z-index:5;padding:5px 10px;color:inherit;background:linear-gradient(145deg,#fffefa,#f1fbff);border:1px solid #b3cbe0;border-radius:12px 18px 12px 18px;font:650 11px/1.1 -apple-system,sans-serif;white-space:nowrap;box-shadow:inset 0 0 0 2px #ffffffa0,0 3px 8px #67557522}
 #training-view #journey .training-current-label small{font-size:10px;line-height:1.1;margin-top:2px}
 #training-view #journey .pearls{position:relative;z-index:1}
+
+/* Real completion feedback - existing botanical road and numeric buttons retained. */
+#training-view #journey .pearls button.done{position:relative;background:#d3efce;border-color:#83b59b;color:#315f53}
+#training-view #journey .pearls button.done.current{box-shadow:inset 0 0 0 2px white,0 2px #b8cbdd,0 0 0 2px #eca94f}
+#training-view #journey .training-stage-check{position:absolute;right:-4px;top:-5px;display:grid;place-items:center;width:17px;height:17px;background:#3c9970;color:white;border:1px solid white;border-radius:50%;font:700 12px/1 sans-serif;box-shadow:0 1px 3px #315f5355;pointer-events:none}
+#training-view .training-celebration{position:fixed;inset:0;z-index:12;background:#4b527a24;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 28px);overflow:hidden}
+#training-view .training-win-card{position:relative;z-index:2;width:min(100%,335px);max-height:100%;overflow:visible;box-sizing:border-box;text-align:center;padding:22px 18px 17px;background:linear-gradient(145deg,#fffef7f9,#f2eafff5 58%,#edf9fff5);border:2px solid #fae3a1;border-radius:30px;box-shadow:inset 0 0 0 4px #ffffffaa,0 12px 42px #765d8850;animation:training-win-in .36s cubic-bezier(.2,.8,.2,1) both}
+#training-view .training-win-badge{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 4px;border:3px solid #fff7d5;border-radius:50%;background:linear-gradient(145deg,#fff2b5,#e9bb62);color:#76571c;font:700 38px/1 Georgia,serif;box-shadow:0 3px 0 #c89c4e,0 0 21px #ffdd8d}
+#training-view .training-win-card h2{font:700 clamp(25px,7vw,32px)/1.18 Georgia,serif;color:#34577b;margin:9px 0 0}
+#training-view .training-win-subtitle{margin:2px 0 12px;font-weight:650;font-size:18px;color:#8e639e}
+#training-view .training-win-complete{margin:10px 0 4px;font-weight:700;color:#315f53;font-size:16px}
+#training-view .training-win-detail{margin:2px 0 16px;color:#587997;font-size:13px}
+#training-view .training-win-next{display:block;width:100%;min-height:48px;background:linear-gradient(145deg,#5d98c6,#36699c);color:#fff;border:1px solid #6b9bc4;border-radius:18px;font-size:16px;font-weight:700;box-shadow:0 3px #2f557d44}
+#training-view .training-win-map{display:block;width:100%;margin-top:10px;background:transparent;border:0;min-height:36px;font-size:13px;color:#587997}
+#training-view .training-win-card .finish-fireworks{top:-46px;z-index:3}
+#training-view .training-confetti{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#training-view .training-confetti i{position:absolute;left:var(--x);top:-20px;width:7px;height:12px;border-radius:2px;background:var(--piece);opacity:0;animation:training-confetti-fall 2.35s ease-in var(--delay) both}
+#training-view .training-confetti i:nth-child(3n){border-radius:50%;width:9px;height:6px}
+@keyframes training-win-in{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:scale(1)}}
+@keyframes training-confetti-fall{0%{opacity:0;transform:translate3d(0,-15px,0) rotate(0)}10%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),100dvh,0) rotate(var(--spin))}}
+#training-view #journey .training-unlocked-glow,#training-view #journey .training-next-pulse{position:relative;animation:training-unlocked-pulse .55s ease-in-out both}
+#training-view #journey .training-break-lock{position:absolute;z-index:3;display:block;inset:0;pointer-events:none;color:#6d9cc8}
+#training-view #journey .training-lock-half{position:absolute;inset:5px;display:block}
+#training-view #journey .training-lock-half svg{width:100%;height:100%;display:block}
+#training-view #journey .training-lock-left{clip-path:polygon(0 0,54% 0,43% 43%,55% 66%,48% 100%,0 100%);animation:training-break-left .85s ease-out both}
+#training-view #journey .training-lock-right{clip-path:polygon(54% 0,100% 0,100% 100%,48% 100%,55% 66%,43% 43%);animation:training-break-right .85s ease-out both}
+#training-view #journey .training-break-spark{position:absolute;inset:0;display:grid;place-items:center;color:#ffcf65;font-size:23px;animation:training-unlock-spark .85s ease-out both}
+@keyframes training-break-left{0%,20%{opacity:1;transform:none}100%{opacity:0;transform:translate(-26px,-22px) rotate(-40deg)}}
+@keyframes training-break-right{0%,20%{opacity:1;transform:none}100%{opacity:0;transform:translate(26px,20px) rotate(40deg)}}
+@keyframes training-unlock-spark{0%,18%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes training-unlocked-pulse{0%,100%{outline:0 solid #f2cf6b00}50%{outline:5px solid #f2cf6b88}}
+@media(prefers-reduced-motion:reduce){#training-view .training-confetti,#training-view #journey .training-break-lock{display:none}#training-view .training-win-card,#training-view #journey .training-unlocked-glow,#training-view #journey .training-next-pulse{animation:none}}

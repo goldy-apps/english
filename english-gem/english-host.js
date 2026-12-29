@@ -191,15 +191,26 @@ async function runReview(){
  reviewRunning=ctx;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
  try{
   if(!task.taught){
-   if(!cloudGem?.selected()){await cloudGem?.resumeAuthorized(ctx.cancel.signal);guard(ctx)}
-   if(!cloudGem?.selected()){window.GoldyGem.notify(t('任务已保留，启用云端 Gem 后再开始。','Your task is saved. Enable cloud Gem to begin.'));return}
-   // Do not include normal chat history, original wrong responses or learning counters.
+   // Start the same Gem review even if the hosted model is unavailable.
+   // A local lesson uses the existing public teaching dictionary; never
+   // fabricates a cloud receipt or changes the selected assistant/mode.
    const entry=window.GoldyLanguage?.lookup?.(task.word),meaning=String(task.meaning||entry?.short||entry?.zh||'').slice(0,120);
-   const prompt='Today teach me the English vocabulary word '+JSON.stringify(task.word)+(meaning?' with this public dictionary meaning '+JSON.stringify(meaning):'')+'. Provide one very short, natural bilingual mini-story using the target word, explain its usage and one common mistake, and include at least one fresh complete natural English example sentence containing the exact target word so the app can create a related fill-in-the-blank question. Then invite me to answer three related questions: meaning, identifying the word from its meaning, and fill-in-the-blank. Do not give exercise answers in advance. Use accurate simple American English and the required Chinese then English clause pairs. Do not invent my past answers, scores or personal information.';
-   cloudGem.clear();
-   const lesson=await cloudGem.chat(prompt,'review:'+task.word+':'+task.cycle,ctx.cancel.signal,false);
-   guard(ctx);cloudGem.clear();
-   if(lesson?.ok!==true||lesson.sourceModel!=='@cf/openai/gpt-oss-120b')throw Error('unconfirmed_or_truncated_reply');
+   let lesson=null;
+   try{
+    if(navigator.onLine!==false){
+     if(!cloudGem?.selected()){await cloudGem?.resumeAuthorized(ctx.cancel.signal);guard(ctx)}
+     if(cloudGem?.selected()){
+      // Do not include normal chat history, original wrong responses or learning counters.
+      const prompt='Today teach me the English vocabulary word '+JSON.stringify(task.word)+(meaning?' with this public dictionary meaning '+JSON.stringify(meaning):'')+'. Provide one very short, natural bilingual mini-story using the target word, explain its usage and one common mistake, and include at least one fresh complete natural English example sentence containing the exact target word so the app can create a related fill-in-the-blank question. Then invite me to answer three related questions: meaning, identifying the word from its meaning, and fill-in-the-blank. Do not give exercise answers in advance. Use accurate simple American English and the required Chinese then English clause pairs. Do not invent my past answers, scores or personal information.';
+      cloudGem.clear();
+      const reply=await cloudGem.chat(prompt,'review:'+task.word+':'+task.cycle,ctx.cancel.signal,false);
+      guard(ctx);cloudGem.clear();
+      if(reply?.ok===true&&reply.sourceModel==='@cf/openai/gpt-oss-120b')lesson=reply;
+     }
+    }
+   }catch(error){guard(ctx);cloudGem?.clear()}
+   if(!lesson)lesson=window.GoldyEnglishReviewQuestions?.localLesson(task);
+   if(!lesson)throw Error('review_questions_unavailable');
    task=api.markTaught(task,lesson);if(!task)throw Error('session_changed');
    window.GoldyGem.reviewReply(lesson);
   }else if(task.lesson){

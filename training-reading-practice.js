@@ -108,7 +108,7 @@ function mountTrainingSelectors(){
   challenge.disabled=Number(stage.id)>unlocked;
  }
  g.onchange=()=>{if(!live())return;const target=R[Number(g.value)-1]+1;if(target>maxUnlocked()){fill();return}persist();stage=lib.byId[String(target)];favoritesOnly=filters[filterKey()]===true;index=restoreIndex();fill();draw()};
- challenge.onclick=()=>{if(!live()||Number(stage.id)>maxUnlocked())return;persist();stop();location.href='word-match.html?training=1&level='+encodeURIComponent(stage.id)+'&v=20261229-2030'};
+ challenge.onclick=()=>{if(!live()||Number(stage.id)>maxUnlocked())return;persist();stop();location.href='word-match.html?training=1&level='+encodeURIComponent(stage.id)+'&v=20261229-2105'};
  fill();
 }
 function restoreIndex(){const queue=items(),id=positions[key()],i=queue.findIndex(x=>x.id===id);return i>=0?i:Math.min(indices[key()]||0,Math.max(0,queue.length-1))}

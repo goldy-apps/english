@@ -178,6 +178,9 @@ function state(name){
 let activeSpeakBtn=null,voicePlayer=null,pendingSpeak=null,preparedSpeakBtn=null;
 const narrationActions=new WeakMap();
 function ensureVoicePlayer(){if(!voicePlayer&&window.GoldyAudio){const Voice=window.GoldyGemSpeech||window.GoldyAudio;voicePlayer=new Voice({privateProvider:window.GoldyPrivateVoice?.getAudio})}return voicePlayer}
+function gemReadingRate(){const rate=Number(window.WMGlobalSettings?.getReadingSpeed?.()??1);return Number.isFinite(rate)&&rate>=0.5&&rate<=1.5?rate:1}
+function syncGemReadingRate(){if(!voicePlayer)return;const rate=gemReadingRate();if(voicePlayer.setRate)voicePlayer.setRate(rate);else if(voicePlayer.audio)voicePlayer.audio.playbackRate=rate}
+window.addEventListener('goldy:reading-speedchange',syncGemReadingRate);
 function primeAutoSpeak({recordingFinish=false}={}){if(!autoSpeak||(!recordingFinish&&window.GoldyGemInput?.isBusy?.()))return;ensureVoicePlayer()?.unlock({contextOnly:recordingFinish})}
 function autoNarrate(button){if(!autoSpeak||!button||button===activeSpeakBtn)return;if(window.GoldyGemInput?.isBusy?.()){pendingSpeak=button;return}narrationActions.get(button)?.(true)}
 // The parent supplies only the active verified Memory account; no tokens persist in this iframe.
@@ -200,7 +203,7 @@ function makeActBar(text,publicText=false){
     const b=speakButton;
     if(window.GoldyGemInput?.isBusy?.()){notify(t('录音或转写进行中，完成后可以朗读。','Recording or transcription is active. Playback is available afterward.'));return;}
     if(preview){if(notice)notice.textContent=t('统一语音尚未接通','Unified voice is not connected');return;}
-    if(preparedSpeakBtn===b&&voicePlayer?.session&&voicePlayer.url){if(!automatic)voicePlayer.unlock();preparedSpeakBtn=null;activeSpeakBtn=b;b.classList.add('is-active');voicePlayer.resume();return}
+    if(preparedSpeakBtn===b&&voicePlayer?.session&&voicePlayer.url){if(!automatic)voicePlayer.unlock();syncGemReadingRate();preparedSpeakBtn=null;activeSpeakBtn=b;b.classList.add('is-active');voicePlayer.resume();return}
     if(activeSpeakBtn===b){stopSpeech();return}
     if(activeSpeakBtn||voicePlayer?.session)stopSpeech();
     const done=()=>{if(activeSpeakBtn===b){b.classList.remove('is-active');activeSpeakBtn=null}};
@@ -226,7 +229,7 @@ function makeActBar(text,publicText=false){
       else{const chars=Array.from(line);for(let i=0;i<chars.length;i+=1000)items.push({text:chars.slice(i,i+1000).join(''),locale});}
     }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-    if(!automatic)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
+    if(!automatic)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',rate:gemReadingRate(),title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
   });speakButton.dataset.speak='';bar.appendChild(speakButton);
   const copyButton=mk(t('复制','Copy'),cIcon,async(b)=>{
     try{await navigator.clipboard.writeText(text);const sp=b.querySelector('span');if(sp){const old=sp.textContent;sp.textContent=t('已复制','Copied');setTimeout(()=>{sp.textContent=old},1200)}}catch{}

@@ -84,7 +84,7 @@ $('goalForm').onsubmit=e=>{
  catch(e){$('editError').textContent='Could not save goal: '+e.message}
 };
 const sourceLevel=Number(new URLSearchParams(location.search).get('level'));
-const returnParams=new URLSearchParams({training:'1',v:'20261230-1035'});
+const returnParams=new URLSearchParams({training:'1',v:'20261230-1140'});
 if(Number.isInteger(sourceLevel)&&sourceLevel>=1&&sourceLevel<=200)returnParams.set('level',String(sourceLevel));
 $('back').href='word-match.html?'+returnParams.toString();
 function refresh(){

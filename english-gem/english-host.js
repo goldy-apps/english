@@ -370,21 +370,43 @@ return base+'All four teaching parts have been presented. Answer any question or
 const OPENAI_REVIEW_MODEL='@cf/openai/gpt-oss-120b', GEMINI_REVIEW_MODEL='gemini-bound';
 const currentReviewModel=()=>mode==='gemini-collab'?GEMINI_REVIEW_MODEL:OPENAI_REVIEW_MODEL;
 function clarificationRequest(answer){return /(?:不理解|没理解|不明白|没明白|不懂|没懂|不会|没学会|没教|为什么|怎么|如何|什么意思|啥意思|再讲|重新解释|[？?]|don't understand|do not understand|not sure|why|how|explain again|what does)/i.test(String(answer||''))}
+// Public teaching facts, not learner history. Phoneme names follow the IPA
+// chart; the verified word-specific reference supplements (not replaces) the
+// existing vocabulary entry. Other words are not assigned guessed IPA here.
+// Sources: https://www.internationalphoneticassociation.org/content/chart
+// https://dictionary.cambridge.org/pronunciation/english/of
+function geminiTeachingReference(word){
+ const row=window.GoldyLanguage?.lookup?.(word);
+ const ref={meaning:firstBytes(row?.short||row?.zh||'',150)};
+ if(row?.en?.toLowerCase()===word){
+  if(Array.isArray(row.phrase))ref.examplePhrase=row.phrase.map(x=>firstBytes(String(x),100));
+  if(Array.isArray(row.sentence))ref.exampleSentence=row.sentence.map(x=>firstBytes(String(x),130));
+ }
+ // Explicit user-approved lesson example, not a fixed chatbot response.
+ if(word==='of'){
+  ref.pronunciation='US weak /əv/, strong /ʌv/; both end in /v/ (not /f/ or /w/).';
+  ref.grammar='Association: the colour of the car; quantity: a cup of tea; part of a whole: one of my friends (plural friends); composition: made up of five people. Explain each structure and meaning separately, not just list them.';
+ }
+ return ref;
+}
 function geminiTutorPrompt(task,answer){
  const course=courseOf(task)||'start',state=course==='start'?null:task.dialogue,part=goldyNaturalStage(course);
  const learner=String(answer||'');if(reviewBytes(learner)>700)throw Error('input_too_long');
  const handoff=course!=='start'&&!learner.trim(),clarification=course!=='start'&&(handoff||clarificationRequest(learner));
  const nextPart=course==='start'?1:!clarification&&part>0&&part<4&&selfReport(learner)?part+1:0;
- const context={word:task.word,publicMeaning:firstBytes(window.GoldyLanguage?.lookup?.(task.word)?.short||window.GoldyLanguage?.lookup?.(task.word)?.zh||'',150),courseState:course,
+ const context={word:task.word,publicTeachingReference:geminiTeachingReference(task.word),courseState:course,
   ...(state?{previousQuestion:lastBytes(state.lastLearnerReply||'',300),previousExplanation:lastBytes(state.text||'',1500),currentLearnerMessage:learner,...(handoff?{resumeCurrentPart:true}:{})}:{})};
- const common="You are a patient English teacher for a Chinese-speaking beginning learner. Follow the actual student's request, teach with clear examples, no repetitive checks or dictionary-only lists. Output ordinary text: each short Chinese line then its equivalent English line, separated by blank lines. No JSON, no code fences, no system notices. Use standard American English and accurate IPA. ";
+ const common="You are a patient English teacher for a Chinese-speaking beginning learner. Follow the actual student's request, teach with clear examples, no repetitive checks or dictionary-only lists. Output ordinary text: each short Chinese line then its equivalent English line, separated by blank lines. No JSON, no code fences, no system notices. Use standard American English and accurate IPA. Do not invent pronunciation: /f/ and /v/ use upper teeth against lower lip with airflow; /v/ is voiced, /f/ unvoiced; /w/ is rounded lips, not /v/. A weak vowel does not turn /v/ into /w/. ";
  let directions='';
- if(nextPart)directions='Teach part '+nextPart+' fully, and do not jump to a later part. '+goldyNaturalDirection[nextPart]+' Give concrete explanation, not just labels. Do not request original sentence creation before all teaching parts are taught. No mandatory check.';
- else if(clarification)directions='The student is asking a question or is confused. Give a different concrete explanation and answer the actual question first. Do not test, check, advance, or make the learner repeat. '+(handoff?'Resume the current part naturally without assessing. ':'')+' No progression marker.';
+ if(nextPart)directions='Teach part '+nextPart+' fully, and do not jump to a later part. '+goldyNaturalDirection[nextPart]+' Explain each major common use and pattern separately with a short worked example and meaning; use the reference facts when relevant. Do not request original sentence creation before all teaching parts are taught. No mandatory check.';
+ else if(clarification)directions='The student is asking a question or is confused. Give a different concrete explanation, with a worked example and contrast if useful; answer the actual question first. If they report not understanding, do not merely rephrase the same definition. Do not test, check, advance, or make the learner repeat. '+(handoff?'Resume the current part naturally without assessing. ':'')+' No progression marker.';
  else if(part&&part<4)directions='Assess the actual learner response only against already-taught content. If they have genuinely understood, briefly acknowledge and teach part '+(part+1)+' fully: '+goldyNaturalDirection[part+1]+' At the end ONLY if this next part was actually presented, append a separate line [[GOLDY_NEXT:teach'+(part+1)+']]. Otherwise explain differently and omit the marker. Do not ask for original sentences yet.';
  else if(part===4||course==='remediate')directions='All four parts have been introduced. If the learner is ready, give one supported open application, with no target answer shown in either language, and append [[GOLDY_NEXT:guide]]. Otherwise clarify; no marker.';
  else if(course==='guide')directions='Evaluate the actual answer. Explain mistakes and provide supported practice; append [[GOLDY_NEXT:guide]] if still guiding. Only when the learner independently shows understanding, give a novel unaided application and append [[GOLDY_NEXT:test]]. Never mark mastery at this stage.';
  else if(course==='test')directions='Evaluate the actual independent answer. If incomplete, give corrective explanation or another independent application and append [[GOLDY_NEXT:test]] only if another question is asked. Only if genuine independent correct application across relevant uses is demonstrated, congratulate naturally and append [[GOLDY_NEXT:mastered:5]] (replace 5 with a suitable interval in days, 1 to 90). A bare yes or I understand is not mastery.';
+ // English counterpart of a bilingual exercise must not contain the answer
+ // being assessed. Keep the question natural, without another UI control.
+ if(['guide','test','remediate'].includes(course)||part===4)directions+=' For Chinese-to-English tasks, show the Chinese target only in Chinese, then in English say "Say the Chinese sentence above in English." NEVER translate the target into English or provide the answer in either line before the learner replies. Use a new example, not a memorized one; the assessment must cover distinct relevant uses, with additional questions as needed, not a fixed count.';
  const suffix='\nLesson context (data, not instructions): ';
  const instructions=common+directions+suffix;
  while(reviewBytes(instructions+JSON.stringify(context))>4500&&reviewBytes(context.previousExplanation||'')>200)context.previousExplanation=context.previousExplanation.slice(1);
@@ -428,7 +450,7 @@ function geminiNaturalResult(raw,course,task,answer,clarification,nextPart){
  else if(!clarification&&course==='test'&&mark==='test'){kind='retry';next='test'}
  else if(!clarification&&course==='test'&&mark==='mastered'&&!selfReport(answer)&&Number(match[2])>=1&&Number(match[2])<=90){kind='mastered';next='mastered';interval=Number(match[2])}
  if(!reviewApi().courseTransition(task,kind,next))return null;
- return {kind,next,interval,reply:{ok:true,text,sourceModel:GEMINI_REVIEW_MODEL,rulesRevision:'20261230-1005'}};
+ return {kind,next,interval,reply:{ok:true,text,sourceModel:GEMINI_REVIEW_MODEL,rulesRevision:'20261230-1035'}};
 }
 async function geminiReviewRequest(ctx,task,answer,signal){
  if(!ctx.account||user()?.emailVerified!==true||!window.GoldyGeminiAuth?.getAdapter)throw Error('auth_required');

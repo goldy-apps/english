@@ -325,7 +325,7 @@ function legacyVerifyCourseContent(pairs,course,task){
 function stageFormat(n){return sectionDirections[n-1]+' Ordered colon labels: '+sections[n-1].map(k=>COURSE_LABELS[k].join('/')).join(', ')+'. Teach fully; end with open check 理解检查/Check your understanding (not a test).'}
 function legacyReviewPrompt(task,answer){
  const course=courseOf(task),state=course?task.dialogue:null,entry=window.GoldyLanguage?.lookup?.(task.word);
- const learner=String(answer||'');if(reviewBytes(learner)>700)throw Error('input_too_long');
+ const learner=String(answer||'');
  const data={word:task.word,meaning:firstBytes(task.meaning||entry?.short||entry?.zh||'',150),phase:state?.phase||'start',correct:state?task.progress:0,previousAssessment:state?.lastKind||'',courseState:course||'start',
   ...(state?{priorTeacherReply:lastBytes(state.text,650),learnerReply:learner}:{})};
  const stage=/^(?:teach|review)([1-4])$/.exec(course||'');
@@ -391,7 +391,7 @@ function geminiTeachingReference(word){
 }
 function geminiTutorPrompt(task,answer){
  const course=courseOf(task)||'start',state=course==='start'?null:task.dialogue,part=goldyNaturalStage(course);
- const learner=String(answer||'');if(reviewBytes(learner)>700)throw Error('input_too_long');
+ const learner=String(answer||'');
  const handoff=course!=='start'&&!learner.trim(),clarification=course!=='start'&&(handoff||clarificationRequest(learner));
  const nextPart=course==='start'?1:!clarification&&part>0&&part<4&&selfReport(learner)?part+1:0;
  const context={word:task.word,publicTeachingReference:geminiTeachingReference(task.word),courseState:course,

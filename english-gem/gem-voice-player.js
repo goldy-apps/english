@@ -9,11 +9,11 @@
  const abort=()=>new DOMException('Stopped','AbortError');
  class GoldyGemSpeech extends Base{
   constructor(options={}){
-   super(options);this.queue=null;this.context=null;this.webMode=false;this.webSource=null;this.webBuffer=null;this.webOffset=0;this.webStarted=0;this.contextPrimed=false;this.contextUnlock=null;
+   super(options);this.queue=null;this.readingRate=1;this.context=null;this.webMode=false;this.webSource=null;this.webBuffer=null;this.webOffset=0;this.webStarted=0;this.contextPrimed=false;this.contextUnlock=null;
    const retained=[];
    for(const [type,fn] of this.handlers){if(['ended','error','play','pause'].includes(type))this.audio.removeEventListener(type,fn);else retained.push([type,fn])}
    this.handlers=retained;
-   this.listen('play',()=>{if(!this.webMode&&this.session&&this.url)this.set('playing')});
+   this.listen('play',()=>{if(!this.webMode&&this.session&&this.url){this.audio.playbackRate=this.readingRate;this.set('playing')}});
    this.listen('pause',()=>{if(!this.webMode&&this.session&&this.url&&!this.audio.ended)this.set('paused')});
    this.listen('ended',()=>{if(this.webMode||!this.url||!this.audio.ended)return;if(this.queue)void this.advance();else this.stop()});
    this.listen('error',()=>{if(!this.webMode&&this.session&&this.url){this.stop();this.onError(Error('Audio playback failed'))}});
@@ -45,6 +45,13 @@
   stop(){this.queue=null;this.stopWeb();this.webMode=false;this.webBuffer=null;this.webOffset=0;super.stop()}
   releaseOutput(){const c=this.context;this.context=null;this.contextPrimed=false;this.contextUnlock=null;if(c)try{void Promise.resolve(c.close()).catch(()=>{})}catch{}}
   destroy(){super.destroy();this.releaseOutput()}
+  setRate(rate){
+   rate=Number(rate);if(!Number.isFinite(rate)||rate<0.5||rate>1.5)return;
+   // Preserve the current position when the playback rate changes mid-clip.
+   if(this.webMode&&this.webSource){this.webOffset=this.webPosition();this.webStarted=this.context.currentTime;this.webSource.playbackRate.value=rate}
+   this.readingRate=rate;if(this.queue)this.queue.rate=rate;
+   this.audio.playbackRate=rate;this.position();
+  }
   webPosition(){const q=this.queue,c=this.context;return Math.min(this.webBuffer?.duration||0,Math.max(0,this.webOffset+(this.webSource&&c?(c.currentTime-this.webStarted)*(q?.rate||1):0)))}
   position(){
    if(!this.webMode)return super.position();
@@ -102,6 +109,7 @@
    queue.next={index,promise};return promise;
   }
   async start(items,{privacy='private',rate=1,title='Goldy Apps'}={}){
+   this.readingRate=rate;
    // Existing public narration and background/cache semantics outside Gem are unchanged.
    if(privacy==='public')return super.start(items,{privacy,rate,title});
    if(this.session||this.url)this.stop();
@@ -134,7 +142,7 @@
    finally{queue.advancing=false}
   }
   async resume(){
-   const q=this.queue;if(!q)return super.resume();
+   const q=this.queue;if(!q){this.audio.playbackRate=this.readingRate;return super.resume()}
    if(!q.blob||!this.url||q.narrationResuming)return;
    q.narrationResuming=true;
    try{

@@ -21,10 +21,11 @@ window.WMMicrosoftVoice=class{
  }
  static allMultilingualVoices=Object.freeze(['zh-CN-XiaoxiaoMultilingualNeural','zh-CN-XiaoyouMultilingualNeural','zh-CN-YunyiMultilingualNeural','zh-CN-YunfanMultilingualNeural']);
  // Scoped retirement: keep the common provider capability and other App selections intact.
- static isRetiredEnglishVoice(v){return this.voiceApp()==='english'&&/^(?:zh-CN-)?xiaoyou(?:multilingual)?(?:neural)?$|^(?:晓悠|小悠|小U)$/iu.test(String(v??'').trim())}
+ static isRetiredYunjian(v){return /^(?:zh-CN-)?yunjian(?:multilingual)?(?:neural)?$|^(?:云健|云剑)$/iu.test(String(v??'').trim())}
+ static isRetiredEnglishVoice(v){return this.isRetiredYunjian(v)||this.voiceApp()==='english'&&/^(?:zh-CN-)?xiaoyou(?:multilingual)?(?:neural)?$|^(?:晓悠|小悠|小U)$/iu.test(String(v??'').trim())}
  static get multilingualVoices(){return this.voiceApp()==='english'?this.allMultilingualVoices.filter(v=>!this.isRetiredEnglishVoice(v)):this.allMultilingualVoices}
  static standardVoice(locale){return String(locale).toLowerCase().startsWith('zh')?'zh-CN-XiaoxiaoNeural':'en-US-JennyNeural'}
- static legacyLocales=Object.freeze({'zh-CN-XiaoxiaoNeural':'zh-CN','zh-CN-XiaoyiNeural':'zh-CN','zh-CN-YunxiNeural':'zh-CN','zh-CN-YunjianNeural':'zh-CN','en-GB-SoniaNeural':'en-GB','en-GB-RyanNeural':'en-GB','en-US-JennyNeural':'en-US','en-US-AriaNeural':'en-US','en-US-GuyNeural':'en-US'});
+ static legacyLocales=Object.freeze({'zh-CN-XiaoxiaoNeural':'zh-CN','zh-CN-XiaoyiNeural':'zh-CN','zh-CN-YunxiNeural':'zh-CN','en-GB-SoniaNeural':'en-GB','en-GB-RyanNeural':'en-GB','en-US-JennyNeural':'en-US','en-US-AriaNeural':'en-US','en-US-GuyNeural':'en-US'});
  static legacyChoices(app=this.voiceApp()){return app==='english'?Object.keys(this.legacyLocales):app==='destiny'?['zh-CN-XiaoxiaoNeural','zh-CN-YunxiNeural','en-GB-SoniaNeural','en-GB-RyanNeural']:[]}
  // An explicit English-only independent voice pair. Keep the old single preference untouched until a user chooses another single voice.
  static pairStorageKey='goldy.audio.voice-pair.v1:english';
@@ -40,10 +41,11 @@ window.WMMicrosoftVoice=class{
   const singleKey='goldy.audio.multilingual.voice.v1:english';
   try{single=localStorage.getItem(singleKey)||''}catch{}
   try{p=JSON.parse(localStorage.getItem(this.pairStorageKey)||'null')}catch{}
+  if(this.isRetiredYunjian(single)){single='zh-CN-YunxiNeural';try{localStorage.setItem(singleKey,single)}catch{}}
   const retiredSingle=this.isRetiredEnglishVoice(single);
   const retiredPair=p?.mode==='separate'&&(this.isRetiredEnglishVoice(p.zh)||this.isRetiredEnglishVoice(p.en));
   let pair=p?.mode==='separate'?{mode:'separate',zh:p.zh,en:p.en}:null;
-  if(retiredPair){if(this.isRetiredEnglishVoice(pair.zh))pair.zh=this.standardVoice('zh-CN');if(this.isRetiredEnglishVoice(pair.en))pair.en=this.standardVoice('en-US')}
+  if(retiredPair){if(this.isRetiredEnglishVoice(pair.zh))pair.zh=this.isRetiredYunjian(pair.zh)?'zh-CN-YunxiNeural':this.standardVoice('zh-CN');if(this.isRetiredEnglishVoice(pair.en))pair.en=this.standardVoice('en-US')}
   if(pair&&(!this.voiceChoices('zh-CN').includes(pair.zh)||!this.voiceChoices('en-US').includes(pair.en)))pair=null;
   if(retiredSingle&&!pair)pair={mode:'separate',zh:this.standardVoice('zh-CN'),en:this.standardVoice('en-US')};
   if(pair&&(retiredSingle||retiredPair))try{localStorage.setItem(this.pairStorageKey,JSON.stringify(pair));if(retiredSingle)localStorage.removeItem(singleKey)}catch{}
@@ -54,7 +56,7 @@ window.WMMicrosoftVoice=class{
   if(this.voiceApp()!=='english'||!pair||!this.voiceChoices('zh-CN').includes(pair.zh)||!this.voiceChoices('en-US').includes(pair.en))return false;
   try{localStorage.setItem(this.pairStorageKey,JSON.stringify({mode:'separate',zh:pair.zh,en:pair.en}));this.voiceChanged();return true}catch{return false}
  }
- static voiceSelection(){const app=this.voiceApp();const pair=this.voicePair();if(pair)return pair.en;if(!app)return '';try{const v=localStorage.getItem('goldy.audio.multilingual.voice.v1:'+app);return this.multilingualVoices.includes(v)||this.legacyChoices(app).includes(v)?v:''}catch{return ''}}
+ static voiceSelection(){const app=this.voiceApp();const pair=this.voicePair();if(pair)return pair.en;if(!app)return '';try{const key='goldy.audio.multilingual.voice.v1:'+app;let v=localStorage.getItem(key);if(this.isRetiredYunjian(v)&&this.legacyChoices(app).includes('zh-CN-YunxiNeural')){v='zh-CN-YunxiNeural';try{localStorage.setItem(key,v)}catch{}}return this.multilingualVoices.includes(v)||this.legacyChoices(app).includes(v)?v:''}catch{return ''}}
  static legacyVoice(){const pair=this.voicePair();if(pair)return [pair.en,pair.zh].find(v=>!!this.legacyLocales[v])||'';const v=this.voiceSelection();return this.legacyChoices().includes(v)?v:''}
  static setVoiceSelection(v){const app=this.voiceApp();if(!app||v!==''&&!this.multilingualVoices.includes(v)&&!this.legacyChoices(app).includes(v))return false;try{const key='goldy.audio.multilingual.voice.v1:'+app;if(v)localStorage.setItem(key,v);else localStorage.removeItem(key);if(app==='english'){localStorage.removeItem(this.pairStorageKey);this.voiceChanged()}return true}catch{return false}}
  static voiceApp(){let path=location.pathname;try{if(window.top?.location?.origin===location.origin)path=window.top.location.pathname}catch{}return /^\/(english|destiny)(?:\/|$)/.exec(path)?.[1]||''}

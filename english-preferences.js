@@ -262,7 +262,7 @@ function preferences(){
  if(!id)return t('沿用原声','Default');
  if(ids.includes(id)){const name=id.slice(6,-18);return t(({Xiaoxiao:'晓晓',Yunyi:'云逸',Yunfan:'云帆'})[name]||name,name)+' · '+t('中英双语','Bilingual')}
  const name=id.slice(6,-6);
- return id.startsWith('zh')?t(({Xiaoxiao:'晓晓',Xiaoyi:'晓伊',Yunxi:'云希',Yunjian:'云健'})[name]||name,name)+' · '+t('普通话专用','Mandarin'):name+' · '+(id.startsWith('en-GB')?t('英式','UK'):t('美式英语专用','US English'))
+ return id.startsWith('zh')?t(({Xiaoxiao:'晓晓',Xiaoyi:'晓伊',Yunxi:'云希'})[name]||name,name)+' · '+t('普通话专用','Mandarin'):name+' · '+(id.startsWith('en-GB')?t('英式','UK'):t('美式英语专用','US English'))
  };
  const labels=extra.map(voiceOptionLabel);
  const pairPanel=el('div','voice-pair-columns'),zhSelect=el('select'),enSelect=el('select'),pairCells={},singlePreview=el('div','pair voice-pair-preview');

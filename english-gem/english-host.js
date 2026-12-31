@@ -502,7 +502,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
  const fail=()=>{throw Error('unconfirmed_or_truncated_reply')};
  const check=()=>{guard(ctx);if(signal?.aborted||currentReviewModel()!==model||reviewApi().scope()!==ctx.account)throw Error('session_changed')};
  check();
- let adapter,revision='20270101-0900';
+ let adapter,revision='20270101-0910';
  if(gem){
   adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);check();
   if(!adapter)throw Error('auth_required');
@@ -524,25 +524,33 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   try{return JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{fail()}
  }
  function pairs(items,max=10){
+  if(!Array.isArray(items))items=[items];
   const lines=goldyNaturalPairs(items,max);if(!lines)fail();
   return lines.join('\n');
  }
  const receipt=text=>({ok:true,text,sourceModel:model,rulesRevision:revision});
  const hold=text=>({hold:true,reply:receipt(text)});
  let kind='start',feedback='',interval=null;
- if(d){
+ const saved=d?.savedGrade;
+ if(saved){
+  ({kind,feedback,interval}=saved);
+ }else if(d){
   if(!answer.trim())return hold(d.text);
   if(speechAmbiguity(inputSource,answer,task.word))return hold('语音转写为“'+answer+'”。请确认或用文字更正，本次暂不评分。\nPlease confirm or edit the transcript before grading.');
   if(selfReport(answer))return hold('请试着回答这道题。\nPlease try the current exercise.\n'+d.exercise);
   const assessment=await ask('Grade ONLY the previous exercise. Return {"grade":"correct|wrong|more|hold","feedback":[pair],"days":5}. Explain precisely. correct requires independent evidence satisfying the entire question; in tests require coverage of unit goals across answers, use more for gaps. For more, explain what still needs checking without giving solutions. wrong: explain why and repair. more: another exercise needed. hold for questions, self-reports or uncertain speech recognition: answer concern differently or clarify without grading. Never infer pronunciation from transcript. No new exercise. Pick 1-90 review days.',
    {word:task.word,unit:units[d.stage-1][1],goals:units[d.stage-1][2],step:d.step,exercise:d.exercise,answer,inputSource,evidence:d.history.filter(x=>x.stage===d.stage&&x.step===d.step&&x.grade==='more').slice(-3).map(x=>firstBytes(x.answer,90)),previous:lastBytes(d.text,gem?900:160)});
-  kind=assessment.grade;feedback=pairs(assessment.feedback,5);
+  kind=String(assessment?.grade||'').trim().toLowerCase();
+  if(!['correct','wrong','more','hold'].includes(kind))fail();
+  feedback=pairs(assessment.feedback,5);
   if(kind==='hold')return hold(feedback+'\n'+d.exercise);
-  interval=assessment.days;
+  interval=Number(assessment.days);
+  if(!Number.isInteger(interval)||interval<1||interval>90)interval=3;
  }
  const api=reviewApi(),p=api.plan(task,kind);if(!p)fail();
  const next=api.stateName(p);
  if(p.step==='done')return {kind,next,interval,reply:{...receipt(feedback+'\n五阶段和综合验收已通过。\nAll five stages and the final review passed.'),feedback}};
+ if(d&&!saved&&!api.saveGrade(task,{kind,feedback,interval,answer:answer.slice(0,400)}))throw Error('session_changed');
  const [zh,en,goal]=units[p.stage-1],practice=p.step==='practice';
  const errors=(d?.history||[]).filter(x=>x.grade==='wrong').map(x=>firstBytes(x.feedback,110));
  if(kind==='wrong')errors.push(firstBytes(feedback,150));
@@ -554,8 +562,18 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
  const instruction=practice?
   'Teach ONLY this unit fully BEFORE practice: '+goal+' Provide several explanatory pairs, then one supported open exercise on taught material. On failure reteach differently with a worked correction and fresh training.':
   'No teaching, explanation, hints or examples. lesson=[]. Give one NEW independent open task covering this unit: '+goal+' Assess the learner, do not supply the content yourself. Require reasoning or production. '+(p.step==='final'?'Cumulative transfer, new context.':'');
- const prompt=instruction+' Return {"lesson":[pair,...],"exercise":pair}. Never include solutions in either exercise line. For translation, English line only says to translate the Chinese above. No choices or reused questions. Keep exercise under 300 characters.';
- let a=await ask(prompt,data);
+ const scope=p.stage===1?' Ask for the target word itself, its spelling, meaning or sound. NEVER ask to translate the definition, prior text or a sentence. Make the required answer explicit.':'';
+ const prompt=instruction+scope+' Return {"lesson":[pair,...],"exercise":pair}. Never include solutions in either exercise line. For translation, English line only says to translate the Chinese above. No choices or reused questions. Keep exercise under 300 characters.';
+ let a;
+ // The first independent recognition check needs no second request.
+ if(p.step==='test'&&p.stage===1&&kind==='correct'&&!d.history.some(h=>h.stage===1&&h.step==='test')){
+  a={lesson:[],exercise:{zh:'请独立拼出刚学的单词，说明它的核心意思和一个发音要点。',en:'Spell the word you just learned, explain its core meaning and describe one pronunciation detail.'}};
+ }else a=await ask(prompt,data);
+ if(!practice&&a&&a.lesson==null)a.lesson=[];
+ if(Array.isArray(a?.exercise)&&a.exercise.length===1)a.exercise=a.exercise[0];
+ if(p.stage===1&&practice&&/翻译.{0,8}(上文|以上|上述|中文)|translate the chinese above/i.test([a?.exercise?.zh,a?.exercise?.en].join(' '))){
+  a.exercise={zh:'根据刚才的讲解，请写出这个英语单词，并说出一个中文意思。',en:'Write the English word you learned and give one Chinese meaning.'};
+ }
  if(d&&a.exercise?.zh&&[...d.history,d].some(x=>(x.question||x.exercise).split('\n')[0]===a.exercise.zh.trim())){
   a=await ask(prompt,{...data,repeatForbidden:firstBytes(a.exercise.zh,150)});
  }
@@ -635,10 +653,16 @@ async function answerReview(req,ctx){
   const {kind,next,interval,reply,hold}=await reviewRequest(ctx,task,req.text,req.signal,req.inputSource);
   if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
   if(hold)return reply;
-  const updated=reviewApi().advanceDialogue(task,reply,kind,interval,next,req.text);if(!updated)throw Error('session_changed');
+  const updated=reviewApi().advanceDialogue(task,reply,kind,interval,next,task.dialogue.savedGrade?.answer||req.text);if(!updated)throw Error('session_changed');
   if(!updated.pending){pauseReview();renderReview()}
   return reply;
- }catch(error){guard(ctx);if(req.signal?.aborted)throw error;return {ok:false,cloudFailure:true,text:cloudError(error)}}
+ }catch(error){
+  guard(ctx);if(req.signal?.aborted)throw error;
+  const current=reviewApi().pending().find(x=>x.word===task.word&&x.cycle===task.cycle&&x.dialogue?.seq===task.dialogue.seq);
+  const confirmed=current?.dialogue?.savedGrade;
+  if(confirmed)return {ok:false,cloudFailure:true,text:confirmed.feedback+'\n评分已保存。下一题未加载，请发送“继续”。'};
+  return {ok:false,cloudFailure:true,text:cloudError(error)};
+ }
 }
 async function runReview(){
  if(reviewRunning||dialogueReview||manualLesson)return;
@@ -649,7 +673,7 @@ async function runReview(){
  reviewRunning=ctx;busy=true;window.GoldyGem.setReviewActive(true);renderReview();
  try{
   let reply;const resuming=task.dialogue?.protocol===4;
-  if(resuming)reply=task.lesson;
+  if(resuming)reply=task.dialogue.savedGrade?{...task.lesson,text:task.dialogue.savedGrade.feedback+'\n评分已保存。请发送“继续”加载下一题。'}:task.lesson;
   else{
    const first=await reviewRequest(ctx,task,'',ctx.cancel.signal);
    task=api.advanceDialogue(task,first.reply,first.kind,first.interval,first.next);if(!task)throw Error('session_changed');
@@ -762,7 +786,7 @@ function openUnified(which='settings'){
 }
 function navigate(route){if(!ROUTES[route]||route==='gem'||window.GoldyGemInput?.canLeave?.()===false)return;location.href=ROUTES[route]}
 window.GoldyEnglishGemHost=Object.freeze({
- getMode:()=>mode,preparePreferencesReturn,resetModelContext(frame){if(valid(frame)){pauseReview();renderReview()}},
+ reviewWordActive:()=>!!dialogueReview&&dialogueReview.ctx===session&&dialogueReview.thread===window.GoldyGem.getThreadId(),getMode:()=>mode,preparePreferencesReturn,resetModelContext(frame){if(valid(frame)){pauseReview();renderReview()}},
  async selectMode(frame,selected){
   if(!valid(frame)||busy)return 'unavailable';
   if(selected==='autonomous'){const ctx=session;await chooseGem(ctx);guard(ctx);mode=selected;selectedBindingRevision=null;saveModelChoice(ctx,selected);renderReview();return 'selected'}

@@ -114,6 +114,16 @@ function gatedUpdate(task,reply,kind,interval,next,answer){
   exercise:reply.exercise,questions:complete?questions:[...questions,q],history};
  return {dialogue,progress:p.passed.length,pending:!complete,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision}};
 }
+// A confirmed grade survives failure of the separate next-exercise request.
+function saveGrade(task,grade){
+ return mutate(db=>{
+  const live=db[task.word];
+  if(!live?.pending||live.cycle!==task.cycle||live.dialogue?.protocol!==4||
+    live.dialogue.seq!==task.dialogue.seq||live.dialogue.savedGrade||!plan(live,grade.kind))return null;
+  live.dialogue.savedGrade=grade;
+  return true;
+ });
+}
 function advanceDialogue(task,reply,kind,interval=null,next,learnerReply=''){
  if(!task||!wordOK(task.word))return null;
  return mutate(db=>{
@@ -144,5 +154,5 @@ function recordManualMastery(task,reply,kind,interval,next){
   db[task.word]=row;return {...row};
  })
 }
-window.GoldyEnglishReview=Object.freeze({plan,stateName,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+window.GoldyEnglishReview=Object.freeze({saveGrade,plan,stateName,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

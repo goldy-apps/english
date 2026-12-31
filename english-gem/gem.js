@@ -50,7 +50,7 @@ const legacyDraftKey=uid=>uid?'goldy.english.gem.draft.v1:'+uid:'goldy.english.g
 const historyKey=uid=>'goldy.english.gem.threads.v2:'+uid;
 const threadDraftKey=(uid,id)=>'goldy.english.gem.thread-draft.v2:'+uid+':'+id;
 const voiceKey=uid=>'goldy.english.gem.auto-read.v1:'+uid;
-let conversationId=null,threads=[],engineMode='autonomous',autoSpeak=false,storeInvalid=false;
+let conversationId=null,threads=[],engineMode='autonomous',autoSpeak=false,storeInvalid=false,editingDictation=false;
 function readStored(uid,key,fallback){try{return storageFor(uid)?.getItem(key)??fallback}catch{return fallback}}
 function writeStored(uid,key,value){try{const st=storageFor(uid);if(!st)throw Error('storage unavailable');if(value===null)st.removeItem(key);else st.setItem(key,value);return true}catch{if(notice)notice.textContent=t('本机存储暂不可用，当前内容仍在页面中。','Local storage unavailable; current content remains on screen.');return false}}
 // Immutable per-event journal prevents same-account tabs from overwriting one another's chats.
@@ -101,7 +101,7 @@ function activeThread(){return threads.find(x=>x.id===conversationId&&!x.deleted
 function recordMsg(text,kind,meta={}){
  if(!session?.uid||kind==='note')return kind==='note';if(storeInvalid)return false;
  threads=mergeJournal(session.uid,threads);const row=activeThread();if(!row)return false;
- const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(kind!=='user'&&['@cf/openai/gpt-oss-120b','gemini-bound'].includes(meta.sourceModel)&&/^\d{8}-\d{4}$/.test(meta.rulesRevision||'')?{sourceModel:meta.sourceModel,rulesRevision:meta.rulesRevision}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{})};
+ const ts=Date.now(),journalId=newId(),message={text,kind:kind==='user'?'user':'assistant',ts,journalId,...(['autonomous','gemini-collab'].includes(meta.engineMode)?{engineMode:meta.engineMode}:{}),...(kind!=='user'&&['@cf/openai/gpt-oss-120b','gemini-bound'].includes(meta.sourceModel)&&/^\d{8}-\d{4}$/.test(meta.rulesRevision||'')?{sourceModel:meta.sourceModel,rulesRevision:meta.rulesRevision}:{}),...(meta.pendingAction?{pendingAction:meta.pendingAction}:{}),...(kind==='user'&&['dictation','edited-dictation'].includes(meta.inputSource)?{inputSource:meta.inputSource}:{})};
  if(!journalWrite(session.uid,{eventId:journalId,kind:'message',threadId:row.id,title:row.title,created:row.created,ts,message}))return false;
  row.messages.push(message);if(row.messages.length===1&&kind==='user')row.title=text.slice(0,54);row.updated=ts;
  // The immutable per-message entry is durable even if the optional aggregate cache cannot be written.
@@ -242,22 +242,54 @@ function makeActBar(text,publicText=false){
 
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
 function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':sourceModel==='gemini-bound'?'Gemini':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
-function append(text,kind='',skipPersist=false,meta={engineMode}){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
+function append(text,kind='',skipPersist=false,meta={engineMode},deferActions=false){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
   const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
   if(kind!=='user'&&kind!=='note'&&kind!=='notice'&&typeof document.createElement==='function'&&chat.appendChild){
     const w=document.createElement('div');w.className='gem-msg-wrap';
-    w.appendChild(author(meta.engineMode,meta.sourceModel,meta.rulesRevision));w.appendChild(p);w.appendChild(makeActBar(text));
+    w.appendChild(author(meta.engineMode,meta.sourceModel,meta.rulesRevision));w.appendChild(p);if(!deferActions)w.appendChild(makeActBar(text));
     chat.appendChild(w);
   }else if(kind==='user'){
-    const wrap=document.createElement('div');wrap.className='gem-msg-wrap gem-own';wrap.append(p,makeActBar(text));chat.appendChild(wrap);
+    const wrap=document.createElement('div');wrap.className='gem-msg-wrap gem-own';const bar=makeActBar(text);wrap.append(p,bar);
+    if(['dictation','edited-dictation'].includes(meta.inputSource)){
+      const edit=document.createElement('button');edit.type='button';edit.className='gem-act-btn';edit.dataset.editDictation='';edit.dataset.actionLabel='edit';edit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2 2 0 0 0-3-3L5 16Z"/></svg><span>'+t('编辑','Edit')+'</span>';
+      edit.onclick=()=>{if(!session||controller||reviewLock||preparingSend||window.GoldyGemInput?.canFinish?.())return;if(input.value.trim()&&input.value!==text)return;editingDictation=true;input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();input.setSelectionRange?.(text.length,text.length)};bar.append(edit);
+    }
+    chat.appendChild(wrap);
   }else if(kind==='notice'||kind==='note'){const w=document.createElement('div');w.className='gem-msg-wrap';w.append(author(meta.engineMode),p,makeActBar(text));chat.appendChild(w);
   }else{
     chat.appendChild(p);
   }
   if(pin)scrollToLatest();else syncLatestButton();
   if(!skipPersist)recordMsg(text,kind,meta);
-  return p.parentNode?.querySelector?.('[data-speak]')||null;
+  return deferActions?p:(p.parentNode?.querySelector?.('[data-speak]')||null);
+}
+// Transient processing status, never stored or attributed as a model reply.
+let processingRow=null;
+function showProcessing(){
+ if(processingRow?.isConnected)return;
+ const pin=nearChatEnd();processingRow=document.createElement('div');processingRow.className='gem-processing';processingRow.setAttribute('role','status');processingRow.textContent=t('思考中…','Thinking…');chat.append(processingRow);if(pin)scrollToLatest();
+}
+function hideProcessing(){const pin=nearChatEnd();processingRow?.remove();processingRow=null;if(pin)scrollToLatest();else syncLatestButton()}
+// The existing providers return one confirmed full response. Reveal that response progressively,
+// without inventing streaming tokens, persisting an incomplete reply or changing the model.
+async function revealReply(text,meta={},signal,skipPersist=false){
+ text=cleanReply(text);const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ hideProcessing();if(reduced||document.hidden||Array.from(text).length<30)return append(text,'',skipPersist,meta);
+ const p=append('','',true,meta,true),wrap=p.parentNode;
+ if(!skipPersist)recordMsg(text,'',meta);
+ wrap.setAttribute('aria-busy','true');
+ const chars=Array.from(text),size=Math.max(6,Math.ceil(chars.length/110));let n=0;
+ // If the reader has moved up, keep their exact scroll position. Otherwise follow the growing reply.
+ await new Promise(resolve=>{
+  let timer;const end=()=>{clearInterval(timer);signal?.removeEventListener('abort',end);document.removeEventListener('visibilitychange',visibility);resolve()};
+  const paint=()=>{if(signal?.aborted||!p.isConnected){end();return}const follow=nearChatEnd();n=Math.min(chars.length,n+size);p.textContent=chars.slice(0,n).join('');if(follow)scrollToLatest();else syncLatestButton();if(n===chars.length)end()};
+  const visibility=()=>{if(document.hidden){n=chars.length-size;paint()}};
+  signal?.addEventListener('abort',end,{once:true});document.addEventListener('visibilitychange',visibility);timer=setInterval(paint,30);paint();
+ });
+ if(signal?.aborted||!p.isConnected)return null;
+ const follow=nearChatEnd();p.textContent=text;wrap.removeAttribute('aria-busy');wrap.append(makeActBar(text));if(follow)scrollToLatest();else syncLatestButton();
+ return wrap.querySelector('[data-speak]');
 }
 // App feedback is a normal non-persisted assistant chat message, not a banner.
 function notify(message,{reveal=false,voiceConsent=false}={}){if(!message)return;if(voiceConsent){const previous=chat.querySelector('[data-voice-consent-notice]');if(previous){previous.querySelector('.gem-msg').textContent=String(message);previous.querySelector('.gem-msg-actions')?.replaceWith(makeActBar(String(message)));chat.appendChild(previous);scrollToLatest();return null}}const result=append(String(message),'notice',true);if(voiceConsent)chat.lastElementChild?.setAttribute('data-voice-consent-notice','');if(reveal)scrollToLatest();return result}
@@ -290,8 +322,8 @@ function ask(message,choices,signal){
 }
 new MutationObserver(()=>{const message=notice.textContent.trim();if(message){notice.textContent='';notify(message)}}).observe(notice,{childList:true,characterData:true,subtree:true});
 function resize(){input.style.height='42px';input.style.height=Math.min(128,Math.max(42,input.scrollHeight))+'px'} // The memory composer keeps a stable height; long input scrolls.
-function update(){input.disabled=reviewLock||(!preview&&!session);send.disabled=reviewLock||(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
-function abort(){generation++;standbyAngel();workAppearance=-1;taskDetail='';delete root.dataset.finished;safeClear(idleTimer);safeClear(wakeTimer);safeClear(eggTimer);safeClear(autoSleepTimer);safeClear(seqTimer1);safeClear(seqTimer2);safeClear(idleMotionTimer);safeClear(flightTimer);delete root.dataset.flight;if(controller)controller.abort();controller=null;update()}
+function update(){input.disabled=reviewLock||(!preview&&!session);root.querySelectorAll('[data-edit-dictation]').forEach(b=>{b.disabled=!!controller||reviewLock||switching||!!input.value.trim()||!!window.GoldyGemInput?.canFinish?.()});send.disabled=reviewLock||(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
+function abort(){generation++;hideProcessing();editingDictation=false;standbyAngel();workAppearance=-1;taskDetail='';delete root.dataset.finished;safeClear(idleTimer);safeClear(wakeTimer);safeClear(eggTimer);safeClear(autoSleepTimer);safeClear(seqTimer1);safeClear(seqTimer2);safeClear(idleMotionTimer);safeClear(flightTimer);delete root.dataset.flight;if(controller)controller.abort();controller=null;update()}
 function syncOnboardCard(){root.dataset.bound=String(verifiedCaps.has('text'))}
 function clear(){abort();stopSpeech();chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;syncLatestButton();notice.textContent=''}
 function ensureThread(){let row=activeThread();if(row)return row;row={id:newId(),title:t('新对话','New chat'),messages:[],created:Date.now(),updated:Date.now()};threads.push(row);conversationId=row.id;if(session?.uid&&!storeInvalid)journalWrite(session.uid,{kind:'create',threadId:row.id,title:row.title,created:row.created,ts:row.created});return row}
@@ -326,44 +358,44 @@ async function submit(voiceText=null,voiceEngine=null){
  if(preparingSend||controller||switching||reviewLock)return;
  if(voiceText!==null&&(voiceEngine!==engineMode||!session||window.GoldyGemInput?.isBusy?.()))return;
  const before=session,threadBefore=conversationId,engineBefore=engineMode,translateBefore=window.goldyTranslateActive===true;
- preparingSend=true;try{
+ let dictated=voiceText!==null;preparingSend=true;try{
   primeAutoSpeak({recordingFinish:!!window.GoldyGemInput?.canFinish?.()});
   if(window.GoldyGemInput?.canFinish?.()){
    const ok=await window.GoldyGemInput.finishForSubmit();
    if(!ok||session!==before||threadBefore!==conversationId||engineBefore!==engineMode||controller||switching)return;
-   update()
+   dictated=true;update()
   }
  }finally{preparingSend=false}
-  const text=(voiceText===null?input.value:voiceText).trim();if(!text||(voiceText===null&&send.disabled)||storeInvalid)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4);
+  const text=(voiceText===null?input.value:voiceText).trim();if(!text||(voiceText===null&&send.disabled)||storeInvalid)return;const submittedThread=conversationId,submittedEngine=engineMode,recentMessages=(activeThread()?.messages||[]).slice(-4),inputSource=dictated?'dictation':editingDictation?'edited-dictation':'typed';
   if(!preview&&(!provider||!session||!verifiedCaps.has('text')))return;
-  if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine})){if(voiceText!==null){input.value=[input.value,text].filter(Boolean).join('\n');resize();update()}saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
-  standbyAngel();append(text,'user',!preview);if(voiceText===null){input.value='';saveDraft(session?.uid||null,'');resize()}
+  if(!preview&&!recordMsg(text,'user',{engineMode:submittedEngine,inputSource})){if(voiceText!==null){input.value=[input.value,text].filter(Boolean).join('\n');resize();update()}saveDraft(session.uid,input.value);notice.textContent=t('本机对话尚未保存，草稿保留，请先恢复存储后再发送。','Chat not yet saved locally. Draft retained; restore storage before sending.');return}
+  standbyAngel();append(text,'user',!preview,{engineMode:submittedEngine,inputSource});editingDictation=false;if(voiceText===null){input.value='';saveDraft(session?.uid||null,'');resize()}
   scrollToLatest();const userPaint=afterUserPaint();
   if(preview){
     append(t('本地预览：消息未发送至 Gemini。','Local preview: message was not sent to Gemini.'),'note');
     state('chat');update();return;
   }
-  const token=++generation,identity=session,aborter=new AbortController();controller=aborter;state('thinking');update();
+  const token=++generation,identity=session,aborter=new AbortController();controller=aborter;state('thinking');showProcessing();update();
   try{
-    const result=await provider.send({text,translate:translateBefore,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
+    const result=await provider.send({text,inputSource,translate:translateBefore,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
     await userPaint;
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
-    if(result.cloudFailure===true){notify(result.text,{reveal:true});return}
-    const speak=append(cleanReply(result.text),'',false,{engineMode:submittedEngine,pendingAction:result.pendingAction,sourceModel:result.ok===true?result.sourceModel:undefined,rulesRevision:result.ok===true?result.rulesRevision:undefined});
+    if(result.cloudFailure===true){hideProcessing();notify(result.text,{reveal:true});return}
+    const speak=await revealReply(result.text,{engineMode:submittedEngine,pendingAction:result.pendingAction,sourceModel:result.ok===true?result.sourceModel:undefined,rulesRevision:result.ok===true?result.rulesRevision:undefined},aborter.signal);if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(result.ok!==false&&submittedThread===conversationId){
       autoNarrate(speak)
       try{if(voiceText===null)await window.GoldyGemInput?.commitDraft?.()}catch{notice.textContent=t('附件仍保留在本机草稿中。','Attachments remain in the local draft.')}if(token!==generation||identity!==session||aborter.signal.aborted)return;window.GoldyGemInput?.renderCards?.();}
     if(result.actionResult?.committed){root.dataset.finished='true';q('[data-auto-status]')?.replaceChildren(t('已完成','Completed'))}
   }catch(err){
-    if(token===generation&&!aborter.signal.aborted)append('No confirmed response. Check your connection.\n消息未得到确认，请检查连接。','',false,{engineMode:submittedEngine});
+    if(token===generation&&!aborter.signal.aborted){hideProcessing();append('No confirmed response. Check your connection.\n消息未得到确认，请检查连接。','',false,{engineMode:submittedEngine})}
   }finally{
-    if(token===generation){controller=null;taskDetail='';if(root.dataset.finished==='true'){current='chat';root.dataset.state='chat';root.dataset.finished='true';update();safeDelay(()=>{if(token===generation&&root.dataset.finished==='true'){delete root.dataset.finished;state('chat')}},1000)}else{state('chat');update()}}
+    if(token===generation){hideProcessing();controller=null;taskDetail='';if(root.dataset.finished==='true'){current='chat';root.dataset.state='chat';root.dataset.finished='true';update();safeDelay(()=>{if(token===generation&&root.dataset.finished==='true'){delete root.dataset.finished;state('chat')}},1000)}else{state('chat');update()}}
   }
 }
 
 input.addEventListener('focus',()=>(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.composerFocus(window,true));input.addEventListener('blur',()=>(window.GoldyEnglishGemHost||window.parent.GoldyEnglishGemHost)?.composerFocus(window,false));
-input.addEventListener('input',()=>{if(current==='sleep')state('chat');else resetIdleSleep();saveDraft(session?.uid||null,input.value);resize();update()});
+input.addEventListener('input',()=>{if(!input.value.trim())editingDictation=false;if(current==='sleep')state('chat');else resetIdleSleep();saveDraft(session?.uid||null,input.value);resize();update()});
 // Chat is one standalone editor, not a multi-field web form. Preserve the actual send action.
 send.addEventListener('click',()=>void submit());
 // Restored auto-read remains ON; unlock on real interaction without a new prompt.
@@ -397,8 +429,8 @@ window.addEventListener('goldy:gem-recording-start',()=>stopSpeech({releaseOutpu
 window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
-  setReviewActive(active){if(active===true)primeAutoSpeak();reviewLock=active===true;update()},
-  reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});autoNarrate(existing?.querySelector('[data-speak]'));return true}const speak=append(result.text,'',replay,{engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision});scrollToLatest();autoNarrate(speak);return true;},
+  setReviewActive(active){if(active===true){primeAutoSpeak();showProcessing()}else hideProcessing();reviewLock=active===true;update()},
+  async reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){scrollToLatest();const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});autoNarrate(existing?.querySelector('[data-speak]'));return true}const identity=session;const meta={engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision};hideProcessing();const speak=replay?append(result.text,'',true,meta):await revealReply(result.text,meta);if(session!==identity)return false;autoNarrate(speak);return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);autoNarrate(speak)},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)autoNarrate(button)}},
@@ -461,8 +493,8 @@ q('[data-auto-speak]')?.addEventListener('click',()=>{
  if(autoSpeak&&first)notify(t('已开启自动朗读。新回复将由现有微软语音服务处理，按账号加密缓存；再点喇叭即可关闭。','Auto-read is on. New replies use the existing Microsoft voice service and account-encrypted cache. Tap the speaker to turn it off.'));
 });
 function applyLanguage(value){
- const en=value==='en'||String(value).startsWith('en-');document.documentElement.lang=en?'en':'zh-CN';
- for(const b of chat.querySelectorAll('[data-action-label]')){const span=b.querySelector('span'),labels={speak:t('朗读','Speak'),copy:t('复制','Copy'),share:t('分享','Share')};if(span)span.textContent=labels[b.dataset.actionLabel]||span.textContent;}
+ const en=value==='en'||String(value).startsWith('en-');document.documentElement.lang=en?'en':'zh-CN';if(processingRow?.isConnected)processingRow.textContent=t('思考中…','Thinking…');
+ for(const b of chat.querySelectorAll('[data-action-label]')){const span=b.querySelector('span'),labels={speak:t('朗读','Speak'),copy:t('复制','Copy'),share:t('分享','Share'),edit:t('编辑','Edit')};if(span)span.textContent=labels[b.dataset.actionLabel]||span.textContent;}
  Object.assign(stateNames,{chat:t('陪伴','Chat'),thinking:t('思考','Thinking'),work:t('工作','Working'),reminder:t('提醒','Reminder'),sleep:t('待机','Resting')});
  const labels=[['[data-drawer-new]','新建','New'],['[data-history-search]','搜索对话','Search chats']];
  for(const [sel,zh,english] of labels){const el=q(sel);if(!el)continue;if(el.tagName==='INPUT')el.placeholder=t(zh,english);else el.textContent=t(zh,english)}

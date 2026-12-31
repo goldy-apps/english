@@ -34,7 +34,7 @@ function record(evidence,correct=false){
   if(!task||task.word!==id)task={word:id,streak:0,pending:false,progress:0,cycle:0};
   // An actual correct attempt anywhere resets that word's chronological streak.
   // A queued task is NOT dismissed by subsequent unrelated classroom practice.
-  if(correct){if(!task.streak)return null;task.streak=0;db[id]=task;return task}
+  if(correct){if(task.pending||!task.streak)return null;task.streak=0;db[id]=task;return task}
   task.streak=Math.min(THRESHOLD,(Number.isInteger(task.streak)?task.streak:0)+1);
   task.meaning=bounded(evidence.meaning,120)||task.meaning||'';
   task.context=bounded(evidence.context,180)||task.context||'';
@@ -56,20 +56,7 @@ function pending(){
  if(due){if(key()!==k)return [];try{localStorage.setItem(k,JSON.stringify(db))}catch{return []}}
  return Object.values(db).filter(t=>t?.pending===true&&wordOK(t.word)&&Number.isInteger(t.cycle)&&Number.isInteger(t.progress)&&t.progress>=0&&(t.dialogue?Number.isInteger(t.dialogue.seq)&&t.dialogue.seq>0&&t.progress<=t.dialogue.seq:t.progress<TOTAL)).sort((a,b)=>(a.queuedAt||0)-(b.queuedAt||0));
 }
-function update(task,action,lesson){
- if(!task||!wordOK(task.word))return null;
- return mutate(db=>{const live=Object.hasOwn(db,task.word)?db[task.word]:null;if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
-  if(live.dialogue)return null; // Never let a stale multiple-choice client overwrite AI mastery.
-  if(action==='taught'){if(typeof lesson?.text!=='string'||!lesson.text.trim())return null;const cloud=lesson.sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(lesson.rulesRevision||'');const local=lesson.sourceModel==='local-lexicon'&&lesson.text===window.GoldyEnglishReviewQuestions?.localLesson(live)?.text;if(!cloud&&!local)return null;live.taught=true;live.lesson={text:lesson.text.slice(0,8192),sourceModel:lesson.sourceModel,...(cloud?{rulesRevision:lesson.rulesRevision}:{})}}
-  // Only the UI's locally verified correct answer will request this transition.
-  else if(action==='correct'&&live.taught===true){live.progress++;if(live.progress===TOTAL){live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;delete live.lesson}}
-  else return null;
-  db[task.word]=live;return {...live}
- })
-}
-// AI vocabulary training: the six content standards are taught in four
-// substantive parts (each with AI-assessed formative comprehension). Only
-// after these are grasped can guided practice precede independent testing.
+// Separate manual lessons.
 const COURSE_PROTOCOL=3, courseState=(task)=>[2,COURSE_PROTOCOL].includes(task?.dialogue?.protocol)?task.dialogue.courseState:null;
 const validReply=r=>['@cf/openai/gpt-oss-120b','gemini-bound'].includes(r?.sourceModel)&&/^\d{8}-\d{4}$/.test(r.rulesRevision||'')&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=8192;
 function courseTransition(task,kind,next){
@@ -93,21 +80,55 @@ function nextDialogue(task,reply,kind,interval,next,learnerReply=''){
    phase:kind==='teach'?'teach':'question',text:reply.text,lastKind:kind,lastLearnerReply:bounded(learnerReply,700)};
  return {progress,dialogue,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision},pending:kind!=='mastered'};
 }
+// Protocol 4. A model grades the current answer only. The client chooses the next activity.
+function plan(task,grade){
+ const d=task.dialogue?.protocol===4?task.dialogue:null;
+ if(!d)return grade==='start'?{stage:1,step:'practice',passed:[],final:0}:null;
+ const {stage,step,passed,final}=d;
+ if(!['wrong','more','correct'].includes(grade))return null;
+ if(grade==='wrong')return {stage,step:'practice',passed:passed.filter(n=>n!==stage),final};
+ if(grade==='more')return {stage,step,passed,final};
+ if(step==='practice')return {stage,step:'test',passed,final};
+ if(step==='test'){
+  const done=[...new Set([...passed,stage])];
+  return done.length===5?{stage:final||1,step:'final',passed:done,final:final||1}:
+    {stage:stage+1,step:'practice',passed:done,final:0};
+ }
+ if(step==='final'&&passed.length===5&&stage===final)
+  return {stage:Math.min(5,stage+1),step:stage===5?'done':'final',passed,final:final+1};
+ return null;
+}
+const stateName=p=>p.step+':'+p.stage;
+const fingerprint=q=>norm(q).replace(/[\p{P}\p{Z}\s]/gu,'');
+function gatedUpdate(task,reply,kind,interval,next,answer){
+ const d=task.dialogue?.protocol===4?task.dialogue:null;
+ const p=plan(task,kind);
+ if(!p||next!==stateName(p)||!validReply(reply))return null;
+ if(d&&(!answer.trim()||/^(?:继续|我懂了|懂了|下一步|ok|yes|next)[。.!！ ]*$/i.test(answer.trim())))return null;
+ const complete=p.step==='done';
+ const questions=d?.questions||[],q=fingerprint(reply.exercise);
+ if(complete?(!Number.isInteger(interval)||interval<1||interval>90):(!q||questions.includes(q)))return null;
+ const history=[...(d?.history||[])];
+ if(d)history.push({stage:d.stage,step:d.step,grade:kind,answer:bounded(answer,400),question:d.exercise,feedback:bounded(reply.feedback,320)});
+ const dialogue={...p,protocol:4,seq:(task.dialogue?.seq||0)+1,courseState:next,text:reply.text,
+  exercise:reply.exercise,questions:complete?questions:[...questions,q],history};
+ return {dialogue,progress:p.passed.length,pending:!complete,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision}};
+}
 function advanceDialogue(task,reply,kind,interval=null,next,learnerReply=''){
  if(!task||!wordOK(task.word))return null;
  return mutate(db=>{
   const live=Object.hasOwn(db,task.word)?db[task.word]:null;
   if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
   if((live.dialogue?.seq||0)!==(task.dialogue?.seq||0))return null;
-  const updated=nextDialogue(live,reply,kind,interval,next,learnerReply);if(!updated)return null;
-  if(!courseState(live)){
+  const updated=gatedUpdate(live,reply,kind,interval,next,learnerReply);if(!updated)return null;
+  if(live.dialogue?.protocol!==4){
    // The old unstructured teaching/quiz progress is retained for continuity
    // but never treated as proof that the newly required parts were taught.
-   if(live.dialogue)live.priorDialogueProgress=live.progress;
+   if(live.dialogue){live.priorDialogueProgress=live.progress;live.priorDialogue=live.dialogue;}
    else live.priorQuizProgress=live.progress;
   }
   live.progress=updated.progress;live.taught=true;live.lesson=updated.lesson;live.dialogue=updated.dialogue;
-  if(kind==='mastered'){live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;live.mastery={at:live.completedAt,successfulApplications:live.progress,sourceModel:reply.sourceModel,nextReviewAt:interval?live.completedAt+interval*86400000:null};delete live.lesson;delete live.dialogue}
+  if(!updated.pending){live.lastReview=updated.dialogue;live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;live.mastery={at:live.completedAt,successfulApplications:live.progress,sourceModel:reply.sourceModel,nextReviewAt:interval?live.completedAt+interval*86400000:null};delete live.lesson;delete live.dialogue}
   db[task.word]=live;return {...live};
  })
 }
@@ -123,5 +144,5 @@ function recordManualMastery(task,reply,kind,interval,next){
   db[task.word]=row;return {...row};
  })
 }
-window.GoldyEnglishReview=Object.freeze({record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},markTaught:(task,lesson)=>update(task,'taught',lesson),markCorrect:task=>update(task,'correct'),advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+window.GoldyEnglishReview=Object.freeze({plan,stateName,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

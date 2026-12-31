@@ -211,3 +211,13 @@ html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-b
 .eg-cloud-authorization-actions{display:flex;flex-wrap:wrap;gap:10px}
 .eg-cloud-authorization-choice{flex:1 1 auto;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--jm-edge,#a5bdd7);color:var(--jm-theme,#33568d);background:white;font:inherit;cursor:pointer;touch-action:manipulation}
 @media(max-height:420px){.eg-cloud-authorization{transform:none;max-height:85dvh}}
+
+/* User-approved transient status: never a stored assistant reply. */
+.gem-shell[data-app="english-gem"] .gem-chat .gem-processing{
+  align-self:flex-start;flex:none;margin:0;padding:8px 13px;
+  color:var(--jm-theme,#805216);font-size:14px;border-radius:15px;
+  background:rgba(255,255,255,.50);animation:eg-thinking 1.6s ease-in-out infinite;
+}
+@keyframes eg-thinking{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.gem-shell[data-app="english-gem"] .gem-processing{animation:none}}
+.gem-shell[data-app="english-gem"] .gem-act-btn:disabled{opacity:.45;cursor:default}

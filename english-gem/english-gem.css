@@ -221,3 +221,19 @@ html[data-eg-keyboard] .gem-shell[data-app="english-gem"] .gem-composer{margin-b
 @keyframes eg-thinking{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.gem-shell[data-app="english-gem"] .gem-processing{animation:none}}
 .gem-shell[data-app="english-gem"] .gem-act-btn:disabled{opacity:.45;cursor:default}
+
+/* A selection-only speaker in the chat gutter, away from the iOS native
+   text-selection toolbar. No new row or reflow for ordinary messages. */
+.gem-shell[data-app="english-gem"] .gem-excerpt-speak{
+ position:absolute;z-index:9;width:44px;height:44px;min-width:44px;padding:0;
+ display:grid;place-items:center;border:0;background:transparent;isolation:isolate;
+ -webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+}
+.gem-shell[data-app="english-gem"] .gem-excerpt-speak::before{
+ content:"";position:absolute;inset:3px;border-radius:50%;z-index:-1;
+ border:1px solid var(--jm-edge,#b0c8e3);background:var(--jm-soft,#f2f7ff);box-shadow:0 2px 5px #0002;
+}
+.gem-shell[data-app="english-gem"] .gem-excerpt-speak.is-active::before{background:#fef9c3}
+.gem-shell[data-app="english-gem"] .gem-excerpt-speak svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gem-shell[data-app="english-gem"] .gem-excerpt-speak[hidden]{display:none!important}

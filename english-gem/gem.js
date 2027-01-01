@@ -192,15 +192,9 @@ function stopSpeech({releaseOutput=false}={}){
   try{voicePlayer?.stop();if(releaseOutput)voicePlayer?.releaseOutput?.();window.GoldyPrivateVoice?.reset?.()}catch{}
   if(activeSpeakBtn){activeSpeakBtn.classList.remove('is-active');activeSpeakBtn=null}
 }
-function makeActBar(text,publicText=false){
-  const bar=document.createElement('div');bar.className='gem-msg-actions';
-  const mk=(label,svg,fn)=>{const b=document.createElement('button');b.type='button';b.className='gem-act-btn';b.innerHTML=svg+'<span>'+label+'</span>';b.addEventListener('click',()=>fn(b));return b};
-  const sIcon='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-  const cIcon='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  const shIcon='<svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>' ;
-  const speakButton=mk(t('朗读','Speak'),sIcon,(b)=>narrationActions.get(b)?.(false));
-  narrationActions.set(speakButton,(automatic=false)=>{
-    const b=speakButton;
+const narrationIcon='<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+function bindNarration(b,text,publicText=false){
+  narrationActions.set(b,(automatic=false)=>{
     if(window.GoldyGemInput?.isBusy?.()){notify(t('录音或转写进行中，完成后可以朗读。','Recording or transcription is active. Playback is available afterward.'));return;}
     if(preview){if(notice)notice.textContent=t('统一语音尚未接通','Unified voice is not connected');return;}
     if(preparedSpeakBtn===b&&voicePlayer?.session&&voicePlayer.url){if(!automatic)voicePlayer.unlock();syncGemReadingRate();preparedSpeakBtn=null;activeSpeakBtn=b;b.classList.add('is-active');voicePlayer.resume();return}
@@ -230,7 +224,16 @@ function makeActBar(text,publicText=false){
     }
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
     if(!automatic)voicePlayer.unlock();Promise.resolve(voicePlayer.start(items,{privacy:publicText?'public':'private',rate:gemReadingRate(),title:'Gem · Goldy AI'})).catch(voicePlayer.onError);
-  });speakButton.dataset.speak='';bar.appendChild(speakButton);
+  });
+}
+function makeActBar(text,publicText=false){
+  const bar=document.createElement('div');bar.className='gem-msg-actions';
+  const mk=(label,svg,fn)=>{const b=document.createElement('button');b.type='button';b.className='gem-act-btn';b.innerHTML=svg+'<span>'+label+'</span>';b.addEventListener('click',()=>fn(b));return b};
+
+  const cIcon='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const shIcon='<svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>' ;
+  const speakButton=mk(t('朗读','Speak'),narrationIcon,(b)=>narrationActions.get(b)?.(false));
+  bindNarration(speakButton,text,publicText);speakButton.dataset.speak='';bar.appendChild(speakButton);
   const copyButton=mk(t('复制','Copy'),cIcon,async(b)=>{
     try{await navigator.clipboard.writeText(text);const sp=b.querySelector('span');if(sp){const old=sp.textContent;sp.textContent=t('已复制','Copied');setTimeout(()=>{sp.textContent=old},1200)}}catch{}
   });copyButton.dataset.actionLabel='copy';bar.appendChild(copyButton);
@@ -239,6 +242,74 @@ function makeActBar(text,publicText=false){
   });shareButton.dataset.actionLabel='share';bar.appendChild(shareButton);speakButton.dataset.actionLabel='speak';
   return bar;
 }
+
+// Select an exact excerpt in one chat bubble, not the whole response. iOS's
+// native copy/lookup toolbar is untouched: the app places its own small control
+// in the bubble-side gutter. The selected text is never persisted or sent
+// until that control is explicitly tapped.
+const excerptBtn=document.createElement('button');
+excerptBtn.type='button';excerptBtn.className='gem-act-btn gem-excerpt-speak';excerptBtn.hidden=true;
+excerptBtn.innerHTML=narrationIcon;excerptBtn.setAttribute('aria-label',t('朗读选中文字','Read selected text'));excerptBtn.title=excerptBtn.getAttribute('aria-label');
+root.appendChild(excerptBtn);
+let excerpt=null,pressedExcerpt=null,playingExcerpt=null,excerptFrame=0,excerptExpiry=0,excerptTimer=0;
+const nodeBubble=node=>{const el=node?.nodeType===1?node:node?.parentElement;return el?.closest('.gem-msg,.gem-greeting')};
+function readExcerpt(){
+  const sel=window.getSelection?.();
+  if(!sel||sel.isCollapsed||sel.rangeCount!==1)return null;
+  const range=sel.getRangeAt(0),from=nodeBubble(range.startContainer),to=nodeBubble(range.endContainer);
+  if(!from||from!==to||!chat.contains(from)||from.closest('[aria-busy=true]'))return null;
+  const text=range.toString().trim();if(!text)return null;
+  return {text,bubble:from,range:range.cloneRange(),publicText:from.hasAttribute('data-greeting'),identity:session};
+}
+function hideExcerpt(){clearTimeout(excerptTimer);excerptExpiry=0;excerpt=null;pressedExcerpt=null;excerptBtn.hidden=true}
+function positionExcerpt(value){
+  if(!value?.bubble.isConnected||!chat.contains(value.bubble)||value.identity!==session||root.dataset.gemInlineSettings||(q('.gem-history-panel')&&!q('.gem-history-panel').hidden))return false;
+  const box=root.getBoundingClientRect(),footer=footerBar.getBoundingClientRect(),header=topBar.getBoundingClientRect(),area=chat.getBoundingClientRect(),visibleTop=Math.max(box.top,area.top,header.bottom),visibleBottom=Math.min(box.bottom,area.bottom,footer.top);
+  const rects=Array.from(value.range.getClientRects()).filter(r=>r.height>0&&r.bottom>visibleTop&&r.top<visibleBottom);
+  if(!rects.length||visibleBottom-visibleTop<48)return false;
+  const first=rects[0],last=rects[rects.length-1],w=44;
+  const middle=(Math.max(first.top,visibleTop)+Math.min(last.bottom,visibleBottom))/2;
+  excerptBtn.style.left=(value.bubble.classList.contains('user')?4:Math.max(4,box.width-w-4))+'px';
+  excerptBtn.style.top=(Math.max(visibleTop+2,Math.min(visibleBottom-w-2,middle-w/2))-box.top)+'px';
+  excerptBtn.hidden=false;return true;
+}
+function refreshExcerpt(){
+  excerptFrame=0;
+  const selected=readExcerpt();
+  if(selected){excerpt=selected;excerptExpiry=0;clearTimeout(excerptTimer)}
+  else if(!pressedExcerpt){
+    if(window.getSelection?.()?.isCollapsed===false&&activeSpeakBtn!==excerptBtn&&preparedSpeakBtn!==excerptBtn){hideExcerpt();return}
+    // While listening, keep the stop control available even if iOS collapsed
+    // the native selection on tap. Otherwise there is no lingering button.
+    if(activeSpeakBtn===excerptBtn||preparedSpeakBtn===excerptBtn)excerpt=playingExcerpt;
+    else if(excerpt&&!excerptExpiry){
+      // Native iOS text action UI can consume the first tap to dismiss itself.
+      // Allow a brief second tap on the same excerpt, without storing anything.
+      excerptExpiry=Date.now()+1600;excerptTimer=setTimeout(queueExcerpt,1620);
+    }else if(Date.now()>=excerptExpiry)hideExcerpt();
+  }
+  if(!positionExcerpt(pressedExcerpt||excerpt))excerptBtn.hidden=true;
+}
+function queueExcerpt(){if(!excerptFrame)excerptFrame=requestAnimationFrame(refreshExcerpt)}
+document.addEventListener('selectionchange',queueExcerpt);
+chat.addEventListener('scroll',queueExcerpt,{passive:true});
+window.addEventListener('resize',queueExcerpt);window.visualViewport?.addEventListener('resize',queueExcerpt);
+window.visualViewport?.addEventListener('scroll',queueExcerpt);
+new MutationObserver(queueExcerpt).observe(chat,{childList:true,subtree:true,characterData:true});
+new MutationObserver(queueExcerpt).observe(excerptBtn,{attributes:true,attributeFilter:['class']});
+excerptBtn.addEventListener('pointerdown',()=>{const selected=readExcerpt();pressedExcerpt=selected||((window.getSelection?.()?.isCollapsed!==false||activeSpeakBtn===excerptBtn)?excerpt:null)});
+excerptBtn.addEventListener('mousedown',e=>{if(e.button===0){pressedExcerpt=pressedExcerpt||readExcerpt()||excerpt;e.preventDefault()}});
+excerptBtn.addEventListener('pointercancel',()=>{pressedExcerpt=null;queueExcerpt()});
+document.addEventListener('pointerdown',e=>{if(!excerptBtn.contains(e.target)&&!readExcerpt()&&activeSpeakBtn!==excerptBtn&&preparedSpeakBtn!==excerptBtn)hideExcerpt()},true);
+excerptBtn.addEventListener('click',()=>{
+  const chosen=pressedExcerpt||readExcerpt()||excerpt;pressedExcerpt=null;
+  if(!chosen?.bubble.isConnected||chosen.identity!==session||!chat.contains(chosen.bubble)){hideExcerpt();return}
+  const same=playingExcerpt?.bubble===chosen.bubble&&playingExcerpt?.text===chosen.text&&playingExcerpt?.identity===chosen.identity;
+  if(!same&&(activeSpeakBtn===excerptBtn||preparedSpeakBtn===excerptBtn))stopSpeech();
+  playingExcerpt=chosen;excerpt=chosen;bindNarration(excerptBtn,chosen.text,chosen.publicText);
+  narrationActions.get(excerptBtn)?.(false);queueExcerpt();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activeSpeakBtn===excerptBtn||preparedSpeakBtn===excerptBtn)stopSpeech();hideExcerpt()}});
 
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
 function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':sourceModel==='gemini-bound'?'Gemini':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
@@ -325,7 +396,7 @@ function resize(){input.style.height='42px';input.style.height=Math.min(128,Math
 function update(){input.disabled=reviewLock||(!preview&&!session);root.querySelectorAll('[data-edit-dictation]').forEach(b=>{b.disabled=!!controller||reviewLock||switching||!!input.value.trim()||!!window.GoldyGemInput?.canFinish?.()});send.disabled=reviewLock||(!input.value.trim()&&!window.GoldyGemInput?.canFinish?.())||(!preview&&!verifiedCaps.has('text'))||!!controller||storeInvalid;syncEngine()}
 function abort(){generation++;hideProcessing();editingDictation=false;standbyAngel();workAppearance=-1;taskDetail='';delete root.dataset.finished;safeClear(idleTimer);safeClear(wakeTimer);safeClear(eggTimer);safeClear(autoSleepTimer);safeClear(seqTimer1);safeClear(seqTimer2);safeClear(idleMotionTimer);safeClear(flightTimer);delete root.dataset.flight;if(controller)controller.abort();controller=null;update()}
 function syncOnboardCard(){root.dataset.bound=String(verifiedCaps.has('text'))}
-function clear(){abort();stopSpeech();chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;syncLatestButton();notice.textContent=''}
+function clear(){abort();stopSpeech();hideExcerpt();playingExcerpt=null;chat.querySelectorAll('.gem-msg,.gem-msg-wrap').forEach(x=>{if(!x.querySelector?.('[data-greeting]'))x.remove()});syncOnboardCard();state('chat');chat.scrollTop=0;syncLatestButton();notice.textContent=''}
 function ensureThread(){let row=activeThread();if(row)return row;row={id:newId(),title:t('新对话','New chat'),messages:[],created:Date.now(),updated:Date.now()};threads.push(row);conversationId=row.id;if(session?.uid&&!storeInvalid)journalWrite(session.uid,{kind:'create',threadId:row.id,title:row.title,created:row.created,ts:row.created});return row}
 function switchThread(id,{create=false}={}){
  if(!session||controller||reviewLock||(create&&storeInvalid)||window.GoldyGemInput?.canLeave?.()===false)return false;
@@ -475,7 +546,7 @@ window.GoldyGem=Object.freeze({
 
 // ---- 9:20 UI Controls (history drawer, bilingual toggle, host auth status dialog) ----
 const histPanel=q('.gem-history-panel'), histList=q('[data-history-list]');
-function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;const nav=document.getElementById('goldy-nav');if(nav){nav.inert=!!show;nav.style.visibility=show?'hidden':'';}q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}syncLatestButton()}
+function showDrawer(show){if(!histPanel)return;histPanel.hidden=!show;const nav=document.getElementById('goldy-nav');if(nav){nav.inert=!!show;nav.style.visibility=show?'hidden':'';}q('[data-drawer-backdrop]').hidden=!show;q('[data-history]')?.setAttribute('aria-expanded',String(show));q('[data-chat-search]')?.setAttribute('aria-expanded',String(show));if(show){panel.hidden=true;renderThreads()}syncLatestButton();queueExcerpt()}
 q('[data-history]')?.addEventListener('click',()=>showDrawer(histPanel.hidden));
 q('[data-history-close]')?.addEventListener('click',()=>showDrawer(false));
 q('[data-drawer-backdrop]')?.addEventListener('click',()=>showDrawer(false));
@@ -502,6 +573,7 @@ function applyLanguage(value){
  const langBtn=q('[data-lang]');if(langBtn){langBtn.querySelector('span').textContent=en?'EN':'中';langBtn.title=t('切换至 English','Switch to 简体中文');langBtn.setAttribute('aria-label',langBtn.title)}
  const uiLabels=[['[data-history]','历史对话','Chat history'],['[data-new]','新建对话','New chat'],['[data-chat-search]','搜索对话','Search chats'],['[data-drawer-search]','搜索对话','Search chats'],['[data-settings]','设置','Settings'],['[data-history-close]','关闭','Close'],['[data-drawer-backdrop]','关闭历史对话','Close chat history'],['[data-drawer-settings]','我的设置','My settings']];
  for(const [sel,z,e] of uiLabels){const b=q(sel);if(b){b.setAttribute('aria-label',t(z,e));if(sel==='[data-history-close]')b.textContent=t(z,e)}}
+ excerptBtn.setAttribute('aria-label',t('朗读选中文字','Read selected text'));excerptBtn.title=excerptBtn.getAttribute('aria-label');
  if(jumpLatest){const label=t('回到最新消息','Jump to latest message');jumpLatest.setAttribute('aria-label',label);jumpLatest.title=label}syncAutoSpeak();syncEngine();renderThreads();syncOnboardCard();
 }
 q('[data-lang]')?.addEventListener('click',()=>{const value=isZh()?'en':'zh';const host=(window.GoldyEnglishGemHost||window.parent?.GoldyEnglishGemHost);if(host?.setLanguage&&!host.setLanguage(window,value)){notify(t('暂时无法切换语言。','Could not switch language.'));return}applyLanguage(value)});

@@ -184,25 +184,37 @@ function startPreview(r){
    if(draft)appendTranscript(draft);
    tell('转写未完成，未发送。请核对输入框后再发送。','Incomplete transcription. Check the draft before sending.');
   }
-  async function upload(end){
+  async function upload(end,final=false){
    const start=p.cursor;
    if(!valid()||end<=start)return;
    const copy=samples.slice(start,end);
    // Only digital silence can be discarded. No amplitude test for an unsent tail.
    if(!copy.some(v=>v!==0)){p.cursor=end;return}
+   // A real microphone seldom returns exact zero during silence. If Azure
+   // explicitly reports no speech on the final low-level tail, and a prior
+   // segment was recognized, that is not a failed transcription. Still send
+   // the whole tail: even quiet speech can be recognized by Azure.
+   const noActiveVoice=p.last<=start&&copy.every(v=>Number.isFinite(v)&&Math.abs(v)<=.004);
    p.cursor=end;p.requests++;
    const ctrl=p.ctrl=new AbortController();
-   const timer=setTimeout(()=>ctrl.abort(),12000);
+   const timer=setTimeout(()=>ctrl.abort(),35000);
    let wav;
    try{
     const requestId=crypto.randomUUID();
     wav=pcmWav(padWord(copy));
     const reply=await cloudRequest('',{ctx:r.ctx,n:r.n,user:r.user,method:'POST',body:wav,locale:r.locale,requestId,signal:ctrl.signal});
-    if(!valid()||ctrl.signal.aborted||reply.requestId!==requestId||reply.locale!==r.locale||typeof reply.text!=='string'||!reply.text.trim()||reply.text.length>8000)throw Error('incomplete');
+    if(!valid()||ctrl.signal.aborted||reply.requestId!==requestId||reply.locale!==r.locale||typeof reply.text!=='string'||reply.text.length>8000)throw Error('incomplete');
+    if(!reply.text.trim())fail('empty');
     p.words.push(reply.text.trim());
     wave.hidden=true;liveText.hidden=false;
     liveText.textContent=[text.value.trim(),joined()].filter(Boolean).join(' ');liveText.scrollTop=liveText.scrollHeight;
-   }catch{p.failed=true;clearInterval(p.clock)}
+   }catch(e){
+    // Never waive a transport, authorization, quota or uncertain response,
+    // or an empty result for audio with detected voice.
+    if(!(final&&valid()&&!ctrl.signal.aborted&&p.words.length&&noActiveVoice&&e?.code==='empty')){
+     p.failed=true;clearInterval(p.clock)
+    }
+   }
    finally{clearTimeout(timer);wav?.fill(0);copy.fill(0);p.ctrl=null}
   }
   async function finish(){
@@ -213,7 +225,7 @@ function startPreview(r){
    r.phase='stopping';syncMic();
    await p.pending;
    if(!valid())return;
-   if(!p.failed)await upload(p.size);
+   if(!p.failed)await upload(p.size,true);
    if(!valid())return;
    if(p.failed||!joined()||p.cursor!==p.size||r.engine!==window.GoldyGem.getEngineMode())return partial();
    const value=joined();stopPreview(r);

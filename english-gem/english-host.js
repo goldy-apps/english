@@ -503,7 +503,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
  const fail=()=>{throw Error('unconfirmed_or_truncated_reply')};
  const check=()=>{guard(ctx);if(signal?.aborted||currentReviewModel()!==model||reviewApi().scope()!==ctx.account)throw Error('session_changed')};
  check();
- let adapter,revision='20270101-1335';
+ let adapter,revision='20270101-1525';
  if(gem){
   adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);check();
   if(!adapter)throw Error('auth_required');
@@ -723,8 +723,8 @@ async function explainReview(ctx,task,req){
   const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
   const explanation=geminiExplanationText(out?.text);
   if(local&&(!explanation.includes('/v/')||/评分|回答不完整|incomplete answer/i.test(explanation)))
-   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1335'};
-  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1335'};
+   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1525'};
+  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1525'};
  }else{
   if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
   guard(ctx);cloudGem.clear();

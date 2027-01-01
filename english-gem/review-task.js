@@ -104,29 +104,33 @@ function gatedUpdate(task,reply,kind,interval,next,answer){
  const d=task.dialogue?.protocol===4?task.dialogue:null;
  const p=plan(task,kind);
  if(!p||next!==stateName(p)||!validReply(reply))return null;
- if(d&&(!answer.trim()||/^(?:继续|我懂了|懂了|下一步|ok|yes|next)[。.!！ ]*$/i.test(answer.trim())))return null;
+ if(d&&(!answer.trim()||(/^(?:继续|我懂了|懂了|下一步|next)[。.!！ ]*$/i.test(answer.trim())||!reply.adaptiveTeacher&&/^(?:ok|yes)[。.!！ ]*$/i.test(answer.trim()))))return null;
  const complete=p.step==='done';
  const questions=d?.questions||[],q=fingerprint(reply.exercise);
- if(complete?(!Number.isInteger(interval)||interval<1||interval>90):(!q||questions.includes(q)))return null;
+ if(complete?(!Number.isInteger(interval)||interval<1||interval>90):(!q||(questions.includes(q)&&!(reply.adaptiveTeacher&&p.step==='practice'))))return null;
  const history=[...(d?.history||[])];
  if(d)history.push({stage:d.stage,step:d.step,grade:kind,answer:bounded(answer,400),question:d.exercise,feedback:bounded(reply.feedback,320)});
  const dialogue={...p,protocol:4,seq:(task.dialogue?.seq||0)+1,courseState:next,text:reply.text,
-  exercise:reply.exercise,questions:complete?questions:[...questions,q],history};
+  exercise:reply.exercise,questions:complete?questions:[...questions,q],history,...(d?.invalidatedGrades?.length?{invalidatedGrades:d.invalidatedGrades}:{})};
  return {dialogue,progress:p.passed.length,pending:!complete,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision}};
 }
 // A confirmed grade survives failure of the separate next-exercise request.
-function replaceExercise(task,reply,remedial=false){
+function replaceExercise(task,reply,remedial=false,repairInvalid=false){
  return mutate(db=>{
   const live=db[task.word],d=live?.dialogue;
-  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq||d.savedGrade||!validReply(reply))return null;
+  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq||(d.savedGrade&&!repairInvalid)||!validReply(reply))return null;
   const q=fingerprint(reply.exercise);
   if(!q||q===fingerprint(d.exercise)||(d.questions||[]).includes(q))return null;
   // Keep confirmed earlier stages and history. A question does not award a grade.
   if(remedial){d.help={exercise:d.exercise,step:d.step};d.step='practice';d.courseState=stateName(d);d.passed=d.passed.filter(n=>n!==d.stage);live.progress=d.passed.length;}
-  d.seq++;d.questions=[...(d.questions||[]),q];d.exercise=reply.exercise;d.text=reply.text;
+  if(repairInvalid&&d.savedGrade){d.invalidatedGrades=[...(d.invalidatedGrades||[]),{question:d.exercise,...d.savedGrade}];delete d.savedGrade;}
+  d.seq++;d.questions=[...(d.questions||[]),q];d.exercise=reply.exercise;d.text=reply.text;delete d.lastTutorMessage;delete d.unstructuredTeacherTurn;
   live.lesson={text:d.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision};
   return d.text;
  });
+}
+function rememberTeacherTurn(task,message,ungraded=false){
+ return mutate(db=>{const live=db[task.word],d=live?.dialogue;if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq)return null;d.lastTutorMessage=bounded(message,1500);d.unstructuredTeacherTurn=!!ungraded;return true;});
 }
 function saveGrade(task,grade){
  return mutate(db=>{
@@ -170,5 +174,9 @@ function recordManualMastery(task,reply,kind,interval,next){
   db[task.word]=row;return {...row};
  })
 }
-window.GoldyEnglishReview=Object.freeze({replaceExercise,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+function recordManualTeacherMastery(task,reply,kind,interval,next,answer){
+ const completed=gatedUpdate(task,reply,kind,interval,next,answer);if(!completed||completed.pending)return null;
+ return mutate(db=>{const live=db[task.word];if(live?.pending)return null;const now=Date.now(),row=live||{word:task.word,streak:0,pending:false,progress:0,cycle:0};row.mastery={at:now,successfulApplications:5,sourceModel:reply.sourceModel,nextReviewAt:now+interval*86400000};db[task.word]=row;return true;});
+}
+window.GoldyEnglishReview=Object.freeze({replaceExercise,rememberTeacherTurn,teacherNext:gatedUpdate,recordManualTeacherMastery,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

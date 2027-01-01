@@ -82,7 +82,7 @@ function syncMic(){
  syncSend()
 }
 function releaseStream(stream){for(const track of stream?.getTracks?.()||[])try{track.stop()}catch{}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}}
-function cancelRecording(){liveText.hidden=true;liveText.textContent='';stopPreview(recordingSession);releaseLive(recordingSession);clearRetry();
+function cancelRecording(){liveText.hidden=true;liveText.textContent='';releaseLive(recordingSession);clearRetry();
  const r=recordingSession;recordingSession=null;if(r){clearTimeout(r.timer);r.chunks.length=0;if(r.rec){r.rec.ondataavailable=r.rec.onstop=r.rec.onerror=null}try{if(r.rec?.state!=='inactive')r.rec.stop()}catch{}releaseStream(r.stream);r.resolve?.(false)}
  if(transcription){const tr=transcription;transcription=null;clearTimeout(tr.timer);tr.controller.abort();tr.resolve?.(false)}
  syncMic();status('','')
@@ -161,109 +161,6 @@ function submitLive(r){
  releaseLive(r);recordingSession=null;syncMic();status('','');
  appendTranscript(value);r.resolve(true);return r.finished;
 }
-// Once any PCM has been submitted, the recorder blob must never be uploaded.
-function stopPreview(r){
- const p=r?.previewState;if(!p)return;
- r.previewState=null;p.ctrl?.abort();clearInterval(p.clock);clearTimeout(p.watch);
- p.node.onaudioprocess=null;
- try{p.node.disconnect();p.source.disconnect()}catch{}
- p.samples.fill(0);liveText.hidden=true;liveText.textContent='';
-}
-function startPreview(r){
- if(!r.cloudPreview||!level?.createScriptProcessor)return;
- try{
-  const source=level.createMediaStreamSource(r.stream),node=level.createScriptProcessor(4096,1,1);
-  const stride=level.sampleRate/16000,samples=new Float32Array(MAX_SAMPLES);
-  const p=r.previewState={node,source,samples,size:0,cursor:0,last:0,words:[],requests:0,offset:0};
-  const valid=()=>recordingSession===r&&r.previewState===p&&contextValid(r.ctx,r.n,r.user.uid)&&!localRevoked(r.user.uid);
-  const joined=()=>p.words.join(' ').replace(/([\u3400-\u9fff]) +(?=[\u3400-\u9fff])/g,'$1');
-  function partial(){
-   if(!valid())return;
-   const draft=joined();
-   cancelRecording();
-   if(draft)appendTranscript(draft);
-   tell('转写未完成，未发送。请核对输入框后再发送。','Incomplete transcription. Check the draft before sending.');
-  }
-  async function upload(end,final=false){
-   const start=p.cursor;
-   if(!valid()||end<=start)return;
-   const copy=samples.slice(start,end);
-   // Only digital silence can be discarded. No amplitude test for an unsent tail.
-   if(!copy.some(v=>v!==0)){p.cursor=end;return}
-   // A real microphone seldom returns exact zero during silence. If Azure
-   // explicitly reports no speech on the final low-level tail, and a prior
-   // segment was recognized, that is not a failed transcription. Still send
-   // the whole tail: even quiet speech can be recognized by Azure.
-   const noActiveVoice=p.last<=start&&copy.every(v=>Number.isFinite(v)&&Math.abs(v)<=.004);
-   p.cursor=end;p.requests++;
-   const ctrl=p.ctrl=new AbortController();
-   const timer=setTimeout(()=>ctrl.abort(),35000);
-   let wav;
-   try{
-    const requestId=crypto.randomUUID();
-    wav=pcmWav(padWord(copy));
-    const reply=await cloudRequest('',{ctx:r.ctx,n:r.n,user:r.user,method:'POST',body:wav,locale:r.locale,requestId,signal:ctrl.signal});
-    if(!valid()||ctrl.signal.aborted||reply.requestId!==requestId||reply.locale!==r.locale||typeof reply.text!=='string'||reply.text.length>8000)throw Error('incomplete');
-    if(!reply.text.trim())fail('empty');
-    p.words.push(reply.text.trim());
-    wave.hidden=true;liveText.hidden=false;
-    liveText.textContent=[text.value.trim(),joined()].filter(Boolean).join(' ');liveText.scrollTop=liveText.scrollHeight;
-   }catch(e){
-    // Never waive a transport, authorization, quota or uncertain response,
-    // or an empty result for audio with detected voice.
-    if(!(final&&valid()&&!ctrl.signal.aborted&&p.words.length&&noActiveVoice&&e?.code==='empty')){
-     p.failed=true;clearInterval(p.clock)
-    }
-   }
-   finally{clearTimeout(timer);wav?.fill(0);copy.fill(0);p.ctrl=null}
-  }
-  async function finish(){
-   clearTimeout(p.watch);p.node.onaudioprocess=null;
-   r.rec.onstop=r.rec.onerror=r.rec.ondataavailable=null;
-   try{r.rec.stop()}catch{}
-   releaseStream(r.stream);r.chunks.length=0;
-   r.phase='stopping';syncMic();
-   await p.pending;
-   if(!valid())return;
-   if(!p.failed)await upload(p.size,true);
-   if(!valid())return;
-   if(p.failed||!joined()||p.cursor!==p.size||r.engine!==window.GoldyGem.getEngineMode())return partial();
-   const value=joined();stopPreview(r);
-   if(r.awaiting){
-    r.readyText=value;r.phase='recording';syncMic();wave.hidden=true;liveText.hidden=false;
-    liveText.textContent=value;timeLabel.textContent=t('待发送','Ready');return;
-   }
-   recordingSession=null;syncMic();status('','');appendTranscript(value);r.resolve(true);
-  }
-  p.flush=()=>{
-   if(p.draining)return r.finished;
-   clearInterval(p.clock);clearTimeout(r.timer);
-   // Drain the queued block and the block spanning the tap before releasing the mic.
-   p.draining=2;timeLabel.textContent=t('收尾中…','Finishing…');
-   p.watch=setTimeout(partial,1800);
-   if(p.size===samples.length)void finish();
-   return r.finished;
-  };
-  node.onaudioprocess=e=>{
-   if(!valid())return;
-   const data=e.inputBuffer.getChannelData(0);
-   let i=p.offset;
-   for(;i<data.length&&p.size<samples.length;i+=stride){
-    const v=data[Math.floor(i)];samples[p.size++]=v;
-    if(Math.abs(v)>.004)p.last=p.size;
-   }
-   p.offset=i-data.length;
-   if(p.draining&&(--p.draining===0||p.size===samples.length))void finish();
-  };
-  source.connect(node);node.connect(level.destination);
-  p.clock=setInterval(()=>{
-   // Silence only schedules a boundary. Keep the last 200 ms for the next segment.
-   if(!valid()||p.ctrl||p.failed||p.requests>=9||p.last<=p.cursor)return;
-   if(p.size-p.last<6400||p.size-p.cursor<16000)return;
-   p.pending=upload(p.size-3200);
-  },400);
- }catch{stopPreview(r)}
-}
 async function startDictation(fallback=false){
  fallback=fallback===true;
  if(!key||text.disabled){tell('请先打开可编辑的对话。','Open an editable conversation first.');return}
@@ -278,34 +175,22 @@ async function startDictation(fallback=false){
  const liveKey='goldy.english.live-speech.v1:'+user.uid;
  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let live=!fallback&&!appleMobile&&!!Recognition&&!liveUnsupported.has(user.uid)&&!localRevoked(user.uid);
- const previewKey='goldy.english.azure-preview.v1:'+user.uid;
- let cloudPreview=false;
- let choice,previewChoice;
- try{choice=localStorage.getItem(liveKey);previewChoice=localStorage.getItem(previewKey)}catch{}
+ // Azure short-audio REST returns final recognition only. Keep native browser
+ // dictation where available; the cloud recorder sends one complete clip on Send.
+ let choice;
+ try{choice=localStorage.getItem(liveKey)}catch{}
  if(choice==='off')live=false;
- if(!fallback&&choice!=='off'&&!localRevoked(user.uid)){
-  if(live&&!choice||!live&&!previewChoice){
-   const msg=live?t('开启实时听写？浏览器可能通过系统语音服务处理音频。','Enable live dictation using browser speech services?'):
-    t('开启分段听写？录音时会将语音通过 Goldy 发给 Microsoft Azure 转写，消耗语音额度。取消会停止后续上传，点发送才把文字交给老师。','Preview via Goldy and Microsoft Azure during recording? This uses speech quota. Cancel stops future uploads. Only Send submits text to the tutor.');
-   const allow=await window.GoldyGem.ask(msg,[[t('开启','Enable'),true],[t('保留原录音','Keep recording'),false]]);
-   if(!contextValid(ctx,n,user.uid)||busy()||engine!==window.GoldyGem.getEngineMode())return;
-   const value=allow?'on':'off';
-   try{localStorage.setItem(live?liveKey:previewKey,value)}catch{}
-   if(live)choice=value;else previewChoice=value;
-  }
-  cloudPreview=!live&&previewChoice==='on';
-  live=live&&choice==='on';
+ if(live&&!choice){
+  const allow=await window.GoldyGem.ask(t('开启实时听写？浏览器可能通过系统语音服务处理音频。','Enable live dictation using browser speech services?'),[[t('开启','Enable'),true],[t('保留原录音','Keep recording'),false]]);
+  if(!contextValid(ctx,n,user.uid)||busy()||engine!==window.GoldyGem.getEngineMode())return;
+  choice=allow?'on':'off';try{localStorage.setItem(liveKey,choice)}catch{}
  }
- if(cloudPreview&&needsConsent){
-  try{await setVoiceConsent(true,user,ctx,n)}catch{tellCloudError('consent');return}
-  if(!contextValid(ctx,n,user.uid)||busy()||localRevoked(user.uid))return;
-  needsConsent=false;
- }
+ live=live&&choice==='on';
  // First-use disclosure is part of the normal Gem conversation, not a blocking control.
  // A deliberate finish after this notice authorizes cloud transcription; no audio or consent is sent during capture.
  clearRetry();
 
- const r={ctx,n,engine,locale,user,cloudPreview,needsConsent,phase:'starting',chunks:[],stream:null,rec:null,deliberate:false};recordingSession=r;r.finished=new Promise(resolve=>r.resolve=resolve);syncMic();
+ const r={ctx,n,engine,locale,user,needsConsent,phase:'starting',chunks:[],stream:null,rec:null,deliberate:false};recordingSession=r;r.finished=new Promise(resolve=>r.resolve=resolve);syncMic();
  if(!contextValid(ctx,n,user.uid)||recordingSession!==r){if(recordingSession===r)cancelRecording();return}if(recording){detachRecording();showRecording()}
  status('等待麦克风权限…','Waiting for microphone permission…');window.dispatchEvent(new Event('goldy:gem-recording-start'));
  if(live){
@@ -320,19 +205,11 @@ async function startDictation(fallback=false){
  if(recordingSession!==r||!contextValid(ctx,n,user.uid)){releaseStream(stream);return}r.stream=stream;phase='recorder';
  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(x=>MediaRecorder.isTypeSupported?.(x));let rec;for(const mime of [...types,null]){try{rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);break}catch(e){if(mime===null)throw e}}r.rec=rec;
  rec.ondataavailable=e=>{if(e.data.size)r.chunks.push(e.data)};rec.onerror=()=>{if(recordingSession===r){cancelRecording();tell('录音未完成，请重试。','Recording failed. Please try again.')}};
- rec.onstop=()=>{stopPreview(r);releaseStream(stream);clearTimeout(r.timer);if(recordingSession!==r)return;recordingSession=null;const blob=new Blob(r.chunks,{type:rec.mimeType||r.chunks[0]?.type||'audio/mp4'});r.chunks.length=0;if(!r.deliberate||!blob.size||!contextValid(ctx,n,user.uid)){r.resolve(false);status('','');syncMic();if(!r.deliberate)tell('录音意外结束，未发送。','Recording ended unexpectedly; nothing sent.');return}if(r.awaiting){retryClip={limit:true,blob,ctx,n,opts:{engine:r.engine,user,locale,needsConsent:r.needsConsent},id:setTimeout(()=>{clearRetry();syncMic();status('','')},120000)};syncMic();status('','');r.resolve(false);return}void transcribeBlob(blob,ctx,n,{engine:r.engine,user,locale,needsConsent:r.needsConsent}).then(r.resolve)};
- rec.start();r.phase='recording';r.timer=setTimeout(()=>{if(recordingSession!==r)return;r.awaiting=true;void finishRecording()},MAX_SECONDS*1000);syncMic();meter(r);startPreview(r);status('录音中…','Recording…')
+ rec.onstop=()=>{releaseStream(stream);clearTimeout(r.timer);if(recordingSession!==r)return;recordingSession=null;const blob=new Blob(r.chunks,{type:rec.mimeType||r.chunks[0]?.type||'audio/mp4'});r.chunks.length=0;if(!r.deliberate||!blob.size||!contextValid(ctx,n,user.uid)){r.resolve(false);status('','');syncMic();if(!r.deliberate)tell('录音意外结束，未发送。','Recording ended unexpectedly; nothing sent.');return}if(r.awaiting){retryClip={limit:true,blob,ctx,n,opts:{engine:r.engine,user,locale,needsConsent:r.needsConsent},id:setTimeout(()=>{clearRetry();syncMic();status('','')},120000)};syncMic();status('','');r.resolve(false);return}void transcribeBlob(blob,ctx,n,{engine:r.engine,user,locale,needsConsent:r.needsConsent}).then(r.resolve)};
+ rec.start();r.phase='recording';r.timer=setTimeout(()=>{if(recordingSession!==r)return;r.awaiting=true;void finishRecording()},MAX_SECONDS*1000);syncMic();meter(r);status('录音中…','Recording…')
  }catch(e){if(recordingSession===r){cancelRecording();captureError(e,phase)}}
 }
-function finishRecording(){const r=recordingSession;if(r?.recognizer)return submitLive(r);if(!r)return transcription?.promise||Promise.resolve(false);if(r.phase==='starting')return Promise.resolve(false);if(r.phase==='recording'){const p=r.previewState;
- if(r.readyText){
-  const ok=contextValid(r.ctx,r.n,r.user.uid)&&!localRevoked(r.user.uid)&&r.engine===window.GoldyGem.getEngineMode();
-  cancelRecording();liveText.hidden=true;liveText.textContent='';
-  if(ok)appendTranscript(r.readyText);
-  return Promise.resolve(ok);
- }
- if(p?.requests)return p.flush();
- stopPreview(r);r.deliberate=true;r.phase='stopping';syncMic();status('正在结束录音…','Finishing recording…');try{r.rec.stop()}catch{cancelRecording();return Promise.resolve(false)}releaseStream(r.stream);clearTimeout(r.timer);r.timer=setTimeout(()=>{if(recordingSession===r){cancelRecording();tell('录音结束超时，未发送。','Recording could not finish; nothing sent.')}},5000)}return r.finished}
+function finishRecording(){const r=recordingSession;if(r?.recognizer)return submitLive(r);if(!r)return transcription?.promise||Promise.resolve(false);if(r.phase==='starting')return Promise.resolve(false);if(r.phase==='recording'){r.deliberate=true;r.phase='stopping';syncMic();status('正在结束录音…','Finishing recording…');try{r.rec.stop()}catch{cancelRecording();return Promise.resolve(false)}clearTimeout(r.timer);r.timer=setTimeout(()=>{if(recordingSession===r){cancelRecording();tell('录音结束超时，未发送。','Recording could not finish; nothing sent.')}},5000)}return r.finished}
 // Keep short spoken answers. Pad only after checking real signal, before WAV encoding.
 function audible(samples){
  if(samples.length<1280)return false;

@@ -151,3 +151,10 @@ html,body,body:has(.beach-home),#shell{background:#fff!important;background-imag
 .wm-auth-page>.subhead>.bilingual-head h2{font-size:16px;color:#3d2756}
 .wm-auth-page>.subhead>.bilingual-head p{font-size:11px;color:#634d77}
 .wm-auth-page>.back-home{display:none}
+
+/* Account/login/register only: the legacy non-beach route otherwise loses its
+   top safe-area padding under iOS black-translucent standalone chrome.
+   Leave embedded training and all artwork/other subpages untouched. */
+html:not([data-goldy-training-embed]) body[data-goldy-english-me] #app>.wm-auth-page>.subhead{
+ margin-top:var(--goldy-auth-safe-top,env(safe-area-inset-top,0px));
+}

@@ -49,6 +49,7 @@ function pending(){
  const k=key();if(!k)return [];const db=read(k);if(!db)return [];
  const now=Date.now();let due=false;
  for(const t of Object.values(db)){
+  if(recoverTeacherCompletion(t,now)){due=true;continue}
   if(!t?.pending&&wordOK(t?.word)&&Number.isSafeInteger(t.mastery?.nextReviewAt)&&t.mastery.nextReviewAt<=now&&t.mastery.nextReviewAt>0){
    t.mastery.nextReviewAt=null;t.pending=true;t.progress=0;t.queuedAt=now;t.cycle=(t.cycle||0)+1;t.taught=false;delete t.dialogue;delete t.lesson;due=true;
   }
@@ -81,10 +82,11 @@ function nextDialogue(task,reply,kind,interval,next,learnerReply=''){
  return {progress,dialogue,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision},pending:kind!=='mastered'};
 }
 // Protocol 4. A model grades the current answer only. The client chooses the next activity.
-function plan(task,grade){
+function plan(task,grade,teacherComplete=false){
  const d=task.dialogue?.protocol===4?task.dialogue:null;
  if(!d)return grade==='start'?{stage:1,step:'practice',passed:[],final:0}:null;
  const {stage,step,passed,final}=d;
+ if(teacherComplete&&grade==='correct'&&((step==='test'&&new Set([...passed,stage]).size===5)||(step==='final'&&passed.length===5)))return {stage:5,step:'done',passed:[1,2,3,4,5],final:step==='final'?final+1:0};
  if(!['wrong','more','correct'].includes(grade))return null;
  if(grade==='wrong')return {stage,step:'practice',passed:passed.filter(n=>n!==stage),final};
  if(grade==='more')return {stage,step,passed,final};
@@ -102,7 +104,7 @@ const stateName=p=>p.step+':'+p.stage;
 const fingerprint=q=>norm(q).replace(/[\p{P}\p{Z}\s]/gu,'');
 function gatedUpdate(task,reply,kind,interval,next,answer){
  const d=task.dialogue?.protocol===4?task.dialogue:null;
- const p=plan(task,kind);
+ const p=plan(task,kind,reply.adaptiveTeacher===true&&reply.complete===true);
  if(!p||next!==stateName(p)||!validReply(reply))return null;
  if(d&&(!answer.trim()||(/^(?:继续|我懂了|懂了|下一步|next)[。.!！ ]*$/i.test(answer.trim())||!reply.adaptiveTeacher&&/^(?:ok|yes)[。.!！ ]*$/i.test(answer.trim()))))return null;
  const complete=p.step==='done';
@@ -113,6 +115,33 @@ function gatedUpdate(task,reply,kind,interval,next,answer){
  const dialogue={...p,protocol:4,seq:(task.dialogue?.seq||0)+1,courseState:next,text:reply.text,
   exercise:reply.exercise,questions:complete?questions:[...questions,q],history,...(d?.invalidatedGrades?.length?{invalidatedGrades:d.invalidatedGrades}:{})};
  return {dialogue,progress:p.passed.length,pending:!complete,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision}};
+}
+// A rendered completion claim is not evidence by itself. Pair it with the
+// actual five independent passed assessments and the persisted model receipt.
+function completionClaim(text,word){
+ if(typeof text!=='string'||!wordOK(word))return false;
+ const target=new RegExp('(?:^|[^a-z])'+word+'(?:[^a-z]|$)','i');
+ if(!target.test(text))return false;
+ return /(?:恭喜.{0,18}完成|已经完成|已完成|顺利完成|成功完成)[^。！？\n]{0,100}(?:所有|全部)[^。！？\n]{0,30}(?:阶段|课程)|(?:所有|全部)[^。！？\n]{0,20}(?:学习阶段|学习环节|阶段)[^。！？\n]{0,20}(?:已经完成|已完成|全部通过)|congratulations[^.!?\n]{0,160}(?:complet(?:e|ed|ing)|finish(?:ed|ing))[^.!?\n]{0,80}(?:all|every)[^.!?\n]{0,45}(?:stages|steps|lessons)|(?:you(?:'ve| have) (?:successfully )?(?:completed|finished))[^.!?\n]{0,100}(?:all|every)[^.!?\n]{0,45}(?:stages|steps)/i.test(text);
+}
+function finishRow(live,dialogue,sourceModel,interval,now=Date.now()){
+ live.lastReview=dialogue;live.pending=false;live.streak=0;live.progress=dialogue.passed?.length||live.progress;live.completedAt=now;live.taught=false;
+ live.mastery={at:now,successfulApplications:live.progress,sourceModel,nextReviewAt:interval?now+interval*86400000:null};
+ delete live.lesson;delete live.dialogue;
+}
+function recoverTeacherCompletion(task,now){
+ const d=task?.dialogue;if(!task?.pending||d?.protocol!==4||task.lesson?.sourceModel!=='gemini-bound'||!wordOK(task.word))return false;
+ const evidence=new Set((d.history||[]).filter(h=>h.step==='test'&&h.grade==='correct'&&typeof h.answer==='string'&&h.answer.trim()).map(h=>h.stage));
+ const saved=d.savedGrade,quote=[d.lastTutorMessage,saved?.feedback,d.text].filter(Boolean).join('\n');
+ if(saved?.kind==='correct'&&d.step==='test'&&saved.answer?.trim()&&completionClaim(saved.feedback||d.lastTutorMessage,task.word))evidence.add(d.stage);
+ if(![1,2,3,4,5].every(n=>evidence.has(n)))return false;
+ if(d.step!=='done'&&!completionClaim(quote,task.word))return false;
+ const interval=Number.isInteger(saved?.interval)&&saved.interval>=1&&saved.interval<=90?saved.interval:3;
+ const history=[...(d.history||[])];
+ if(saved?.kind==='correct'&&saved.answer?.trim())history.push({stage:d.stage,step:d.step,grade:'correct',answer:bounded(saved.answer,400),question:d.exercise,feedback:bounded(saved.feedback,320)});
+ const complete={...d,stage:5,step:'done',courseState:'done:5',passed:[1,2,3,4,5],history,recoveredTeacherCompletion:true};
+ delete complete.savedGrade;
+ finishRow(task,complete,task.lesson.sourceModel,interval,now);return true;
 }
 // A confirmed grade survives failure of the separate next-exercise request.
 function replaceExercise(task,reply,remedial=false,repairInvalid=false){
@@ -158,7 +187,7 @@ function advanceDialogue(task,reply,kind,interval=null,next,learnerReply=''){
    else live.priorQuizProgress=live.progress;
   }
   live.progress=updated.progress;live.taught=true;live.lesson=updated.lesson;live.dialogue=updated.dialogue;
-  if(!updated.pending){live.lastReview=updated.dialogue;live.pending=false;live.streak=0;live.completedAt=Date.now();live.taught=false;live.mastery={at:live.completedAt,successfulApplications:live.progress,sourceModel:reply.sourceModel,nextReviewAt:interval?live.completedAt+interval*86400000:null};delete live.lesson;delete live.dialogue}
+  if(!updated.pending)finishRow(live,updated.dialogue,reply.sourceModel,interval)
   db[task.word]=live;return {...live};
  })
 }
@@ -176,7 +205,7 @@ function recordManualMastery(task,reply,kind,interval,next){
 }
 function recordManualTeacherMastery(task,reply,kind,interval,next,answer){
  const completed=gatedUpdate(task,reply,kind,interval,next,answer);if(!completed||completed.pending)return null;
- return mutate(db=>{const live=db[task.word];if(live?.pending)return null;const now=Date.now(),row=live||{word:task.word,streak:0,pending:false,progress:0,cycle:0};row.mastery={at:now,successfulApplications:5,sourceModel:reply.sourceModel,nextReviewAt:now+interval*86400000};db[task.word]=row;return true;});
+ return mutate(db=>{const live=db[task.word],row=live||{word:task.word,streak:0,pending:false,progress:0,cycle:0};if(row.pending&&row.dialogue){row.priorDialogue=row.dialogue;row.priorDialogueProgress=row.progress;}finishRow(row,completed.dialogue,reply.sourceModel,interval);db[task.word]=row;return true;});
 }
-window.GoldyEnglishReview=Object.freeze({replaceExercise,rememberTeacherTurn,teacherNext:gatedUpdate,recordManualTeacherMastery,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+window.GoldyEnglishReview=Object.freeze({replaceExercise,rememberTeacherTurn,teacherNext:gatedUpdate,recordManualTeacherMastery,completionClaim,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

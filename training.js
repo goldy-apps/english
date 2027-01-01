@@ -188,7 +188,7 @@ function choose(n){
  m.innerHTML='<article>Level '+level(n)+' · '+label(level(n))+'<h2>第 '+n+' 关</h2><p>已学会 '+count(n)+' / 50 个单词</p><div><button><svg viewBox="0 0 24 24"><path d="M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 10H17M17 13H19"/></svg>去闯关</button><button><svg viewBox="0 0 24 24"><path d="M3 15V11a9 9 0 0118 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>去训练</button></div></article>';
  sheet.append(m);m.onclick=e=>{if(e.target===m)m.remove()};
  const [match,study]=m.querySelectorAll('button');
- match.onclick=()=>{if(!guard()||!unlocked(n))return;close();go(n)};study.onclick=()=>{if(guard()&&unlocked(n)){close();location.href='training-reading.html?level='+n+'&v=20261230-1545'}}
+ match.onclick=()=>{if(!guard()||!unlocked(n))return;close();go(n)};study.onclick=()=>{if(guard()&&unlocked(n)){close();location.href='training-reading.html?level='+n+'&v=20270102-1033'}}
 }
 // The card HTML is copied from walkman.html's actual Listening Practice card;
 // the Reading choice container and answer classes/styles are from reading-study.html.
@@ -342,7 +342,7 @@ function init(get,load){
  bind(title,openWords);const meter=q('#level-pair-progress');meter.setAttribute('aria-label','Words Learned · Training progress');bind(meter,openWords);
  q('.score-label span').textContent='本关';q('.combo-label span').textContent='去训练';
  const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');
- bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20261230-1545'});q('#choose-level').onclick=()=>map(get());
+ bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20270102-1033'});q('#choose-level').onclick=()=>map(get());
 }
 function numbers(n){
  if(!guard())return;

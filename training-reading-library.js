@@ -8,7 +8,7 @@ const course='goldy-10k-v1';
 const learnedKey='wm-training-reading-learned-v1::'+course;
 function init(){
  const stages=Array.from({length:200},(_,i)=>{
-  const n=i+1,word=access.rows.slice(i*50,n*50).map(r=>({id:'voc:'+r.en,en:r.en,zh:r.zh,short:r.short,phrase:r.phrase,sentence:r.sentence,stage:n}));
+  const n=i+1,word=access.rows.slice(i*50,n*50).map(r=>({id:'voc:'+r.en,en:r.en,zh:r.zh,short:r.short,phrase:r.phrase,sentence:r.sentence,passage:r.passage,stage:n}));
   return {id:String(n),progressId:'training-'+n,en:'Level '+access.group(n),zh:'第'+n+'级',stage:n,word,phrase:[],sentence:[],passage:[]};
  });
  const byId=Object.fromEntries(stages.map(x=>[x.id,x]));

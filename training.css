@@ -51,7 +51,7 @@ body:has(#training-view) #match-game :is(#level-number,#game-combo,#game-score){
 #training-view audio{width:100%;height:38px;margin-top:12px}
 #training-view #status,#training-view #timer-status{min-height:20px;font-size:12px;line-height:1.5}
 #training-view .tv-content-settings strong{font-size:15px}
-#training-view .tv-content-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:center}
+#training-view .tv-content-checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:center}
 #training-view .tv-content-checks label{display:flex;align-items:center;gap:3px;justify-content:center;white-space:nowrap}
 #training-view .settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 #training-view .settings label{display:flex;min-width:0;flex-direction:column;gap:4px;font-size:12px}

@@ -136,8 +136,17 @@ async function listen(continuous=false){
  if(!live())return;
  const x=item();if(!x||locked)return;
  const pref=window.GoldyTrainingReadingSettings?.read?.()||{content:['word','phrase','sentence'],repeat:3,loop:'book',sleep:0,spell:'off'};
- const parts=[['word',[x.en,x.zh]],['phrase',x.phrase],['sentence',x.sentence]].filter(([k,p])=>pref.content.includes(k)&&Array.isArray(p)&&p[0]&&p[1]);
- if(!parts.length){$('status').textContent='No selected content · 暂无所选内容';return}
+ const parts=window.GoldyTrainingContent.parts(x,pref.content);
+ if(!parts.length){
+  // A passage-only/short-sentence-only queue may contain words without that type.
+  // Continuous playback advances only to a real matching item, and never substitutes another category.
+  if(continuous===true&&pref.loop!=='single'&&pref.content.length){
+   const queue=items(),limit=pref.loop==='book'?queue.length-1:queue.length-index-1;
+   for(let step=1;step<=limit;step++){const next=(index+step)%queue.length;
+    if(window.GoldyTrainingContent.parts(queue[next],pref.content).length){index=next;ongoingAuto=true;draw();return;}}
+  }
+  ongoingAuto=false;stop();$('status').textContent='No selected content · 暂无所选内容';return
+ }
  const run=continuous===true,t=++audioEpoch;readingPlaying=true;readingPaused=readingSegmentActive=false;syncReadingPlayback();voice.stop();
  await mic.cancel();if(t!==audioEpoch||!live())return;
  if(run&&!playDeadline&&pref.sleep>0){playDeadline=Date.now()+pref.sleep*60000;clearTimeout(sleepTimer);sleepTimer=setTimeout(()=>{stop();$('status').textContent='Timer ended · 定时已停止'},pref.sleep*60000)}

@@ -15,16 +15,16 @@
   const pageReady=()=>window.GoldyLearningSync?.identityReady?.()===true&&window.GoldyLearningMerge?.isKey?.(STORAGE_KEY)===true;
   function readLocal(){if(!pageReady())return {};try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{}}catch{return {}}}
   function writeLocal(patch){if(!pageReady())return false;try{localStorage.setItem(STORAGE_KEY,JSON.stringify({...readLocal(),...patch,at:Date.now()}));return true}catch{return false}}
-  function readTraining(){const r=readLocal(),content=Array.isArray(r.content)?r.content.filter(x=>['word','phrase','sentence'].includes(x)):['word','phrase','sentence'];return {content,repeat:Number.isInteger(r.repeat)&&r.repeat>=1&&r.repeat<=10?r.repeat:3,loop:['book','single','off'].includes(r.loop)?r.loop:'book',sleep:Number.isInteger(r.sleep)&&r.sleep>=0&&r.sleep<=120?r.sleep:0,spell:r.spell==='on'?'on':'off'}}
+  function readTraining(){const r=readLocal(),content=Array.isArray(r.content)?r.content.filter(x=>['word','phrase','sentence','passage'].includes(x)):['word','phrase','sentence'];return {content,repeat:Number.isInteger(r.repeat)&&r.repeat>=1&&r.repeat<=10?r.repeat:3,loop:['book','single','off'].includes(r.loop)?r.loop:'book',sleep:[0,30,45,60,90,120].includes(r.sleep)?r.sleep:0,spell:r.spell==='on'?'on':'off'}}
   function updateTraining(patch){
     if(!patch||typeof patch!=='object'||Array.isArray(patch))return false;
     const valid={};
     for(const [k,value] of Object.entries(patch)){
-      if(k==='content'&&Array.isArray(value)&&value.every(x=>['word','phrase','sentence'].includes(x)))valid[k]=[...new Set(value)];
+      if(k==='content'&&Array.isArray(value)&&value.every(x=>['word','phrase','sentence','passage'].includes(x)))valid[k]=[...new Set(value)];
       else if(k==='repeat'&&Number.isInteger(value)&&value>=1&&value<=10)valid[k]=value;
       else if(k==='loop'&&['book','single','off'].includes(value))valid[k]=value;
       else if(k==='spell'&&['on','off'].includes(value))valid[k]=value;
-      else if(k==='sleep'&&Number.isInteger(value)&&value>=0&&value<=120)valid[k]=value;
+      else if(k==='sleep'&&[0,30,45,60,90,120].includes(value))valid[k]=value;
       else return false;
     }
     if(!Object.keys(valid).length||!writeLocal(valid))return false;
@@ -155,7 +155,7 @@
     const advanced = hasHomeSettings
       ? '<button class="gws-more" type="button" data-goldy-more-settings>更多声音设置 · More sound settings</button>'
       : hasGameSettings ? '<button class="gws-more" type="button" data-goldy-game-settings>更多游戏设置 · Game settings</button>' : '';
-    dialog.innerHTML = `<header class="gws-head"><h2 id="gws-title">⚙ Settings · 设置</h2><button class="gws-close" type="button" aria-label="关闭设置">×</button></header><hr><section class="gws-speed training-content-settings"><strong>学习内容 · Learning Content</strong><div class="training-content-options"><label><input type="checkbox" data-tr-content="word">听单词</label><label><input type="checkbox" data-tr-content="phrase">听词组</label><label><input type="checkbox" data-tr-content="sentence">听短句</label></div></section><section class="gws-speed training-play-settings"><strong>播放与循环 · Playback</strong><div><label>重复次数<select data-tr-setting="repeat">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' 次</option>').join('')}</select></label><label>循环模式<select data-tr-setting="loop"><option value="book">全部循环</option><option value="single">单条循环</option><option value="off">播完停止</option></select></label><label>拼写朗读<select data-tr-setting="spell"><option value="off">不读拼写</option><option value="on">读拼写</option></select></label><label>定时关闭<select data-tr-setting="sleep"><option value="0">关闭</option>${[1,2,3,4,5,6,7,8,9,10,15,20,25,30,45,60,90,120].map(n=>'<option value="'+n+'">'+n+' min</option>').join('')}</select></label></div></section>${speedControlMarkup()}${advanced}`;
+    dialog.innerHTML = `<header class="gws-head"><h2 id="gws-title">⚙ Settings · 设置</h2><button class="gws-close" type="button" aria-label="关闭设置">×</button></header><hr><section class="gws-speed training-content-settings"><strong>学习内容 · Learning Content</strong><div class="training-content-options"><label><input type="checkbox" data-tr-content="word">听单词</label><label><input type="checkbox" data-tr-content="phrase">听词组</label><label><input type="checkbox" data-tr-content="sentence">听短句</label><label><input type="checkbox" data-tr-content="passage">听短文</label></div></section><section class="gws-speed training-play-settings"><strong>播放与循环 · Playback</strong><div><label>重复次数<select data-tr-setting="repeat">${Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' 次</option>').join('')}</select></label><label>循环模式<select data-tr-setting="loop"><option value="book">全部循环</option><option value="single">单条循环</option><option value="off">播完停止</option></select></label><label>拼写朗读<select data-tr-setting="spell"><option value="off">不读拼写</option><option value="on">读拼写</option></select></label><label>定时关闭<select data-tr-setting="sleep"><option value="0">关闭</option>${[30,45,60,90,120].map(n=>'<option value="'+n+'">'+n+' min</option>').join('')}</select></label></div></section>${speedControlMarkup()}${advanced}`;
     document.body.append(dialog);
     window.GoldyEnglishTheme?.mountPicker?.(dialog);
     dialog.querySelector('.gws-close').addEventListener('click', () => dialog.close());

@@ -39,8 +39,8 @@ output,.accent{color:var(--a);font-size:14px}
 .switch{appearance:none;width:46px;height:28px;flex:none;border-radius:24px;margin:0;background:var(--edge);padding:3px}
 .switch:checked{background:var(--a)}.switch:before{content:'';display:block;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002}.switch:checked:before{transform:translateX(18px)}
 /* Training-only additions use the existing white card surfaces and active theme. */
-.training-contents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
-.training-contents label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 3px;border:1px solid var(--edge);border-radius:13px;background:#fff;font-size:13px;white-space:nowrap}
+.training-contents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+.training-contents label{display:flex;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:7px 2px;border:1px solid var(--edge);border-radius:13px;background:#fff;font-size:12px;white-space:nowrap}
 .training-contents label:has(input:checked){background:var(--p);border-color:var(--a);font-weight:600}
 .training-contents input{margin:0;accent-color:var(--a)}
 .training-play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -211,7 +211,7 @@ function mountTrainingOptions(){
   const ok=training.update(patch);
   sync();saveStatus.textContent=ok?'':t('未保存，请确认账户已恢复。','Not saved; check your account.');
  }
- for(const [key,z,e] of [['word','听单词','Words'],['phrase','听词组','Phrases'],['sentence','听短句','Sentences']]){
+ for(const [key,z,e] of [['word','听单词','Words'],['phrase','听词组','Phrases'],['sentence','听短句','Sentences'],['passage','听短文','Passages']]){
   const b=el('input');b.type='checkbox';b.value=key;b.checked=p.content.includes(key);b.setAttribute('aria-label',t(z,e));
   b.onchange=()=>update({content:[...content.querySelectorAll('input:checked')].map(x=>x.value)});
   content.append(add(el('label'),b,el('span','',t(z,e))));
@@ -221,7 +221,7 @@ function mountTrainingOptions(){
   ['repeat','重复次数','Repeats',Array.from({length:10},(_,i)=>[i+1,t((i+1)+' 次',String(i+1))])],
   ['loop','循环模式','Loop',[['book',t('全部循环','All')],['single',t('单条循环','Item')],['off',t('播完停止','Off')]]],
   ['spell','拼写朗读','Spelling',[['off',t('不读拼写','Off')],['on',t('读拼写','On')]]],
-  ['sleep','定时关闭','Sleep timer',[[0,t('关闭','Off')],...[1,2,3,4,5,6,7,8,9,10,15,20,25,30,45,60,90,120].map(n=>[n,t(n+' 分钟',n+' min')])]]
+  ['sleep','定时关闭','Sleep timer',[[0,t('关闭','Off')],...[30,45,60,90,120].map(n=>[n,t(n+' 分钟',n+' min')])]]
  ]){
   const select=el('select');select.dataset.trainingOption=key;select.setAttribute('aria-label',t(z,e));
   for(const [value,label] of choices){const option=el('option','',label);option.value=String(value);select.append(option)}

@@ -169,8 +169,7 @@ async function startDictation(fallback=false){
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){tell('当前设备或网页环境不支持应用内录音，可使用手机键盘话筒。','Recording is unavailable in this device or page context. Use your keyboard microphone.');return}
  const user=voiceIdentity();if(!user?.uid){tellCloudError('auth');return}if(!voiceState||voiceState.uid!==user.uid||!voiceState.available){if(!voiceState||voiceState.error)void refreshVoice();tellCloudError(voiceState?.loading?'loading':voiceState?.error||'disabled');return}
  let needsConsent=!voiceState.consent;const ctx=key,n=epoch,engine=window.GoldyGem.getEngineMode();
- let locale=spokenLocale(user.uid);
- try{if(!localStorage.getItem(languageKey+user.uid)&&window.GoldyEnglishGemHost?.reviewWordActive?.())locale='en-GB'}catch{}
+ const locale=spokenLocale(user.uid);
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const liveKey='goldy.english.live-speech.v1:'+user.uid;
  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -194,7 +193,6 @@ async function startDictation(fallback=false){
  if(!contextValid(ctx,n,user.uid)||recordingSession!==r){if(recordingSession===r)cancelRecording();return}if(recording){detachRecording();showRecording()}
  status('等待麦克风权限…','Waiting for microphone permission…');window.dispatchEvent(new Event('goldy:gem-recording-start'));
  if(live){
-  try{if(!localStorage.getItem(languageKey+user.uid)&&window.GoldyEnglishGemHost?.reviewWordActive?.())r.locale='en-GB'}catch{}
   if(beginLive(r,Recognition))return;
  }
  if(needsConsent)window.GoldyGem.notify(t('点发送即同意由 Goldy 经 Microsoft Azure 转写，并发送文字；不保存录音，免费额度用完即暂停，每次最长45秒，可在语音设置撤销。× 取消。','Send to transcribe via Goldy and Microsoft Azure and submit text. No audio is saved; pauses at the free limit, max 45 seconds; revoke in voice settings. × cancels.'),{reveal:true,voiceConsent:true});

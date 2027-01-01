@@ -505,13 +505,31 @@ const units=[
  ['语法','Grammar','Explain placement, conditions and patterns. Give at least two full different bilingual sentences and parse each (components, meaning, target role). Assess independent sentence use.'],
  ['易错点','Common errors','Contrast wrong and corrected forms and explain why. Address actual earlier mistakes when available. Assess correction and reasoning on new material.']
 ];
+// Only accept a complete JSON object, optionally inside the model's prose/fence.
+// Do not infer a grade from prose or salvage a fragment of a truncated object.
+function reviewJSON(raw){
+ const text=typeof raw==='string'?raw.trim():'';
+ if(!text)return null;
+ const parse=v=>{try{const a=JSON.parse(v);return a&&typeof a==='object'&&!Array.isArray(a)?a:null}catch{return null}};
+ return parse(text)||parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,''))||(()=>{
+  const first=text.indexOf('{'),last=text.lastIndexOf('}');
+  if(first<0||last<=first||/[{}]/.test(text.slice(0,first)+text.slice(last+1)))return null;
+  return parse(text.slice(first,last+1));
+ })();
+}
+// A translation exercise must actually include the Chinese target, not just
+// refer back to the bilingual teacher explanation (the answer is already shown).
+function missingTranslationTarget(value){
+ const zh=String(value||'').trim().split(/\r?\n/)[0].trim();
+ return /^(?:请|试着|试|尝试)?\s*翻译\s*(?:上面|以上|上文|上述|刚才|刚刚)(?:的)?(?:中文|内容|句子|文字)?\s*[。！？!?：:]*$/.test(zh);
+}
 async function gatedReview(ctx,task,answer,signal,inputSource){
  const model=currentReviewModel(),gem=model===GEMINI_REVIEW_MODEL;
  const d=task.dialogue?.protocol===4?task.dialogue:null;
  const fail=()=>{throw Error('unconfirmed_or_truncated_reply')};
  const check=()=>{guard(ctx);if(signal?.aborted||currentReviewModel()!==model||reviewApi().scope()!==ctx.account)throw Error('session_changed')};
  check();
- let adapter,revision='20270101-1850';
+ let adapter,revision='20270101-1915';
  if(gem){
   adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);check();
   if(!adapter)throw Error('auth_required');
@@ -530,7 +548,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
    revision=out.rulesRevision;cloudGem.clear();
   }
   check();
-  try{return JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{fail()}
+  const parsed=reviewJSON(out?.text);if(!parsed)fail();return parsed;
  }
  function pairs(items,max=10){
   if(!Array.isArray(items))items=[items];
@@ -577,7 +595,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   'Teach ONLY this unit fully BEFORE practice: '+goal+' Provide several explanatory pairs, then one supported open exercise on taught material. On failure reteach differently with a worked correction and fresh training.':
   'No teaching, explanation, hints or examples. lesson=[]. Give one NEW independent task in a fresh context covering this unit: '+goal+' Assess understanding through a new meaning-recognition, choice-with-reason, correction or application task using only taught material. Do not ask the learner to repeat the lesson, describe mouth positions, or re-read the words of the teacher. Never score acoustic pronunciation from text. '+(p.step==='final'?'Cumulative transfer, new context.':'');
  const scope=p.stage===1?' Test spelling and core meaning or recognition of a sound in a new item; do not require describing how the mouth or vocal cords move, reciting a pronunciation guide, or translating the earlier teacher text. Do not require sentence production until grammar is taught. Make one achievable task explicit.':'';
- const prompt=instruction+scope+' Return {"lesson":[pair,...],"exercise":pair}. Never include solutions in either exercise line. For translation, English line only says to translate the Chinese above. No choices or reused questions. If the previous grade was more, ask only for missing evidence, not for a repeat of already correct parts. Keep exercise under 300 characters.';
+ const prompt=instruction+scope+' Return {"lesson":[pair,...],"exercise":pair}. Never include solutions in either exercise line. For translation, include a NEW Chinese target phrase/sentence in the Chinese question; never refer back to the lesson. English asks to translate it without giving the answer. No choices or reused questions. If the previous grade was more, ask only for missing evidence, not for a repeat of already correct parts. Keep exercise under 300 characters.';
  // Validate the complete activity before committing. Use the same canonical
  // fingerprint as storage, including punctuation and whitespace normalization.
  const known=new Set(d?.questions||[]),knownZH=new Set();
@@ -591,7 +609,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   const lines=goldyNaturalPairs([a.exercise],1),lesson=practice?goldyNaturalPairs(a.lesson,14):[];
   if(!lines||!lesson)return null;
   const exercise=lines.join('\n'),lessonText=lesson.join('\n');
-  if(repetitionExercise(exercise)||feedback.length+exercise.length+lessonText.length>7800||exercise.length>400||/[AB][.)、]\s*\S.*[BC][.)、]/i.test(exercise)||known.has(api.fingerprint(exercise))||knownZH.has(api.fingerprint(lines[0])))return null;
+  if(repetitionExercise(exercise)||missingTranslationTarget(exercise)||feedback.length+exercise.length+lessonText.length>7800||exercise.length>400||/[AB][.)、]\s*\S.*[BC][.)、]/i.test(exercise)||known.has(api.fingerprint(exercise))||knownZH.has(api.fingerprint(lines[0])))return null;
   return {exercise,lesson:lessonText};
  }
  // Open tasks are supplied by the client only after the relevant unit has
@@ -730,7 +748,7 @@ function repetitionExercise(value){
 function staleReviewExercise(task){
  const d=task?.dialogue;
  return d?.protocol===4&&typeof d.exercise==='string'&&(
-  repetitionExercise(d.exercise)||/试一试刚讲的内容|试试刚讲的内容|try the point we just discussed|try what we just discussed/i.test(d.exercise)
+  repetitionExercise(d.exercise)||missingTranslationTarget(d.exercise)||/试一试刚讲的内容|试试刚讲的内容|try the point we just discussed|try what we just discussed/i.test(d.exercise)
  );
 }
 function asksForHelp(value){
@@ -753,8 +771,8 @@ async function explainReview(ctx,task,req){
   const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
   const explanation=geminiExplanationText(out?.text);
   if(local&&(!explanation.includes('/v/')||/评分|回答不完整|incomplete answer/i.test(explanation)))
-   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1850'};
-  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1850'};
+   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1915'};
+  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1915'};
  }else{
   if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
   guard(ctx);cloudGem.clear();
@@ -770,25 +788,25 @@ async function reframeReview(ctx,task,req,explanation=null){
  const seen=new Set([...(d.questions||[]),api.fingerprint(d.exercise)]);
  const seenZh=new Set([d.exercise,...(d.history||[]).map(h=>h.question)].filter(Boolean).map(q=>api.fingerprint(q.split('\n')[0])));
  const evidence=(d.history||[]).filter(h=>h.stage===d.stage&&['correct','more'].includes(h.grade)).slice(-5).map(h=>({answer:firstBytes(h.answer,130),feedback:firstBytes(h.feedback,180),grade:h.grade}));
- const prompt='You are the intelligent English teacher. The learner wants to move on or just got a clarification. Do not grade that request, repeat any lesson, or ask them to repeat your words. Give exactly one genuinely new concrete learner task. Name the target word or give a specific clue if testing spelling, and ask a specific question with a clear required action and enough context to answer. Never give vague directions to try what was discussed or use your own words. Test ONLY this stage and a remaining unverified skill, based on the question and confirmed evidence. If the learner says they can read the word, test meaning/spelling/recognition next; no oral articulation descriptions, no sentence construction before grammar instruction. Use a different simple situation, blank, recognition or application. Do not include the answer. No repetitive question. Output only JSON {"zh":"Chinese task","en":"matching English task"}. DATA '+JSON.stringify({word:task.word,stage:d.stage,goal:units[d.stage-1][2],step:d.step,learner:firstBytes(req.text,500),pastQuestion:firstBytes(d.exercise,350),lesson:firstBytes(d.text,650),confirmed:evidence,clarification:explanation?firstBytes(explanation.text,500):undefined});
+ const prompt='You are the intelligent English teacher. The learner wants to move on or just got a clarification. Do not grade that request, repeat any lesson, or ask them to repeat your words. Give exactly one genuinely new concrete learner task. Name the target word or give a specific clue if testing spelling, and ask a specific question with a clear required action and enough context to answer. No vague directions, recitation or translation of prior lessons. For translation include a new explicit Chinese target. Test ONLY this stage and a remaining unverified skill, based on the question and confirmed evidence. If the learner says they can read the word, test meaning/spelling/recognition next; no oral articulation descriptions, no sentence construction before grammar instruction. Use a different simple situation, blank, recognition or application. Do not include the answer. No repetitive question. Output only JSON {"zh":"Chinese task","en":"matching English task"}. DATA '+JSON.stringify({word:task.word,stage:d.stage,goal:units[d.stage-1][2],step:d.step,learner:firstBytes(req.text,500),pastQuestion:firstBytes(d.exercise,350),lesson:firstBytes(d.text,650),confirmed:evidence,clarification:explanation?firstBytes(explanation.text,500):undefined});
  let pair;
  const valid=a=>{
   const lines=goldyNaturalPairs([a],1);
   if(!lines)return null;
   const q=lines.join('\n');
-  return q.length<=400&&!repetitionExercise(q)&&!seen.has(api.fingerprint(q))&&!seenZh.has(api.fingerprint(lines[0]))?q:null;
+  return q.length<=400&&!repetitionExercise(q)&&!missingTranslationTarget(q)&&!seen.has(api.fingerprint(q))&&!seenZh.has(api.fingerprint(lines[0]))?q:null;
  };
  if(model===GEMINI_REVIEW_MODEL){
   const adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);guard(ctx);
   if(!adapter||req.signal?.aborted)throw Error('session_changed');
   const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
-  try{pair=JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{}
+  pair=reviewJSON(out?.text);
  }else{
   if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
   guard(ctx);cloudGem.clear();
   const out=await cloudGem.chat(prompt,'review:'+task.word+':'+task.cycle,req.signal,false);cloudGem.clear();
   if(!out?.ok||out.sourceModel!==model)throw Error('provider_unavailable');
-  try{pair=JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{}
+  pair=reviewJSON(out?.text);
  }
  guard(ctx);if(req.signal?.aborted||model!==currentReviewModel())throw Error('session_changed');
  let exercise=valid(pair);
@@ -802,7 +820,7 @@ async function reframeReview(ctx,task,req,explanation=null){
  if(!exercise)throw Error('review_activity_invalid');
  // Preserve scope, stage and previous answers; a changed question is not a passed assessment.
  const replyText=[explanation?.text,exercise].filter(Boolean).join('\n\n');
- return {ok:true,text:replyText,exercise,sourceModel:model,rulesRevision:'20270101-1850'};
+ return {ok:true,text:replyText,exercise,sourceModel:model,rulesRevision:'20270101-1915'};
 }
 async function answerReview(req,ctx){
  const active=dialogueReview;

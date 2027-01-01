@@ -503,7 +503,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
  const fail=()=>{throw Error('unconfirmed_or_truncated_reply')};
  const check=()=>{guard(ctx);if(signal?.aborted||currentReviewModel()!==model||reviewApi().scope()!==ctx.account)throw Error('session_changed')};
  check();
- let adapter,revision='20270101-1808';
+ let adapter,revision='20270101-1840';
  if(gem){
   adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);check();
   if(!adapter)throw Error('auth_required');
@@ -539,12 +539,17 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   if(!answer.trim())return hold(d.text);
   if(speechAmbiguity(inputSource,answer,task.word))return hold('语音转写为“'+answer+'”。请确认或用文字更正，本次暂不评分。\nPlease confirm or edit the transcript before grading.');
   if(selfReport(answer))return hold('请试着回答这道题。\nPlease try the current exercise.\n'+d.exercise);
-  const assessment=await ask('Grade ONLY the previous exercise. Return {"grade":"correct|wrong|more|hold","feedback":[pair],"days":5}. Explain precisely. correct requires independent evidence satisfying the entire question; In tests use the earlier partial answers as cumulative confirmed evidence; do not require the same detail again if already demonstrated. Use more only for a specific remaining gap, and name the exact gap. For more, explain what still needs checking without giving solutions. wrong: explain why and repair. more: another exercise needed. hold for questions, self-reports or uncertain speech recognition: answer concern differently or clarify without grading. Never infer pronunciation from transcript. No new exercise. Pick 1-90 review days.',
+  const assessment=await ask('Grade ONLY the previous exercise. Return {"grade":"correct|wrong|more|hold","intent":"answer|ready|help|uncertain","feedback":[pair],"days":5}. Explain precisely. correct requires independent evidence satisfying the actual task; do not require a transcription to describe or demonstrate any mouth movement, and never require repeating the teacher lecture; In tests use the earlier partial answers as cumulative confirmed evidence; do not require the same detail again if already demonstrated. Use more only for a specific remaining gap, and name the exact gap. For more, explain what still needs checking without giving solutions. wrong: explain why and repair. more: another exercise needed. Grade hold for requests to move on (intent ready), genuine requests for help (intent help), or uncertain speech recognition (intent uncertain). Distinguish a completed answer followed by a question from a request for help; evaluate its demonstrated knowledge. Do not lecture again when the learner is ready. Self-report alone cannot pass. Answer concerns directly, without grading. Never infer pronunciation from transcript. No new exercise. Pick 1-90 review days.',
    {word:task.word,unit:units[d.stage-1][1],goals:units[d.stage-1][2],step:d.step,exercise:d.exercise,answer,inputSource,evidence:d.history.filter(x=>x.stage===d.stage&&x.step===d.step&&x.grade==='more').slice(-3).map(x=>firstBytes(x.answer,90)),previous:lastBytes(d.text,gem?900:160)});
   kind=String(assessment?.grade||'').trim().toLowerCase();
   if(!['correct','wrong','more','hold'].includes(kind))fail();
   feedback=pairs(assessment.feedback,5);
-  if(kind==='hold')return hold(feedback+'\n'+d.exercise);
+  if(kind==='hold'){
+   const intent=String(assessment.intent||'').toLowerCase();
+   if(intent==='ready')return {hold:true,redirect:true,reply:receipt(feedback)};
+   if(intent==='help')return {hold:true,redirect:true,remedial:true,reply:receipt(feedback)};
+   return hold(feedback);
+  }
   interval=Number(assessment.days);
   if(!Number.isInteger(interval)||interval<1||interval>90)interval=3;
  }
@@ -562,8 +567,8 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   last:firstBytes(d?.exercise,160)};
  const instruction=practice?
   'Teach ONLY this unit fully BEFORE practice: '+goal+' Provide several explanatory pairs, then one supported open exercise on taught material. On failure reteach differently with a worked correction and fresh training.':
-  'No teaching, explanation, hints or examples. lesson=[]. Give one NEW independent open task covering this unit: '+goal+' Assess the learner, do not supply the content yourself. Require reasoning or production. '+(p.step==='final'?'Cumulative transfer, new context.':'');
- const scope=p.stage===1?' Ask for the target word itself, its spelling, meaning or sound. NEVER ask to translate the definition, prior text or a sentence. Make the required answer explicit.':'';
+  'No teaching, explanation, hints or examples. lesson=[]. Give one NEW independent task in a fresh context covering this unit: '+goal+' Assess understanding through a new meaning-recognition, choice-with-reason, correction or application task using only taught material. Do not ask the learner to repeat the lesson, describe mouth positions, or re-read the words of the teacher. Never score acoustic pronunciation from text. '+(p.step==='final'?'Cumulative transfer, new context.':'');
+ const scope=p.stage===1?' Test spelling and core meaning or recognition of a sound in a new item; do not require describing how the mouth or vocal cords move, reciting a pronunciation guide, or translating the earlier teacher text. Do not require sentence production until grammar is taught. Make one achievable task explicit.':'';
  const prompt=instruction+scope+' Return {"lesson":[pair,...],"exercise":pair}. Never include solutions in either exercise line. For translation, English line only says to translate the Chinese above. No choices or reused questions. If the previous grade was more, ask only for missing evidence, not for a repeat of already correct parts. Keep exercise under 300 characters.';
  // Validate the complete activity before committing. Use the same canonical
  // fingerprint as storage, including punctuation and whitespace normalization.
@@ -578,17 +583,17 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   const lines=goldyNaturalPairs([a.exercise],1),lesson=practice?goldyNaturalPairs(a.lesson,14):[];
   if(!lines||!lesson)return null;
   const exercise=lines.join('\n'),lessonText=lesson.join('\n');
-  if(feedback.length+exercise.length+lessonText.length>7800||exercise.length>400||/[AB][.)、]\s*\S.*[BC][.)、]/i.test(exercise)||known.has(api.fingerprint(exercise))||knownZH.has(api.fingerprint(lines[0])))return null;
+  if(repetitionExercise(exercise)||feedback.length+exercise.length+lessonText.length>7800||exercise.length>400||/[AB][.)、]\s*\S.*[BC][.)、]/i.test(exercise)||known.has(api.fingerprint(exercise))||knownZH.has(api.fingerprint(lines[0])))return null;
   return {exercise,lesson:lessonText};
  }
  // Open tasks are supplied by the client only after the relevant unit has
  // been taught. They contain no solutions and never award a score.
  const candidate=(zh,en)=>validate({lesson:[],exercise:{zh,en}});
  const recognition=[
-  ['请独立拼出刚学的单词，说明它的核心意思和一个发音要点。','Spell the word you just learned, explain its core meaning and describe one pronunciation detail.'],
-  ['刚才的拼写已记录。请用自己的话解释这个单词的核心意思，并描述一个发音要点。','Your spelling is recorded. Explain the core meaning and one pronunciation detail in your own words.'],
-  ['请解释这个词的核心含义，并描述读音中嘴唇、舌头或声带需要注意的地方。','Explain the core meaning and what to pay attention to in the lips, tongue or vocal cords when pronouncing it.'],
-  ['请写出这个单词的中文释义和音标，说明你是怎样发出其中一个音的。','Give the Chinese meaning and IPA, then describe how you produce one of its sounds.']
+  ['不用看之前的答案，写出刚学的单词和一个常用中文意思。','Without looking back, write the word and one common Chinese meaning.'],
+  ['请判断这个单词通常表达什么含义，并给出一个对应的中文意思。','Identify the usual meaning of the word and give a Chinese equivalent.'],
+  ['请说出这个词在生活中可以表达的一个意思。','Identify one meaning of this word in everyday life.'],
+  ['请根据记忆拼出这个词，再给出一个与它含义相符的中文情境。','Spell the word from memory, then give a Chinese situation that fits its meaning.']
  ];
  const independent=[recognition,[
   ['请说出这个词的一种常见词性，并说明它在短句中的作用，自己给出例子。','Name a common part of speech for this word, explain its role in a short sentence, and give your own example.'],
@@ -604,12 +609,11 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   ['请写一组新的错误和正确表达，说明这两种表达之间的关键差别。','Write a new incorrect and corrected expression, and explain the key difference.']
  ]];
  let activity;
- if(!practice&&p.stage===1&&kind==='correct'&&p.step==='test'&&!d.history.some(h=>h.stage===1&&h.step==='test'))activity=candidate(...recognition[0]);
  if(!practice&&p.stage===1&&kind==='more'){
   const f=feedback.toLowerCase(), spelling=/spelling|拼写/.test(f), sound=/pronunc|sound|发音|读音|音标/.test(f), meaning=/meaning|释义|含义|意思/.test(f);
   // A missing-meaning/sound assessment after spelling alone should immediately
   // ask for precisely the remaining evidence, not another spelling question.
-  if(spelling&&sound&&meaning&&/only|仅|只/.test(f))activity=candidate(...recognition[1]);
+  if(spelling&&sound&&meaning&&/only|仅|只/.test(f))data.focus='Spelling already demonstrated. Check only the remaining core meaning or sound recognition using a fresh item; do not require articulation descriptions.';
  }
  // Reject malformed or duplicate generated content and repair the request.
  // Transport/authorization/abort errors are not blindly replayed.
@@ -618,7 +622,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
   catch(error){if(error?.message!=='unconfirmed_or_truncated_reply')throw error;}
  }
  if(!activity&&!practice){
-  const choices=independent[p.stage-1];
+  const choices=p.stage===1&&kind==='more'&&/拼写|spelling/i.test(feedback)&&/只|仅|only|confirmed|已记录|已正确/i.test(feedback)?[recognition[1],recognition[2]]:independent[p.stage-1];
   for(const item of choices){activity=candidate(...item);if(activity)break}
  }
  if(!activity&&practice&&task.word==='of'){
@@ -630,7 +634,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
    [['one of my friend 应改为 one of my friends，因为 one of 表示群体中的一个，群体名词用复数。','Change one of my friend to one of my friends because one of selects a member of a group.'],['of 与 off 含义和末尾辅音不同：of 用 /v/，off 用 /f/。','Of and off differ in meaning and final consonant: /v/ for of and /f/ for off.']]
   ][p.stage-1].map(([zh,en])=>({zh,en}));
   const prompts=[
-   [['请写出刚学的单词，并说出一个中文意思和一个读音要点。','Write the word you just learned, one Chinese meaning and one pronunciation detail.'],['请说明这个词如何拼写，以及弱读时需要注意的辅音。','Explain how to spell this word and the consonant to notice in its weak form.']],
+   [['请写出刚学的单词和一个常见中文意思。','Write the word and one common Chinese meaning.'],['在 the name of the school 中，name 是名字、school 是学校。of 在这里表示什么关系？','In the name of the school, identify the relationship that of expresses.']],
    [['请解释 of 的词性，并说明它在一个名词短语里起什么作用。','Explain the word class of of and its role in a noun phrase.'],['请找出你自己举的含 of 的短语中介词后面的成分。','Identify what comes after the preposition in your own phrase with of.']],
    [['请用 of 表达一瓶牛奶，再说说数量和物品的关系。','Use of to express the Chinese phrase above and explain the quantity and item relationship.'],['请用 of 表达一群学生中的一人，并说明组合方式。','Use of to express one member of a group of students and explain the pattern.']],
    [['请用 of 写一句关于书的封面的英语句子，分析主语和介词短语。','Write an English sentence about a book cover using of and analyse its subject and prepositional phrase.'],['请用 of 写一句关于多个同学中的一个人的句子，解释谓语形式。','Write a sentence about a member of a group of classmates using of and explain the verb form.']],
@@ -704,10 +708,22 @@ async function answerManualLesson(req,ctx){
  }catch(error){guard(ctx);if(req.signal?.aborted)throw error;return {ok:false,cloudFailure:true,text:cloudError(error)}}
 }
 // A clarification is a teaching turn, never an assessment or a retry command.
+// Readiness is not a declaration of mastery and is not a request for another lecture.
+function wantsNext(value){
+ const q=String(value||'').trim();
+ if(/(?:不懂|没懂|不明白|还不会|不会读|没有学会|没学会|没听懂|不理解|don't understand|still confused)/i.test(q))return false;
+ return selfReport(q)||/(?:已经|早就|刚才|我)(?:[^。！？?\n]{0,30})(?:会读|读过|读了|学会|懂了|会了|明白|知道)(?:[^。！？?\n]{0,50})(?:然后呢|接下来|下一步|还要|还需要|还干嘛|还干什么|不用再|别再|继续|下一题)/i.test(q)
+ ||/(?:然后呢|下一步(?:呢|是什么|怎么做)?|接下来(?:呢|做什么|干嘛)?|下一题|还要(?:干嘛|做什么|学什么)|还需要(?:干嘛|做什么)|next question|what(?:'s| is) next|what do i do next)[。！？?!\s]*$/i.test(q)
+ ||/^(?:i (?:already )?(?:know|understand|can (?:say|read|pronounce))\b.*(?:next|move on)|我(?:已经|早就)?会读(?:了)?[啊呀呢。！! ]*)$/i.test(q);
+}
+function repetitionExercise(value){
+ return /(?:复述|背诵|重复(?:一遍|老师|刚才|所讲|讲解)|跟读|照着.{0,15}(?:念|读|说)|描述.{0,16}(?:发音要点|嘴唇|舌头|声带)|用自己的话.{0,15}(?:刚讲|老师所讲|老师刚)|repeat (?:after|what|the teacher|the explanation)|recite|retell (?:the lesson|what)|describe.{0,30}(?:pronunciation detail|mouth position|vocal cords)|in your own words.{0,20}what (?:i|we|the teacher) just)/i.test(String(value||''));
+}
 function asksForHelp(value){
  const q=String(value||'').trim();
- return /发音要点是|怎么读|咋读|啥意思|是什么|是啥|什么叫|怎么发音|什么意思|怎么用|怎么写|怎么答|不明白|没听懂|不懂|没懂|不会|没教|没讲|为什么|为啥|再讲|再解释|教我|举个例|请解释|请问|能否解释|可以解释|怎么理解|没学过|如何|能不能|对不对|对吗|是吗|^(?:what|why|how|could you explain|can you explain|please explain|i don.t understand)\b/i.test(q)
-  ||(/[？?]$/.test(q)&&/[\u3400-\u9fff]/.test(q));
+ // These are unambiguous requests for instruction. Other natural utterances
+ // go to the selected model for intent and evidence evaluation.
+ return /(?:不明白|没听懂|不懂|没懂|不会|没教|没讲|没学过|再讲|再解释|教我|举个例|请解释|能否解释|可以解释|怎么理解|怎么发音|怎么读|咋读|怎么用|怎么写|怎么答|发音要点是什么|词性是什么意思|^什么(?:叫|是)|^什么意思|^啥意思|^为什么|^为啥|^(?:what|why|how|could you explain|can you explain|please explain|i don.t understand)\b)/i.test(q);
 }
 async function explainReview(ctx,task,req){
  const d=task.dialogue,model=currentReviewModel();
@@ -723,8 +739,8 @@ async function explainReview(ctx,task,req){
   const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
   const explanation=geminiExplanationText(out?.text);
   if(local&&(!explanation.includes('/v/')||/评分|回答不完整|incomplete answer/i.test(explanation)))
-   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1808'};
-  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1808'};
+   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1840'};
+  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1840'};
  }else{
   if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
   guard(ctx);cloudGem.clear();
@@ -735,6 +751,45 @@ async function explainReview(ctx,task,req){
  if(!result?.ok||!result.text?.trim()||req.signal?.aborted||model!==currentReviewModel())throw Error('unconfirmed_or_truncated_reply');
  return result;
 }
+async function reframeReview(ctx,task,req,explanation=null){
+ const d=task.dialogue,model=currentReviewModel(),api=reviewApi();
+ const seen=new Set([...(d.questions||[]),api.fingerprint(d.exercise)]);
+ const seenZh=new Set([d.exercise,...(d.history||[]).map(h=>h.question)].filter(Boolean).map(q=>api.fingerprint(q.split('\n')[0])));
+ const evidence=(d.history||[]).filter(h=>h.stage===d.stage&&['correct','more'].includes(h.grade)).slice(-5).map(h=>({answer:firstBytes(h.answer,130),feedback:firstBytes(h.feedback,180),grade:h.grade}));
+ const prompt='You are the intelligent English teacher. The learner wants to move on or just got a clarification. Do not grade that request, repeat any lesson, or ask them to repeat your words. Give exactly one genuinely new concrete learner task, testing ONLY this stage and a remaining unverified skill, based on the question and confirmed evidence. If the learner says they can read the word, test meaning/spelling/recognition next; no oral articulation descriptions, no sentence construction before grammar instruction. Use a different simple situation, blank, recognition or application. Do not include the answer. No repetitive question. Output only JSON {"zh":"Chinese task","en":"matching English task"}. DATA '+JSON.stringify({word:task.word,stage:d.stage,goal:units[d.stage-1][2],step:d.step,learner:firstBytes(req.text,500),pastQuestion:firstBytes(d.exercise,350),lesson:firstBytes(d.text,650),confirmed:evidence,clarification:explanation?firstBytes(explanation.text,500):undefined});
+ let pair;
+ const valid=a=>{
+  const lines=goldyNaturalPairs([a],1);
+  if(!lines)return null;
+  const q=lines.join('\n');
+  return q.length<=400&&!repetitionExercise(q)&&!seen.has(api.fingerprint(q))&&!seenZh.has(api.fingerprint(lines[0]))?q:null;
+ };
+ if(model===GEMINI_REVIEW_MODEL){
+  const adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);guard(ctx);
+  if(!adapter||req.signal?.aborted)throw Error('session_changed');
+  const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
+  try{pair=JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{}
+ }else{
+  if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
+  guard(ctx);cloudGem.clear();
+  const out=await cloudGem.chat(prompt,'review:'+task.word+':'+task.cycle,req.signal,false);cloudGem.clear();
+  if(!out?.ok||out.sourceModel!==model)throw Error('provider_unavailable');
+  try{pair=JSON.parse(out.text.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}catch{}
+ }
+ guard(ctx);if(req.signal?.aborted||model!==currentReviewModel())throw Error('session_changed');
+ let exercise=valid(pair);
+ if(!exercise&&d.stage===1&&task.word==='of'){
+  for(const [zh,en] of [
+    ['在 the name of the school（name 是名字，school 是学校）中，of 表示什么关系？','In the name of the school, what relationship does of express?'],
+    ['在 a cup of tea（一杯茶）中，of 连接的是哪两样东西？','In a cup of tea, what two things does of connect?'],
+    ['请判断 one of the books 中的 of 表示整体中的一部分，还是表示方向，并说明理由。','In one of the books, decide whether of expresses part of a whole or direction, and explain why.']
+  ]){exercise=valid({zh,en});if(exercise)break}
+ }
+ if(!exercise)throw Error('review_activity_invalid');
+ // Preserve scope, stage and previous answers; a changed question is not a passed assessment.
+ const replyText=[explanation?.text,exercise].filter(Boolean).join('\n\n');
+ return {ok:true,text:replyText,exercise,sourceModel:model,rulesRevision:'20270101-1840'};
+}
 async function answerReview(req,ctx){
  const active=dialogueReview;
  if(!active||active.ctx!==ctx||active.thread!==req.threadId)throw Error('session_changed');
@@ -742,16 +797,34 @@ async function answerReview(req,ctx){
  if(!task?.dialogue){pauseReview();return {ok:false,cloudFailure:true,text:cloudError('session_changed')}}
  if(pauseRequest(req.text)){pauseReview();renderReview();return {ok:true,text:t('稍后复习','Later')}}
  try{
-  if(task.dialogue.protocol===4&&asksForHelp(req.text)){
+  if(task.dialogue.protocol===4&&wantsNext(req.text)&&!task.dialogue.savedGrade){
+   const redirected=await reframeReview(ctx,task,req);
+   if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
+   const text=reviewApi().replaceExercise(task,redirected,false);
+   if(!text)throw Error('session_changed');
+   return {...redirected,text};
+  }
+  if(task.dialogue.protocol===4&&asksForHelp(req.text)&&!task.dialogue.savedGrade){
    const explanation=await explainReview(ctx,task,req);
    if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
-   const text=reviewApi().remediate(task,explanation);
+   const fresh=await reframeReview(ctx,task,req,explanation);
+   if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
+   const text=reviewApi().replaceExercise(task,fresh,true);
    if(!text)throw Error('session_changed');
-   return {...explanation,text};
+   return {...fresh,text};
   }
-  const {kind,next,interval,reply,hold}=await reviewRequest(ctx,task,req.text,req.signal,req.inputSource);
+  const {kind,next,interval,reply,hold,redirect,remedial}=await reviewRequest(ctx,task,req.text,req.signal,req.inputSource);
   if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
-  if(hold)return reply;
+  if(hold){
+   if(redirect){
+    const fresh=await reframeReview(ctx,task,req,remedial?reply:null);
+    if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
+    const text=reviewApi().replaceExercise(task,fresh,!!remedial);
+    if(!text)throw Error('session_changed');
+    return {...fresh,text};
+   }
+   return reply;
+  }
   const updated=reviewApi().advanceDialogue(task,reply,kind,interval,next,task.dialogue.savedGrade?.answer||req.text);if(!updated)throw Error('session_changed');
   if(!updated.pending){pauseReview();renderReview()}
   return reply;

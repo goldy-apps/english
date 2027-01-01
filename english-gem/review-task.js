@@ -115,17 +115,15 @@ function gatedUpdate(task,reply,kind,interval,next,answer){
  return {dialogue,progress:p.passed.length,pending:!complete,lesson:{text:reply.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision}};
 }
 // A confirmed grade survives failure of the separate next-exercise request.
-function remediate(task,reply){
+function replaceExercise(task,reply,remedial=false){
  return mutate(db=>{
   const live=db[task.word],d=live?.dialogue;
-  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq)return null;
-  // Receiving a hint invalidates the current independent check. Require fresh evidence.
-  d.help={exercise:d.exercise,step:d.step};
-  d.step='practice';d.courseState=stateName(d);d.seq++;
-  d.passed=d.passed.filter(n=>n!==d.stage);live.progress=d.passed.length;
-  delete d.savedGrade;
-  d.exercise='请用自己的话试一试刚讲的内容。\nTry the point we just discussed in your own words.';
-  d.text=reply.text+'\n\n'+d.exercise;
+  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq||d.savedGrade||!validReply(reply))return null;
+  const q=fingerprint(reply.exercise);
+  if(!q||q===fingerprint(d.exercise)||(d.questions||[]).includes(q))return null;
+  // Keep confirmed earlier stages and history. A question does not award a grade.
+  if(remedial){d.help={exercise:d.exercise,step:d.step};d.step='practice';d.courseState=stateName(d);d.passed=d.passed.filter(n=>n!==d.stage);live.progress=d.passed.length;}
+  d.seq++;d.questions=[...(d.questions||[]),q];d.exercise=reply.exercise;d.text=reply.text;
   live.lesson={text:d.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision};
   return d.text;
  });
@@ -172,5 +170,5 @@ function recordManualMastery(task,reply,kind,interval,next){
   db[task.word]=row;return {...row};
  })
 }
-window.GoldyEnglishReview=Object.freeze({remediate,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+window.GoldyEnglishReview=Object.freeze({replaceExercise,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

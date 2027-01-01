@@ -145,7 +145,10 @@ function advanceDialogue(task,reply,kind,interval=null,next,learnerReply=''){
   const live=Object.hasOwn(db,task.word)?db[task.word]:null;
   if(!live?.pending||live.cycle!==task.cycle||live.progress!==task.progress)return null;
   if((live.dialogue?.seq||0)!==(task.dialogue?.seq||0))return null;
-  const updated=gatedUpdate(live,reply,kind,interval,next,learnerReply);if(!updated)return null;
+  // Use the actual persisted learner answer, not the recovery command.
+  const saved=live.dialogue?.savedGrade;
+  if(saved&&saved.kind!==kind)return null;
+  const updated=gatedUpdate(live,reply,kind,interval,next,saved?.answer||learnerReply);if(!updated)return null;
   if(live.dialogue?.protocol!==4){
    // The old unstructured teaching/quiz progress is retained for continuity
    // but never treated as proof that the newly required parts were taught.
@@ -169,5 +172,5 @@ function recordManualMastery(task,reply,kind,interval,next){
   db[task.word]=row;return {...row};
  })
 }
-window.GoldyEnglishReview=Object.freeze({remediate,saveGrade,plan,stateName,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
+window.GoldyEnglishReview=Object.freeze({remediate,saveGrade,plan,stateName,fingerprint,record,pending,tracks(word){const k=key(),id=norm(word);if(!k||!wordOK(id))return false;const db=read(k);return !!db&&Object.hasOwn(db,id)},advanceDialogue,courseTransition,courseState,nextDialogue,recordManualMastery,scope,EVENT,TOTAL});
 })();

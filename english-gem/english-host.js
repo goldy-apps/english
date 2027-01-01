@@ -140,6 +140,14 @@ async function send(req){
  req={...req,translate:req.translate===true};const selected=mode;busy=true;
  try{
   if(dialogueReview?.ctx===ctx&&!req.translate&&dialogueReview.thread===req.threadId)return await answerReview(req,ctx);
+  if(!req.translate&&!dialogueReview&&!manualLesson&&!pauseRequest(req.text)){
+   const recent=(Array.isArray(req.recentMessages)?req.recentMessages:[]).filter(m=>m?.kind==='assistant'&&!m.systemMessage&&!m.pendingAction).at(-1);
+   const stale=recent&&currentReview().find(t=>staleReviewExercise(t)&&!t.dialogue.savedGrade&&[t.dialogue.text,t.lesson?.text].some(v=>typeof v==='string'&&v.trim()===recent.text?.trim())&&t.lesson?.sourceModel===currentReviewModel());
+   if(stale){
+    dialogueReview={ctx,word:stale.word,cycle:stale.cycle,thread:req.threadId};
+    return await answerReview(req,ctx);
+   }
+  }
   if(manualLesson?.ctx===ctx&&!req.translate&&manualLesson.thread===req.threadId)return await answerManualLesson(req,ctx);
   if(selected==='autonomous'){
    
@@ -503,7 +511,7 @@ async function gatedReview(ctx,task,answer,signal,inputSource){
  const fail=()=>{throw Error('unconfirmed_or_truncated_reply')};
  const check=()=>{guard(ctx);if(signal?.aborted||currentReviewModel()!==model||reviewApi().scope()!==ctx.account)throw Error('session_changed')};
  check();
- let adapter,revision='20270101-1840';
+ let adapter,revision='20270101-1850';
  if(gem){
   adapter=await window.GoldyGeminiAuth?.getAdapter?.(ctx.account);check();
   if(!adapter)throw Error('auth_required');
@@ -717,7 +725,13 @@ function wantsNext(value){
  ||/^(?:i (?:already )?(?:know|understand|can (?:say|read|pronounce))\b.*(?:next|move on)|我(?:已经|早就)?会读(?:了)?[啊呀呢。！! ]*)$/i.test(q);
 }
 function repetitionExercise(value){
- return /(?:复述|背诵|重复(?:一遍|老师|刚才|所讲|讲解)|跟读|照着.{0,15}(?:念|读|说)|描述.{0,16}(?:发音要点|嘴唇|舌头|声带)|用自己的话.{0,15}(?:刚讲|老师所讲|老师刚)|repeat (?:after|what|the teacher|the explanation)|recite|retell (?:the lesson|what)|describe.{0,30}(?:pronunciation detail|mouth position|vocal cords)|in your own words.{0,20}what (?:i|we|the teacher) just)/i.test(String(value||''));
+ return /(?:试一试刚讲的内容|试试刚讲的内容|用自己的话试一试|尝试运用刚刚学到的内容[。！!]?|try the point we just discussed|try what we just discussed|try the point in your own words|复述|背诵|重复(?:一遍|老师|刚才|所讲|讲解)|跟读|照着.{0,15}(?:念|读|说)|描述.{0,16}(?:发音要点|嘴唇|舌头|声带)|用自己的话.{0,15}(?:刚讲|老师所讲|老师刚)|repeat (?:after|what|the teacher|the explanation)|recite|retell (?:the lesson|what)|describe.{0,30}(?:pronunciation detail|mouth position|vocal cords)|in your own words.{0,20}what (?:i|we|the teacher) just)/i.test(String(value||''));
+}
+function staleReviewExercise(task){
+ const d=task?.dialogue;
+ return d?.protocol===4&&typeof d.exercise==='string'&&(
+  repetitionExercise(d.exercise)||/试一试刚讲的内容|试试刚讲的内容|try the point we just discussed|try what we just discussed/i.test(d.exercise)
+ );
 }
 function asksForHelp(value){
  const q=String(value||'').trim();
@@ -739,8 +753,8 @@ async function explainReview(ctx,task,req){
   const out=await adapter.send({text:prompt,uid:ctx.account,signal:req.signal});
   const explanation=geminiExplanationText(out?.text);
   if(local&&(!explanation.includes('/v/')||/评分|回答不完整|incomplete answer/i.test(explanation)))
-   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1840'};
-  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1840'};
+   result={ok:true,text:'词库发音讲解 · Pronunciation note\n'+local,sourceModel:'local-lexicon',rulesRevision:'20270101-1850'};
+  else result={ok:true,text:explanation,sourceModel:model,rulesRevision:'20270101-1850'};
  }else{
   if(!cloudGem?.selected()&&!await cloudGem?.resumeAuthorized(req.signal))throw Error('consent_required');
   guard(ctx);cloudGem.clear();
@@ -756,7 +770,7 @@ async function reframeReview(ctx,task,req,explanation=null){
  const seen=new Set([...(d.questions||[]),api.fingerprint(d.exercise)]);
  const seenZh=new Set([d.exercise,...(d.history||[]).map(h=>h.question)].filter(Boolean).map(q=>api.fingerprint(q.split('\n')[0])));
  const evidence=(d.history||[]).filter(h=>h.stage===d.stage&&['correct','more'].includes(h.grade)).slice(-5).map(h=>({answer:firstBytes(h.answer,130),feedback:firstBytes(h.feedback,180),grade:h.grade}));
- const prompt='You are the intelligent English teacher. The learner wants to move on or just got a clarification. Do not grade that request, repeat any lesson, or ask them to repeat your words. Give exactly one genuinely new concrete learner task, testing ONLY this stage and a remaining unverified skill, based on the question and confirmed evidence. If the learner says they can read the word, test meaning/spelling/recognition next; no oral articulation descriptions, no sentence construction before grammar instruction. Use a different simple situation, blank, recognition or application. Do not include the answer. No repetitive question. Output only JSON {"zh":"Chinese task","en":"matching English task"}. DATA '+JSON.stringify({word:task.word,stage:d.stage,goal:units[d.stage-1][2],step:d.step,learner:firstBytes(req.text,500),pastQuestion:firstBytes(d.exercise,350),lesson:firstBytes(d.text,650),confirmed:evidence,clarification:explanation?firstBytes(explanation.text,500):undefined});
+ const prompt='You are the intelligent English teacher. The learner wants to move on or just got a clarification. Do not grade that request, repeat any lesson, or ask them to repeat your words. Give exactly one genuinely new concrete learner task. Name the target word or give a specific clue if testing spelling, and ask a specific question with a clear required action and enough context to answer. Never give vague directions to try what was discussed or use your own words. Test ONLY this stage and a remaining unverified skill, based on the question and confirmed evidence. If the learner says they can read the word, test meaning/spelling/recognition next; no oral articulation descriptions, no sentence construction before grammar instruction. Use a different simple situation, blank, recognition or application. Do not include the answer. No repetitive question. Output only JSON {"zh":"Chinese task","en":"matching English task"}. DATA '+JSON.stringify({word:task.word,stage:d.stage,goal:units[d.stage-1][2],step:d.step,learner:firstBytes(req.text,500),pastQuestion:firstBytes(d.exercise,350),lesson:firstBytes(d.text,650),confirmed:evidence,clarification:explanation?firstBytes(explanation.text,500):undefined});
  let pair;
  const valid=a=>{
   const lines=goldyNaturalPairs([a],1);
@@ -788,7 +802,7 @@ async function reframeReview(ctx,task,req,explanation=null){
  if(!exercise)throw Error('review_activity_invalid');
  // Preserve scope, stage and previous answers; a changed question is not a passed assessment.
  const replyText=[explanation?.text,exercise].filter(Boolean).join('\n\n');
- return {ok:true,text:replyText,exercise,sourceModel:model,rulesRevision:'20270101-1840'};
+ return {ok:true,text:replyText,exercise,sourceModel:model,rulesRevision:'20270101-1850'};
 }
 async function answerReview(req,ctx){
  const active=dialogueReview;
@@ -797,7 +811,7 @@ async function answerReview(req,ctx){
  if(!task?.dialogue){pauseReview();return {ok:false,cloudFailure:true,text:cloudError('session_changed')}}
  if(pauseRequest(req.text)){pauseReview();renderReview();return {ok:true,text:t('稍后复习','Later')}}
  try{
-  if(task.dialogue.protocol===4&&wantsNext(req.text)&&!task.dialogue.savedGrade){
+  if(task.dialogue.protocol===4&&(staleReviewExercise(task)||wantsNext(req.text))&&!task.dialogue.savedGrade){
    const redirected=await reframeReview(ctx,task,req);
    if(dialogueReview!==active||req.signal?.aborted)throw Error('session_changed');
    const text=reviewApi().replaceExercise(task,redirected,false);
@@ -851,6 +865,15 @@ async function runReview(){
     const updated=api.advanceDialogue(task,result.reply,result.kind,result.interval,result.next,task.dialogue.savedGrade.answer);
     if(!updated)throw Error('session_changed');
     task=updated;reply=result.reply;
+   }else if(staleReviewExercise(task)){
+    // Previously saved invalid assessment: never play it back as the next task.
+    // Explicit Continue authorizes one fresh question; no lesson restart or grade.
+    const fresh=await reframeReview(ctx,task,{text:'请直接继续当前课程，换一道明确、具体的题，不要重复之前的讲解。',signal:ctx.cancel.signal});
+    const text=api.replaceExercise(task,fresh,false);
+    if(!text)throw Error('session_changed');
+    task=api.pending().find(t=>t.word===task.word&&t.cycle===task.cycle);
+    if(!task)throw Error('session_changed');
+    reply={...fresh,text};
    }else reply=task.lesson;
   }
   else{

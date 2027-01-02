@@ -3,3 +3,8 @@ body.classroom-road-body{margin:0;background:#fae5e9 url(v39-scene-coast-stairs.
 #classroom-road-status[hidden]{display:none}
 #classroom-road-status{margin:16px;padding:8px}
 .classroom-road-dialog{width:min(90vw,420px);max-width:calc(100vw - 24px);border:1.5px solid var(--goldy-edge,#b697cb);border-radius:26px;padding:18px;background:linear-gradient(145deg,#fffdf3,var(--goldy-light,#fff5fb));color:var(--goldy-deep,#8a61ac);text-align:center;box-shadow:0 7px 25px #4d31554d}.classroom-road-dialog::backdrop{background:#362f4855}.classroom-road-dialog h2{margin:0 0 8px;font-size:19px;overflow-wrap:anywhere}.classroom-road-dialog p{margin:0 0 14px;font-size:13px}.classroom-road-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.classroom-road-choices a,.classroom-road-dialog button{display:grid;place-items:center;min-height:48px;min-width:0;padding:8px 4px;border:1px solid var(--goldy-edge,#b697cb);border-radius:15px;background:white;color:inherit;text-decoration:none;font-weight:650;font-size:15px;overflow-wrap:anywhere;touch-action:manipulation}.classroom-road-dialog button{margin:12px auto 0;padding:5px 20px;font-weight:500;font-size:13px}
+
+/* Normal viewport selection overlay: original card and backdrop, original nav above both. */
+#classroom-road-dialog[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100% - var(--goldy-nav-space,50px) - env(safe-area-inset-top,0px) - 24px);overflow:auto;z-index:496}
+#classroom-road-scrim{display:none}
+body:has(#classroom-road-dialog[open]) #classroom-road-scrim{display:block;position:fixed;inset:0 0 var(--goldy-nav-space,50px);z-index:495;background:#362f4855}

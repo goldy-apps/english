@@ -134,7 +134,8 @@ html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match
 #training-view #journey .training-angel-image{position:relative;top:20px;z-index:2}
 #training-view #journey .training-current-label{z-index:5}
 
-/* The canonical 50px menu remains operable inside the native top-layer sheet. */
-#training-view[open]{box-sizing:border-box;scroll-padding-bottom:var(--goldy-nav-space,50px);background-attachment:scroll}
+/* Full-screen maps use the normal page viewport, not the native modal top layer. */
+#training-view[open]{position:fixed;inset:0;margin:0 auto;height:auto;max-height:none;max-width:100%;box-sizing:border-box;z-index:490;scroll-padding-bottom:var(--goldy-nav-space,50px);background-attachment:scroll;overscroll-behavior:contain}
+body:has(#training-view[open]){overflow:hidden}
 #training-view[open] .tv-mask,#training-view[open] .training-celebration{bottom:var(--goldy-nav-space,50px)}
 #training-view[open] .tv-study,#training-view[open] .tv-stats{padding-bottom:calc(var(--goldy-nav-space,50px) + 75px)}

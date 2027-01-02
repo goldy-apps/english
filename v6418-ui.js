@@ -61,9 +61,9 @@ function boot(){
   // An open attribute mutation records opening order, even for nested sheets.
   for(const m of records)if(m.type==='attributes'&&m.attributeName==='open'&&m.target.tagName==='DIALOG'){
    const i=openSheets.indexOf(m.target);if(i>=0)openSheets.splice(i,1);
-   if(m.target.open&&m.target.matches('#training-view,#classroom-road-dialog,.gws-dialog,.goldy-listen-dialog'))openSheets.push(m.target);
+   if(m.target.open&&m.target.matches('.gws-dialog,.goldy-listen-dialog'))openSheets.push(m.target);
   }
-  for(const sheet of document.querySelectorAll('dialog[open]:is(#training-view,#classroom-road-dialog,.gws-dialog,.goldy-listen-dialog)'))if(!openSheets.includes(sheet))openSheets.push(sheet);
+  for(const sheet of document.querySelectorAll('dialog[open]:is(.gws-dialog,.goldy-listen-dialog)'))if(!openSheets.includes(sheet))openSheets.push(sheet);
   for(let i=openSheets.length-1;i>=0;i--)if(!openSheets[i].isConnected||!openSheets[i].open)openSheets.splice(i,1);
   const target=openSheets.at(-1)||document.body;
   if(nav.parentNode!==target)target.append(nav);

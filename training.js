@@ -55,11 +55,12 @@ function guard(){if(valid())return true;if(owner!==null&&!revoked)invalidate();r
 for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(e,()=>{if(owner!==null&&!valid()&&!revoked)invalidate()});
 window.addEventListener('pagehide',close);
 sheet.addEventListener('cancel',close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){e.preventDefault();sheet.dispatchEvent(new Event('cancel',{cancelable:true}))}});
 function page(title,body){
  if(!guard())return false;
  clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();
  sheet.innerHTML='<header><button id="tv-back" aria-label="返回">‹</button><b>'+title+'</b></header>'+body;
- $('#tv-back').onclick=close;if(!sheet.open)sheet.showModal();sheet.scrollTop=0;return true
+ $('#tv-back').onclick=close;if(!sheet.open)sheet.show();sheet.scrollTop=0;return true
 }
 function stats(){
  if(!guard())return;

@@ -1,6 +1,6 @@
 (()=>{'use strict';
 // English owns the session, conversations and drafts. No Memory data/keys, business stores, copied Firebase credentials or simulated cloud actions.
-const ROUTES={gem:'english-gem.html',match:'word-match.html?training=1',class:'sentence-game.html',home:'index.html?view=me'};
+const ROUTES={gem:'english-gem.html',match:'word-match.html?training=1&map=1',class:'classroom-road.html',home:'index.html?view=me'};
 const shell=document.querySelector('.gem-shell'),dialog=document.getElementById('english-gem-settings'),body=document.getElementById('eg-settings-body');if(!shell||!dialog||!window.GoldyGem)return;
 const KEY='goldy.english.interface-language',GUESTKEY='goldy.english.gem.guest.v1';
 let session=null,version=0,mode='autonomous',cloudGem=null,busy=false,settingDestroy=null,settingsKind='overview',acquire=null;

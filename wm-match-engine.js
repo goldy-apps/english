@@ -231,8 +231,8 @@ class MatchGame {
   this.selected = null;
   if (!a) return {kind: 'noop'};
 
-  this.s.attempts++;
   if (!this.matching(a, b)) {
+   this.s.attempts++;
    const reviewWords = [...new Set([a.word, b.word])];
    reviewWords.forEach(word => this.queueReview(word));
    this.s.combo = 0;
@@ -242,24 +242,32 @@ class MatchGame {
 
   const english = a.lang === 'en' ? a : b;
   const word = english.word;
-  this.s.correct++;
-  if (!this.s.done.includes(word)) {
-   this.s.done.push(word);
-   this.s.pairs++;
+  // The revealed English tile stays marked through refresh and New Batch.
+  // Its hint was already counted as the wrong attempt; clearing it is not a
+  // second attempt or a learned word. The newly dealt review pair is independent.
+  const assisted = english.hintAssisted === true;
+  let bonus=0, rewardTier=0, base=0;
+  if (!assisted) {
+   this.s.attempts++;
+   this.s.correct++;
+   if (!this.s.done.includes(word)) {
+    this.s.done.push(word);
+    this.s.pairs++;
+   }
+   this.s.ordinary++;
+   this.s.combo++;
+   this.s.bestCombo = Math.max(this.s.bestCombo, this.s.combo);
+   bonus = ({10: 2, 20: 5, 30: 10})[this.s.combo] || 0;
+   rewardTier = ({10: 3, 20: 5, 30: 10})[this.s.combo] || 0;
+   base = 1;
+   this.s.score += base + bonus;
   }
   this.dropReviews(english);
   const other=a.lang==='zh'?a:b;if(other.word!==english.word)this.dropReviews(other);
-  this.s.ordinary++;
-  this.s.combo++;
-  this.s.bestCombo = Math.max(this.s.bestCombo, this.s.combo);
-  const bonus = ({10: 2, 20: 5, 30: 10})[this.s.combo] || 0;
-  const rewardTier = ({10: 3, 20: 5, 30: 10})[this.s.combo] || 0;
-  const base = 1;
-  this.s.score += base + bonus;
   const previous = this.s.board.map(tile => ({...tile}));
   const removed = [a.id, b.id];
   const newIds = this.collapse(removed);
-  return {kind: 'match', word, firstTarget: false, base, bonus, rewardTier,
+  return {kind: 'match', word, assisted, firstTarget: false, base, bonus, rewardTier,
    combo: this.s.combo, ids: removed, newIds, previous, finished: this.s.finished};
  }
 
@@ -283,8 +291,13 @@ class MatchGame {
   const ids = this.hint();
   if (!ids.length) return [];
   this.s.score -= 10;
+  this.s.attempts++;
+  this.s.combo = 0;
   const english = this.s.board.find(tile => ids.includes(tile.id) && tile.lang === 'en');
-  if (english) this.queueReview(english.word);
+  if (english) {
+   english.hintAssisted = true;
+   this.queueReview(english.word);
+  }
   return ids;
  }
 

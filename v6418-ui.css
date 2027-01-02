@@ -22,3 +22,11 @@ html body:is(.goldy-unified,[data-goldy-english-nav-host]) :is(#goldy-nav,[data-
 #picker #close-picker:focus-visible,.goldy-cal-wardrobe .goldy-cal-close:focus-visible{outline:none!important}
 #picker #close-picker:focus-visible::after,.goldy-cal-wardrobe .goldy-cal-close:focus-visible::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:24px;height:24px;border:1.5px solid #b178cf;border-radius:4px;pointer-events:none}
 
+
+/* Native modal sheets preserve the same global nav above the viewport edge. */
+body.goldy-unified dialog[open]:has(>#goldy-nav) > #goldy-nav{z-index:500!important}
+body.goldy-unified dialog[open]:is(.gws-dialog,.goldy-listen-dialog):has(>#goldy-nav){max-height:calc(100dvh - var(--goldy-nav-space,50px) - 28px - env(safe-area-inset-top,0px));scroll-padding-bottom:var(--goldy-nav-space,50px)}
+
+/* The existing on-screen English keyboard sits above the original menu, never on it. */
+body.goldy-unified:has(>#goldy-nav:not([hidden])) .wm-soft-keyboard{bottom:var(--goldy-nav-space,50px)!important}
+body.goldy-unified.wm-keyboard-open:has(>#goldy-nav:not([hidden])){padding-bottom:calc(255px + var(--goldy-nav-space,50px) + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:calc(255px + var(--goldy-nav-space,50px))}

@@ -328,8 +328,23 @@ excerptBtn.addEventListener('click',()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activeSpeakBtn===excerptBtn||preparedSpeakBtn===excerptBtn)stopSpeech();hideExcerpt()}});
 
 function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?我是\s*Goldy AI\s*协作大脑[。！!，,：:\s]*/i,'').replace(/no_local_model_configured/g,t('尚未配置本机语言模型','No local language model configured')).replace(/^\[(?:自主规则引擎|协作模式|双引擎协作|本机保存状态)[^\]\n]*\]\s*/,'').replace(/^你好呀！我是 JM（自主规则引擎运行中）。.*$/,'你好呀！今天想练习什么英语？')}
+// Strip only presentation marks from assistant text. Raw confirmed replies remain
+// in history for lesson-state matching; ordinary punctuation and learner text are untouched.
+function plainReply(text){
+ return String(text).split(/\r?\n/).map(line=>{
+  if(/^ {0,3}(?:`{3,}|~{3,})(?:[A-Za-z][\w+-]*)?[ \t]*$/.test(line)||/^ {0,3}(?:-{3,}|\*{3,})[ \t]*$/.test(line))return '';
+  if(/^[ \t]{0,3}#{1,6}[ \t]+/.test(line))line=line.replace(/^[ \t]{0,3}#{1,6}[ \t]+/,'').replace(/[ \t]+#{1,6}[ \t]*$/,'');
+  line=line.replace(/^[ \t]{0,8}[-+*•][ \t]+/,'');
+  // Paired emphasis is formatting; a lone grammar-error marker, word
+  // hyphen, cloze underline, phonetic slash, apostrophe, or maths operator is not.
+  return line.replace(/(^|[^A-Za-z0-9*_])(\*{3}|\*{2}|_{3}|_{2})(?=[^\s*_])(.*?[^\s*_])\2(?![A-Za-z0-9*_])/g,'$1$3')
+   .replace(/(^|[^\p{L}\p{N}*_])(\*|_)(?=\S)([^\n*_]*?[^\s*_])\2(?=$|[^\p{L}\p{N}*_])/gu,'$1$3')
+   .replace(/(^|[^`])`([^`\n]+)`(?=$|[^`])/g,'$1$2');
+ }).join('\n');
+}
+function displayedReply(text){return plainReply(cleanReply(text))}
 function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':sourceModel==='gemini-bound'?'Gemini':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
-function append(text,kind='',skipPersist=false,meta={engineMode},deferActions=false){if(kind!=='user'&&kind!=='note'&&kind!=='notice')text=cleanReply(text);
+function append(text,kind='',skipPersist=false,meta={engineMode},deferActions=false){const assistant=kind!=='user'&&kind!=='note'&&kind!=='notice';const stored=assistant?cleanReply(text):text;if(assistant)text=plainReply(stored);
   const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
   if(kind!=='user'&&kind!=='note'&&kind!=='notice'&&typeof document.createElement==='function'&&chat.appendChild){
@@ -349,7 +364,7 @@ function append(text,kind='',skipPersist=false,meta={engineMode},deferActions=fa
     chat.appendChild(p);
   }
   if(replyAnchor)keepReplyStart();else if(pin)scrollToLatest();else syncLatestButton();
-  if(!skipPersist)recordMsg(text,kind,meta);
+  if(!skipPersist)recordMsg(stored,kind,meta);
   return deferActions?p:(p.parentNode?.querySelector?.('[data-speak]')||null);
 }
 // Transient processing status, never stored or attributed as a model reply.
@@ -362,15 +377,15 @@ function hideProcessing(){if(!processingRow)return;const pin=nearChatEnd();proce
 // The existing providers return one confirmed full response. Reveal that response progressively,
 // without inventing streaming tokens, persisting an incomplete reply or changing the model.
 async function revealReply(text,meta={},signal,skipPersist=false,readAllowed=true){
- text=cleanReply(text);const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const stored=cleanReply(text);text=plainReply(stored);const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const anchor=nearChatEnd()||!!replyAnchor;hideProcessing();
  if(reduced||document.hidden||Array.from(text).length<30){
-  const button=append(text,'',skipPersist,meta);if(anchor)anchorReply(button?.closest('.gem-msg-wrap'));if(readAllowed)autoNarrate(button);return button;
+  const button=append(stored,'',skipPersist,meta);if(anchor)anchorReply(button?.closest('.gem-msg-wrap'));if(readAllowed)autoNarrate(button);return button;
  }
  const p=append('','',true,meta,true),wrap=p.parentNode,top=makeActBar(text);
  top.classList.add('gem-msg-actions-top');p.before(top);const button=top.querySelector('[data-speak]');
  if(anchor)anchorReply(wrap);
- if(!skipPersist)recordMsg(text,'',meta);
+ if(!skipPersist)recordMsg(stored,'',meta);
  wrap.setAttribute('aria-busy','true');
  const chars=Array.from(text),size=Math.max(6,Math.ceil(chars.length/110));let n=0,offset=0,started=false,next=0;
  button.addEventListener('click',()=>{started=true});
@@ -541,7 +556,7 @@ window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
   setReviewActive(active){if(active===true){primeAutoSpeak();showProcessing()}else hideProcessing();reviewLock=active===true;update()},
-  async reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===cleanReply(result.text)});if(existing)anchorReply(existing);autoNarrate(existing?.querySelector('[data-speak]'));return true}const identity=session;const meta={engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision};hideProcessing();const speak=replay?append(result.text,'',true,meta):await revealReply(result.text,meta);if(session!==identity)return false;if(replay){anchorReply(speak?.closest('.gem-msg-wrap'));autoNarrate(speak)}return true;},
+  async reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===displayedReply(result.text)});if(existing)anchorReply(existing);autoNarrate(existing?.querySelector('[data-speak]'));return true}const identity=session;const meta={engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision};hideProcessing();const speak=replay?append(result.text,'',true,meta):await revealReply(result.text,meta);if(session!==identity)return false;if(replay){anchorReply(speak?.closest('.gem-msg-wrap'));autoNarrate(speak)}return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);autoNarrate(speak)},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)autoNarrate(button)}},

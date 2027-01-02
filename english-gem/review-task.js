@@ -176,7 +176,7 @@ function saveGrade(task,grade){
 function reopenTeacherAnswer(task,answer,manual=false){
  const apply=d=>{
   const saved=d?.savedGrade;
-  if(!saved||!['wrong','more'].includes(saved.kind)||!String(answer||'').trim()||saved.answer===answer)return null;
+  if(!saved||!['wrong','more'].includes(saved.kind)||!String(answer||'').trim())return null;
   d.history=[...(d.history||[]),{stage:d.stage,step:d.step,grade:saved.kind,answer:bounded(saved.answer,400),question:d.exercise,feedback:bounded(saved.feedback,320)}];
   delete d.savedGrade;
   return true;

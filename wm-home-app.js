@@ -76,13 +76,20 @@ const skills=[
  {id:'reading',cn:'阅读',en:'Reading',ability:'Magic Awakening',abilityCn:'魔法唤醒',target:100,icon:'book'},
  {id:'writing',cn:'写作',en:'Writing',ability:'Guardian Halo',abilityCn:'守护之环',target:100,icon:'pencil'}
 ];
+// Group the existing skills visually; each keeps its own real records and route.
+const skillPairs=[
+ {id:'listening-reading',en:'Listening & Reading',cn:'听读',primary:'listening',members:['listening','reading']},
+ {id:'speaking-writing',en:'Speaking & Writing',cn:'说写',primary:'writing',members:['speaking','writing']}
+];
 function pteSummary(data,pending=false){
- return `<section class="section angel-skills"><div class="bilingual-head"><h2>English Skill Levels</h2></div><div class="pte-grid">${skills.map(s=>{
- const record=pending?null:window.WMPracticeAssessment?.summary(s.id);
- const score=record?record.score:0,mastered=record?record.mastered:0;
- const gap=Math.round(Math.max(0,100-score)*100)/100;
- return `<button type="button" data-route="${s.id}" ${pending?'disabled aria-disabled="true"':''} class="pte-card ${s.id}"><div class="pte-heading">${icon(s.icon)}<span><strong>${s.ability}</strong></span>${icon('chevron','pte-chevron')}</div><div class="skill-domain">${s.en}</div><div class="progress-track" role="progressbar" aria-label="${s.en} skill progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><span style="width:${score}%"></span></div><div class="pte-detail"><span>Current: ${pending?"—":score.toFixed(2)} / 100</span></div><div class="pte-detail"><strong>Target: 100</strong></div><div class="pte-detail"><span>Gap: ${pending?"—":gap.toFixed(2)}</span></div><div class="pte-detail skill-words"><span>${pending?"—":mastered.toLocaleString('en-US')} / 10,000 Words</span></div></button>`;
- }).join('')}</div></section>`;
+ const disabled=pending?'disabled aria-disabled="true"':'';
+ const member=s=>{
+  const record=pending?null:window.WMPracticeAssessment?.summary(s.id);
+  const score=record?record.score:0,mastered=record?record.mastered:0;
+  const gap=Math.round(Math.max(0,100-score)*100)/100;
+  return `<button type="button" data-route="${s.id}" ${disabled} class="pte-pair-skill ${s.id}"><div class="pte-heading">${icon(s.icon)}<span><strong>${s.ability}</strong></span>${icon('chevron','pte-chevron')}</div><div class="skill-domain">${s.en}</div><div class="progress-track" role="progressbar" aria-label="${s.en} skill progress" aria-valuemin="0" aria-valuemax="100" ${pending?'':'aria-valuenow="'+score+'"'}><span style="width:${score}%"></span></div><div class="pte-detail"><span>Current: ${pending?"—":score.toFixed(2)} / 100</span></div><div class="pte-detail"><strong>Target: 100</strong></div><div class="pte-detail"><span>Gap: ${pending?"—":gap.toFixed(2)}</span></div><div class="pte-detail skill-words"><span>${pending?"—":mastered.toLocaleString('en-US')} / 10,000 Words</span></div></button>`;
+ };
+ return `<section class="section angel-skills"><div class="bilingual-head"><h2>English Skill Levels</h2></div><div class="pte-grid">${skillPairs.map(pair=>`<div class="pte-card pte-paired ${pair.members[0]}" data-skill-pair="${pair.id}"><button class="pte-pair-title" type="button" data-route="${pair.primary}" ${disabled} aria-label="${pair.en} · ${pair.cn}"><span>${pair.en}<small>${pair.cn}</small></span>${icon('chevron','pte-chevron')}</button>${pair.members.map(id=>member(skills.find(s=>s.id===id))).join('')}</div>`).join('')}</div></section>`;
 }
 
 return {skills,pteSummary};

@@ -332,7 +332,7 @@ function cleanReply(text){return String(text).replace(/^(?:你好[！!，,\s]*)?
 // in history for lesson-state matching; ordinary punctuation and learner text are untouched.
 function plainReply(text){
  return String(text).split(/\r?\n/).map(line=>{
-  if(/^ {0,3}(?:`{3,}|~{3,})(?:[A-Za-z][\w+-]*)?[ \t]*$/.test(line)||/^ {0,3}(?:-{3,}|\*{3,})[ \t]*$/.test(line))return '';
+  if(/^ {0,3}(?:`{3,}|~{3,})(?:[A-Za-z][\w+-]*)?[ \t]*$/.test(line)||/^ {0,3}(?:-{3,}|\*{2,}|#{1,6})[ \t]*$/.test(line))return '';
   if(/^[ \t]{0,3}#{1,6}[ \t]+/.test(line))line=line.replace(/^[ \t]{0,3}#{1,6}[ \t]+/,'').replace(/[ \t]+#{1,6}[ \t]*$/,'');
   line=line.replace(/^[ \t]{0,8}[-+*•][ \t]+/,'');
   // Paired emphasis is formatting; a lone grammar-error marker, word
@@ -345,6 +345,7 @@ function plainReply(text){
 function displayedReply(text){return plainReply(cleanReply(text))}
 function author(mode,sourceModel,rulesRevision){const el=document.createElement('span');el.className='gem-author';el.textContent=sourceModel==='@cf/openai/gpt-oss-120b'&&/^\d{8}-\d{4}$/.test(rulesRevision||'')?'Gem · OpenAI gpt-oss-120b':sourceModel==='gemini-bound'?'Gemini':mode==='gemini-collab'?'Gemini':mode==='autonomous'?'Gem':t('历史回复 · 引擎未记录','Earlier reply · engine unknown');return el}
 function append(text,kind='',skipPersist=false,meta={engineMode},deferActions=false){const assistant=kind!=='user'&&kind!=='note'&&kind!=='notice';const stored=assistant?cleanReply(text):text;if(assistant)text=plainReply(stored);
+  if(assistant&&!deferActions&&!String(text||'').trim())return null;
   const pin=nearChatEnd();
   const p=document.createElement('p');p.className='gem-msg '+kind;p.textContent=text;
   if(kind!=='user'&&kind!=='note'&&kind!=='notice'&&typeof document.createElement==='function'&&chat.appendChild){
@@ -377,7 +378,7 @@ function hideProcessing(){if(!processingRow)return;const pin=nearChatEnd();proce
 // The existing providers return one confirmed full response. Reveal that response progressively,
 // without inventing streaming tokens, persisting an incomplete reply or changing the model.
 async function revealReply(text,meta={},signal,skipPersist=false,readAllowed=true){
- const stored=cleanReply(text);text=plainReply(stored);const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const stored=cleanReply(text);text=plainReply(stored);if(!text.trim())return null;const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const anchor=nearChatEnd()||!!replyAnchor;hideProcessing();
  if(reduced||document.hidden||Array.from(text).length<30){
   const button=append(stored,'',skipPersist,meta);if(anchor)anchorReply(button?.closest('.gem-msg-wrap'));if(readAllowed)autoNarrate(button);return button;
@@ -412,7 +413,7 @@ async function revealReply(text,meta={},signal,skipPersist=false,readAllowed=tru
   const visibility=()=>{if(document.hidden){n=chars.length-size;paint()}};
   signal?.addEventListener('abort',end,{once:true});document.addEventListener('visibilitychange',visibility);timer=setInterval(paint,30);paint();
  });
- if(signal?.aborted||!p.isConnected){if(started&&activeSpeakBtn===button)stopSpeech();return null}
+ if(signal?.aborted||!p.isConnected){if(started&&activeSpeakBtn===button)stopSpeech();if(p.isConnected&&!p.textContent.trim())wrap.remove();return null}
  p.textContent=text;wrap.removeAttribute('aria-busy');wrap.append(makeActBar(text,false,button));
  if(replyAnchor?.wrap===wrap)keepReplyStart();else syncLatestButton();
  if(readAllowed&&!started)autoNarrate(button); // busy/missing progressive path; one whole reply, no duplicate.
@@ -507,7 +508,7 @@ async function submit(voiceText=null,voiceEngine=null){
     const result=await provider.send({text,inputSource,translate:translateBefore,threadId:submittedThread,recentMessages,uid:identity.uid,sessionVersion:identity.version,signal:aborter.signal,confirm:async message=>{taskDetail=t('等待你确认…','Awaiting your confirmation…');syncEngine();return ask(message,[[t('确认执行','Confirm'),true],[t('取消','Cancel'),false]],aborter.signal)},onStatus:message=>{if(token===generation&&identity===session&&!aborter.signal.aborted){taskDetail=String(message);syncEngine()}},onState:name=>{if(token===generation&&identity===session&&!aborter.signal.aborted&&['thinking','work','reminder','chat'].includes(name))state(name)}});
     await userPaint;
     if(token!==generation||identity!==session||aborter.signal.aborted)return;
-    if(typeof result?.text!=='string'||!result.text.trim())throw Error('Invalid reply');
+    if(typeof result?.text!=='string'||!displayedReply(result.text).trim())throw Error('Invalid reply');
     if(result.cloudFailure===true){hideProcessing();notify(result.text,{reveal:true});return}
     const speak=await revealReply(result.text,{engineMode:submittedEngine,pendingAction:result.pendingAction,sourceModel:result.ok===true?result.sourceModel:undefined,rulesRevision:result.ok===true?result.rulesRevision:undefined},aborter.signal,false,result.ok!==false);if(token!==generation||identity!==session||aborter.signal.aborted)return;
     if(result.ok!==false&&submittedThread===conversationId){
@@ -556,7 +557,7 @@ window.GoldyGem=Object.freeze({
   version:2,
   notify,ask,reviewInvite,
   setReviewActive(active){if(active===true){primeAutoSpeak();showProcessing()}else hideProcessing();reviewLock=active===true;update()},
-  async reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!result.text.trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===displayedReply(result.text)});if(existing)anchorReply(existing);autoNarrate(existing?.querySelector('[data-speak]'));return true}const identity=session;const meta={engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision};hideProcessing();const speak=replay?append(result.text,'',true,meta):await revealReply(result.text,meta);if(session!==identity)return false;if(replay){anchorReply(speak?.closest('.gem-msg-wrap'));autoNarrate(speak)}return true;},
+  async reviewReply(result,{replay=false,skipDuplicate=false}={}){if(!session||storeInvalid||!['@cf/openai/gpt-oss-120b','gemini-bound','local-lexicon'].includes(result?.sourceModel)||typeof result.text!=='string'||!displayedReply(result.text).trim())return false;const last=activeThread()?.messages?.at(-1);if(skipDuplicate&&last?.kind==='assistant'&&last.text===result.text&&last.sourceModel===result.sourceModel){const existing=[...chat.querySelectorAll('.gem-msg-wrap')].reverse().find(w=>{const m=w.querySelector('.gem-msg:not(.user):not(.notice):not(.note)');return m?.textContent===displayedReply(result.text)});if(existing)anchorReply(existing);autoNarrate(existing?.querySelector('[data-speak]'));return true}const identity=session;const meta={engineMode:result.sourceModel==='gemini-bound'?'gemini-collab':'autonomous',sourceModel:result.sourceModel,rulesRevision:result.rulesRevision};hideProcessing();const speak=replay?append(result.text,'',true,meta):await revealReply(result.text,meta);if(session!==identity)return false;if(replay){anchorReply(speak?.closest('.gem-msg-wrap'));autoNarrate(speak)}return true;},
   canStartVoice:()=>!!session&&!!provider&&verifiedCaps.has('text')&&!storeInvalid&&!controller&&!switching&&!preparingSend&&!reviewLock,
   reminder(message){const speak=append(message);autoNarrate(speak)},
   setVoiceStatus(value){voiceStatus=value||'';update();if(!value&&pendingSpeak&&autoSpeak&&!window.GoldyGemInput?.isBusy?.()){const button=pendingSpeak;pendingSpeak=null;if(button.isConnected)autoNarrate(button)}},

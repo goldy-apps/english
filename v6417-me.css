@@ -113,3 +113,18 @@ body[data-goldy-english-me] #app .angel-skills>.bilingual-head>h2{transform:tran
 
 /* 20261215-1855: reduce the space between the skill heading and the four cards by 10px. */
 body[data-goldy-english-me] #app .angel-skills>.pte-grid{margin-top:-35px}
+
+
+/* Two vertical skill cards. Original four progress values and colours stay independent. */
+.angel-skills .pte-card.pte-paired{display:flex;flex-direction:column;gap:0;align-content:normal;align-items:stretch}
+.angel-skills .pte-pair-title,.angel-skills .pte-pair-skill{
+ appearance:none;border:0;background:transparent;box-shadow:none;margin:0;padding:0;
+ min-width:0;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;
+}
+.angel-skills .pte-pair-title{display:flex;align-items:center;gap:4px;padding:0 0 8px;font-weight:700;line-height:1.2;font-size:clamp(11px,3vw,16px)}
+.angel-skills .pte-pair-title span{flex:1;min-width:0;overflow-wrap:anywhere}
+.angel-skills .pte-pair-title small{display:block;font-size:11px;font-weight:500;line-height:1.2;margin-top:3px}
+.angel-skills .pte-pair-title .pte-chevron{flex:none}
+.angel-skills .pte-pair-skill{display:grid;grid-template-rows:36px 22px 14px repeat(4,auto);gap:9px;align-content:start}
+.angel-skills .pte-pair-skill+.pte-pair-skill{padding-top:10px;margin-top:10px;border-top:1px solid var(--me-edge,#dbe2eb)}
+.angel-skills .pte-paired :is(.pte-pair-title,.pte-pair-skill):disabled{cursor:default}

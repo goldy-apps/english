@@ -36,3 +36,9 @@
 .wm-study-list h2{margin:0 0 12px}.wm-study-list button{border:1px solid var(--goldy-edge,#c8a2da);border-radius:9px;background:#f6f0fa;color:inherit;padding:8px;margin:3px;font:inherit}
 .wm-study-list-row{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #e4d8ed}.wm-study-list-row span{flex:1;min-width:0;overflow-wrap:anywhere}
 #favorites-only,#study-favorites-only{display:none!important}
+
+/* Existing listening and reading options occupy the same four-column frame.
+   Reading controller retains its original options and question controls. */
+.wm-study-page #types[data-skill-paired] button{min-width:0}
+.wm-study-page #types[data-skill-paired] .paired-skill-caption{grid-column:1/-1;font-size:11px;line-height:1.2;font-weight:600;margin:0 2px;color:inherit}
+.wm-study-page[data-skill="reading"] #types[data-skill-paired] :is([data-paired-type],[data-paired-caption]){order:-1}

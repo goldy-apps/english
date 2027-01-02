@@ -83,7 +83,7 @@ window.WMErrorLedger = (() => {
     if (!aspect) return null;
     const source={course,aspect:course===2&&aspect==='letters'?'spelling':aspect,sourceId};
     return {...source,key:keyFor(source,'match',item.context),
-      channel: 'match', drawnPair: details.cards, item: {id: item.id, en: item.en, zh: item.zh,
+      channel: 'match', drawnPair: details.cards, ...(details.hint===true?{reason:'hint'}:{}), item: {id: item.id, en: item.en, zh: item.zh,
         context: item.sourceText||item.context, pairType: item.pairType, reviewOrigin: provenOrigin?undefined:item.reviewOrigin,
         reviewSourceCourse:provenOrigin?course:undefined,reviewSourceId:provenOrigin?sourceId:undefined}};
   }
@@ -129,7 +129,7 @@ window.WMErrorLedger = (() => {
       next[evidence.channel]++;
       next.streak = 0;
       next.lastAt = now;
-      next.wrongs = [...next.wrongs, {at:now, chosen:evidence.question?.chosen, cards:evidence.drawnPair}].slice(-5);
+      next.wrongs = [...next.wrongs, {at:now, chosen:evidence.question?.chosen, cards:evidence.drawnPair,...(evidence.reason==='hint'?{reason:'hint'}:{})}].slice(-5);
       if (evidence.channel==='match') next.matchEvidence=evidence;
       if (evidence.channel==='quiz' || !next.evidence?.question) next.evidence=evidence;
     }
@@ -229,5 +229,5 @@ window.WMErrorLedger = (() => {
   return {config, setThreshold, resolveItem, entries, reviewWord,
     recordQuiz(lesson, item, chosen) { return record(quizEvidence(lesson, item, chosen)); },
     recordQuizCorrect(lesson, item) { return record(quizEvidence(lesson, item), true); },
-    recordMatch(lesson, item, mode, details) { return record(matchEvidence(Number(lesson), item, details), mode === 'correct'); }};
+    recordMatch(lesson, item, mode, details) { return record(matchEvidence(Number(lesson), item, {...details,hint:mode==='hint'}), mode === 'correct'); }};
 })();

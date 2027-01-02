@@ -1,4 +1,4 @@
-#training-view{margin:auto;padding:0;width:min(100vw,480px);height:100dvh;max-width:100vw;max-height:100dvh;border:0;background:#fae5e9 url(v39-scene-coast-stairs.webp) center/cover fixed;overflow:auto;color:#34577b;font:15px/1.55 -apple-system,"PingFang SC",sans-serif;text-align:center}
+#training-view{margin:auto;padding:0;width:min(100vw,480px);border:0;background:#fae5e9 url(v39-scene-coast-stairs.webp) center/cover scroll;overflow:auto;color:#34577b;font:15px/1.55 -apple-system,"PingFang SC",sans-serif;text-align:center}
 #training-view *{box-sizing:border-box}
 #training-view header{position:sticky;top:0;background:#fffefaed;z-index:2;padding:calc(12px + env(safe-area-inset-top)) 0 12px;border-radius:0 0 28px 28px;box-shadow:0 4px #b6cadd80}
 #training-view :is(button,select,article,summary span){color:inherit;font:inherit;background:linear-gradient(140deg,#fffffff0,#e4eefbf5);border:1px solid #b3cbe0;border-radius:14px;padding:9px;cursor:pointer}
@@ -134,8 +134,32 @@ html[data-goldy-training-copies] body[data-goldy-english-surface="match"] #match
 #training-view #journey .training-angel-image{position:relative;top:20px;z-index:2}
 #training-view #journey .training-current-label{z-index:5}
 
-/* Full-screen maps use the normal page viewport, not the native modal top layer. */
-#training-view[open]{position:fixed;inset:0;margin:0 auto;height:auto;max-height:none;max-width:100%;box-sizing:border-box;z-index:490;scroll-padding-bottom:var(--goldy-nav-space,50px);background-attachment:scroll;overscroll-behavior:contain}
-body:has(#training-view[open]){overflow:hidden}
+/* GA-BUG-001: reuse the iPhone-confirmed English 1016 root/body/stage
+   structure (normal large standalone document, relative body, absolute
+   dynamic stage). No native dialog, fixed shell, guessed pixels or extra nav.
+   Scope strictly to the two actual training/classroom map/study surfaces. */
+html:has(body>#training-view[open]){
+ position:static!important;height:100%;min-height:100dvh;overflow-x:clip;
+ overflow-y:auto!important;overscroll-behavior:none;
+ background:#fae5e9 url(v39-scene-coast-stairs.webp) center top/cover scroll no-repeat!important;
+}
+body:has(>#training-view[open]){
+ position:relative!important;inset:auto!important;display:block;
+ height:auto!important;min-height:100dvh;margin:0!important;padding:0!important;
+ overflow:visible!important;background:transparent!important;
+}
+html[data-goldy-map-standalone]:has(body>#training-view[open]),
+html[data-goldy-map-standalone] body:has(>#training-view[open]){
+ min-height:100lvh!important;
+}
+#training-view:not([open]){display:none!important}
+#training-view[open]{
+ position:absolute;inset:0 0 auto;margin:0 auto;width:min(100%,480px);
+ height:100dvh;min-height:0;max-height:none;max-width:100%;
+ transform:none;box-sizing:border-box;z-index:490;
+ scroll-padding-bottom:var(--goldy-nav-space,50px);background-attachment:scroll;overscroll-behavior:contain;
+}
+body:has(>#training-view[open])>#match-game{visibility:hidden;pointer-events:none}
+
 #training-view[open] .tv-mask,#training-view[open] .training-celebration{bottom:var(--goldy-nav-space,50px)}
 #training-view[open] .tv-study,#training-view[open] .tv-stats{padding-bottom:calc(var(--goldy-nav-space,50px) + 75px)}

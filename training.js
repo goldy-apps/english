@@ -42,25 +42,28 @@ function unlocked(n){return valid()&&Number.isInteger(n)&&n>=1&&n<=maxUnlocked()
 const lockSVG='<svg class="training-stage-lock" viewBox="0 0 48 52" aria-hidden="true"><path d="M12 23V16a12 12 0 0 1 24 0v7" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="3" y="18" width="42" height="31" rx="6" fill="currentColor"/></svg>';
 function mark(id){if(!valid()||!Object.hasOwn(words,id)||progress.first[id])return false;progress.first[id]=Date.now();if(!save()){if(progress)delete progress.first[id];return false}return true}
 function star(id){if(!valid()||!Object.hasOwn(words,id))return false;const prior=progress.stars[id];progress.stars[id]=true;if(!save()){if(progress){if(prior===undefined)delete progress.stars[id];else progress.stars[id]=prior}return false}return true}
-const sheet=document.createElement('dialog');sheet.id='training-view';document.body.append(sheet);
+const sheet=document.createElement('section');sheet.id='training-view';sheet.setAttribute('aria-label','Training');document.body.append(sheet);
+// GA-BUG-001: map is a normal page stage, not a native dialog or viewport-fixed shell.
+const sheetOpen=()=>sheet.hasAttribute('open');
+document.documentElement.toggleAttribute('data-goldy-map-standalone',navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const $=s=>sheet.querySelector(s);
 let timer,sleep,seq=0,active=1,go,voice=null,onStop=null,mapObserver=null,unlockTimer=null,trainingTransition=false;
 function stop(){seq++;clearTimeout(timer);voice?.cancelNext?.();voice?.stop?.();onStop?.();}
 function disposeVoice(){stop();voice?.destroy?.();voice=null;onStop=null;}
 function closeSettings(){for(const d of document.querySelectorAll?.('.goldy-listen-dialog[open]')||[])d.close();}
 function clearRoadActor(){for(const img of sheet.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img)}
-function close(){clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();if(sheet.open)sheet.close()}
+function close(){clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();if(sheetOpen())sheet.removeAttribute('open')}
 function invalidate(){revoked=true;close();sheet.replaceChildren();progress=null;}
 function guard(){if(valid())return true;if(owner!==null&&!revoked)invalidate();return false;}
 for(const e of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow'])window.addEventListener(e,()=>{if(owner!==null&&!valid()&&!revoked)invalidate()});
 window.addEventListener('pagehide',close);
 sheet.addEventListener('cancel',close);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){e.preventDefault();sheet.dispatchEvent(new Event('cancel',{cancelable:true}))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen()&&!document.querySelector('dialog:modal')){e.preventDefault();sheet.dispatchEvent(new Event('cancel',{cancelable:true}))}});
 function page(title,body){
  if(!guard())return false;
  clearTimeout(unlockTimer);unlockTimer=null;trainingTransition=false;mapObserver?.disconnect();mapObserver=null;clearRoadActor();disposeVoice();clearTimeout(sleep);closeSettings();
  sheet.innerHTML='<header><button id="tv-back" aria-label="返回">‹</button><b>'+title+'</b></header>'+body;
- $('#tv-back').onclick=close;if(!sheet.open)sheet.show();sheet.scrollTop=0;return true
+ $('#tv-back').onclick=close;if(!sheetOpen())sheet.setAttribute('open','');sheet.scrollTop=0;return true
 }
 function stats(){
  if(!guard())return;
@@ -83,7 +86,7 @@ function trainingVine(journey){
  root.setAttribute('preserveAspectRatio','none');journey.prepend(root);
  function svg(tag,attrs){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node}
  function draw(){
-  if(!sheet.open||!journey.isConnected||!journey.clientWidth)return;
+  if(!sheetOpen()||!journey.isConnected||!journey.clientWidth)return;
   const scale=600/journey.clientWidth,rect=journey.getBoundingClientRect(),rows=[...journey.querySelectorAll('details>summary')].map((s,i)=>({top:(s.getBoundingClientRect().top-rect.top)*scale,height:s.offsetHeight*scale,side:i%2? -1:1}));
   if(!rows.length)return;
   const bottom=rows.at(-1).top+rows.at(-1).height;
@@ -170,9 +173,9 @@ function finish(n,newlyUnlocked=false){
   const target=sheet.querySelector('[data-training-level="'+next+'"]');
   if(!target){if(guard()&&unlocked(next)){close();go(next)}return}
   let started=false;
-  function enter(){if(started||!guard()||!sheet.open||!target.isConnected||!unlocked(next))return;started=true;close();go(next)}
+  function enter(){if(started||!guard()||!sheetOpen()||!target.isConnected||!unlocked(next))return;started=true;close();go(next)}
   requestAnimationFrame(()=>{
-   if(!guard()||!sheet.open||!target.isConnected)return;
+   if(!guard()||!sheetOpen()||!target.isConnected)return;
    target.scrollIntoView({block:'nearest'});
    if(newlyUnlocked){
     const breakLock=document.createElement('i');breakLock.className='training-break-lock';breakLock.setAttribute('aria-hidden','true');
@@ -301,7 +304,7 @@ function learn(n){
  function finishSleep(){if(!guard())return;stop();deadline=0;$('#sleep').value='0';$('#sleep').dispatchEvent(new Event('goldy-listening-refresh'));$('#timer-status').textContent='Timer ended · 定时已停止';status('Timer ended · 定时已停止')}
  $('#sleep').onchange=e=>{if(!guard())return;clearTimeout(sleep);const mins=+e.target.value;deadline=mins?Date.now()+mins*60000:0;$('#timer-status').textContent=mins?'After '+mins+' min · '+mins+' 分钟后停止':'';if(mins)sleep=setTimeout(finishSleep,mins*60000)};
  window.GoldyListeningControls?.mount(sheet);
- onStop=()=>{running=false;paused=false;segmentActive=false;clearTimeout(answerTimer);if(valid()&&sheet.open)transport()};
+ onStop=()=>{running=false;paused=false;segmentActive=false;clearTimeout(answerTimer);if(valid()&&sheetOpen())transport()};
  async function play(){
   if(!guard())return;
   if(!voice){status('Microsoft voice unavailable · 微软朗读不可用');return}
@@ -355,8 +358,8 @@ function openLanding(){
  go=level=>{if(guard()&&unlocked(level))location.href='word-match.html?training=1&level='+encodeURIComponent(level)};
  const back=()=>{close();try{const source=new URL(document.referrer);if(!requested&&source.origin===location.origin&&source.href!==location.href&&history.length>1){history.back();return}}catch{}location.href='english-gem.html'};
  // Existing modal map, same level ranges, locks, completion and selection.
- map(n);if(!sheet.open)return false;
- $('#tv-back').onclick=back;if(!sheet.dataset.landing){sheet.dataset.landing='1';sheet.addEventListener('cancel',e=>{e.preventDefault();back()});window.addEventListener('pageshow',e=>{if(e.persisted&&guard()&&!sheet.open)openLanding()})}
+ map(n);if(!sheetOpen())return false;
+ $('#tv-back').onclick=back;if(!sheet.dataset.landing){sheet.dataset.landing='1';sheet.addEventListener('cancel',e=>{e.preventDefault();back()});window.addEventListener('pageshow',e=>{if(e.persisted&&guard()&&!sheetOpen())openLanding()})}
  return true;
 }
 function numbers(n){

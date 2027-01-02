@@ -27,7 +27,7 @@
   const page = location.pathname.split('/').pop() || 'index.html';
   const passive = ['index.html', 'legacy-home.html', 'learning-stats.html', 'training-words.html'].includes(page);
   let valid = true;
-  let netState = account ? 'connecting' : 'guest';
+  let netState = account || identityBarrier ? 'connecting' : 'guest';
   let firebase, connecting, cloud, unsub, retryTimer, flushTimer, authorizedUser = null;
   let flushing = false;
   let refreshPending = false;
@@ -47,6 +47,16 @@
   const persist = (key, record) => raw.setItem(storagePrefix + key, JSON.stringify(record));
   const accountKeys = () => nativeKeys().filter(key => key.startsWith(storagePrefix))
     .map(key => key.slice(storagePrefix.length)).filter(isKey);
+  // A fresh device must complete the first verified server snapshot before any
+  // learning UI can read or write defaults. Previously verified local saves remain usable offline.
+  const restoreKey = account ? storagePrefix + 'restore-confirmed-v1' : null;
+  const pendingRestoreKey = account ? storagePrefix + 'restore-pending-v1' : null;
+  let accountDataReady = !account || !identityBarrier || raw.getItem(restoreKey) === '1' ||
+    (!raw.getItem(pendingRestoreKey) && accountKeys().some(key => {
+      const saved = getRecord(key);
+      return saved.value !== null && Number.isSafeInteger(saved.revision) && saved.revision > 0;
+    }));
+  let restoreTimer, snapshotQueue = Promise.resolve();
   const hydrateAccount = () => {
     if (!account) return;
     for (const key of accountKeys()) {
@@ -55,7 +65,7 @@
     }
   };
   if (!identityBarrier) hydrateAccount();
-  const identityReady = () => valid && identitySettled && scope() === account &&
+  const identityReady = () => valid && identitySettled && accountDataReady && scope() === account &&
     (account ? firebase?.auth.currentUser?.uid === account && authorizedUser?.uid === account : firebase?.auth?.currentUser == null && authorizedUser == null);
 
   function status(next) {
@@ -63,6 +73,17 @@
     window.dispatchEvent(new Event('goldy-learning-sync-status'));
   }
 
+  // Only ends the indefinite loading indication, never cancels a valid late response,
+  // silently logs out, or creates a new limit on usage.
+  function watchRestore() {
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => {
+      if (valid && (!identitySettled || (account && (!receivedServer || !accountDataReady)))) {
+        status(navigator.onLine ? 'error' : 'offline');
+      }
+    }, 20000);
+  }
+  function stopRestoreWatch() { clearTimeout(restoreTimer); }
   function notice(message = '已同步其他设备的进度 · 点击刷新') {
     refreshPending = true;
     if (!document.body || document.getElementById('goldy-sync-refresh')) return;
@@ -77,6 +98,11 @@
 
   function updateView(key, value) {
     if (value === (view.get(key) ?? null)) return;
+    if (!accountDataReady) {
+      if (value === null) view.delete(key);
+      else view.set(key, value);
+      return;
+    }
     if (!passive) {
       notice();
       return;
@@ -101,6 +127,7 @@
     unsub?.();
     clearTimeout(flushTimer);
     clearTimeout(retryTimer);
+    stopRestoreWatch();
     if (uid) {
       raw.setItem(sequesterKey, '1');
       raw.setItem(activeKey, uid);
@@ -232,9 +259,22 @@
   function installRemote(key, entry) {
     if (!authorized()) return;
     const saved = getRecord(key);
+    if (!accountDataReady && saved.dirty && saved.revision === 0 && !saved.flight && entry.revision > 0) {
+      // An old-version device could have queued defaults before its first
+      // snapshot. Reconcile uncommitted data using the original import merge:
+      // an empty default cannot mask or replace the restored cloud progress.
+      // Do not alter a previously issued flight or its receipt.
+      const value = mergeSave(key, saved.base ?? null, saved.value, entry.value, true);
+      const dirty = value !== entry.value;
+      persist(key, {...saved, value, revision:entry.revision, base:entry.value, dirty, importing:false});
+      return;
+    }
     if (saved.dirty || saved.flight || saved.revision >= entry.revision) return;
     persist(key, {value: entry.value, revision: entry.revision, dirty: false});
-    updateView(key, entry.value);
+    if (!accountDataReady) {
+      if (entry.value === null) view.delete(key);
+      else view.set(key, entry.value);
+    } else updateView(key, entry.value);
   }
 
   async function applyRemote(entry) {
@@ -247,20 +287,57 @@
   async function remoteSnapshot(entries) {
     if (!authorized()) return;
     try {
-      receivedServer = true;
-      retryDelay = 3000;
+      // Do not mark the first restored account as ready until every remote chunk
+      // is present. Stage the reads first, so a failed chunk cannot create a
+      // partially restored local account that could later be mistaken for a full one.
+      const fresh = !accountDataReady;
+      const staged = [];
       for (const entry of entries) {
+        if (!authorized()) return;
         if (!isKey(entry.key)) continue;
         if ((latestHeads.get(entry.key)?.revision ?? 0) <= entry.revision) latestHeads.set(entry.key, entry);
-        await applyRemote(latestHeads.get(entry.key));
+        const head = latestHeads.get(entry.key);
+        if (fresh) {
+          staged.push(head.chunks ? await cloud.load(head.key) : head);
+        } else await applyRemote(head);
       }
       if (!authorized()) return;
+      if (fresh) {
+        raw.setItem(pendingRestoreKey, '1');
+        for (const entry of staged) installRemote(entry.key, entry);
+        hydrateAccount();
+      }
+      receivedServer = true;
+      retryDelay = 3000;
+      finishRestore();
+      if (!accountDataReady) watchRestore();
       if (accountKeys().some(key => getRecord(key).dirty)) scheduleFlush();
       else status('synced');
     } catch (error) {
       errorState(error);
-      retry(() => void remoteSnapshot(entries));
+      retry(() => queueSnapshot(entries));
     }
+  }
+
+  function finishRestore() {
+    if (!authorized() || !receivedServer) return;
+    // A flight may already have reached the server. Let its existing receipt
+    // path resolve before exposing fresh-device state; never rewrite its bytes.
+    if (!accountDataReady && accountKeys().some(key => {
+      const saved = getRecord(key);
+      return saved.dirty && saved.flight;
+    })) return;
+    if (raw.getItem(restoreKey) !== '1') raw.setItem(restoreKey, '1');
+    if (raw.getItem(pendingRestoreKey)) raw.removeItem(pendingRestoreKey);
+    stopRestoreWatch();
+    if (!accountDataReady) {
+      hydrateAccount();
+      accountDataReady = true;
+      if (identityBarrier) window.dispatchEvent(new Event('goldy-learning-identity-ready'));
+    }
+  }
+  function queueSnapshot(entries) {
+    snapshotQueue = snapshotQueue.then(() => remoteSnapshot(entries)).catch(errorState);
   }
 
   async function sendPending() {
@@ -300,6 +377,7 @@
       if (navigator.locks) await navigator.locks.request(storagePrefix, sendPending);
       else await sendPending();
       if (authorized()) {
+        finishRestore();
         retryDelay = 3000;
         const dirty = accountKeys().some(key => getRecord(key).dirty);
         status(!navigator.onLine ? 'offline' : dirty ? 'pending' : 'synced');
@@ -316,14 +394,16 @@
   async function openCloud() {
     if (!authorized() || openingCloud || unsub) return;
     openingCloud = true;
+    watchRestore();
     try {
       const {learningCloud} = await import('./goldy-firestore.js?v=20261202-1955');
       if (!authorized()) return;
       cloud = learningCloud(firebase.app, account);
-      unsub = cloud.listen(entries => void remoteSnapshot(entries), error => {
+      unsub = cloud.listen(queueSnapshot, error => {
         unsub?.();
         unsub = undefined;
         receivedServer = false;
+        stopRestoreWatch();
         errorState(error);
         retry(() => void openCloud());
       });
@@ -339,6 +419,7 @@
   async function connect() {
     if (firebase) return firebase;
     if (connecting) return connecting;
+    watchRestore();
     connecting = (async () => {
       try {
         const [{firebaseConfig,goldyFirebaseAppName}, {initializeApp, getApps}, sdk] = await Promise.all([
@@ -356,20 +437,22 @@
           authorizedUser = user;
           if ((user?.uid || '') !== account) {identitySettled = false; changeAccount(user?.uid || '');}
           else {
-            if (identityBarrier && !identitySettled) hydrateAccount();
+            if (identityBarrier && !identitySettled && accountDataReady) hydrateAccount();
             identitySettled = true;
+            if (!user) {stopRestoreWatch();status('guest');}
             if (identityBarrier) window.dispatchEvent(new Event('goldy-learning-identity-ready'));
           }
-          if (user && (identityBarrier ? identityReady() : user.uid === account)) {
+          if (user && authorized() && !unsub && !openingCloud) {
             status(navigator.onLine ? 'connecting' : 'offline');
             void openCloud();
           }
         };
-        sdk.onAuthStateChanged(auth,onUser);
+        sdk.onAuthStateChanged(auth,onUser,error=>{ stopRestoreWatch(); errorState(error); });
         window.addEventListener('goldy:account-settled',()=>onUser(auth.currentUser));
         return firebase;
       } catch (error) {
         moduleLoadFailed ||= error instanceof TypeError;
+        stopRestoreWatch();
         errorState(error);
         retry(() => { void connect().catch(() => {}); });
         throw error;
@@ -430,6 +513,7 @@
       valid = false;
       if(identityBarrier)window.dispatchEvent(new Event('goldy-learning-identity-ready'));
       unsub?.();
+      stopRestoreWatch();
       reloadPage();
     } else if (account && valid && (!identityBarrier || identityReady()) && event.key?.startsWith(storagePrefix)) {
       const key = event.key.slice(storagePrefix.length);
@@ -459,7 +543,7 @@
     isCurrentAccount: uid => valid && Boolean(uid) && uid === account && uid === scope() && (!identityBarrier || identityReady()),
     state: () => netState,
     exportOwnedLearningBackup(){
-      if(!authorized())throw Error('Verified current learning account required');
+      if(!authorized()||(identityBarrier&&!identityReady()))throw Error('Verified current learning account required');
       const records=Object.create(null);for(const [key,value] of view)if(isKey(key)&&typeof value==='string')records[key]=value;
       if(!authorized())throw Error('Account changed');
       return {format:'goldy.english.learning-backup.v1',createdAt:new Date().toISOString(),records};

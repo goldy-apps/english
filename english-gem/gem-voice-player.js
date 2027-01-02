@@ -108,22 +108,33 @@
    }).catch(error=>({error}));
    queue.next={index,promise};return promise;
   }
-  async start(items,{privacy='private',rate=1,title='Goldy Apps'}={}){
+  async start(items,{privacy='private',rate=1,title='Goldy Apps',progressive=false}={}){
    this.readingRate=rate;
    // Existing public narration and background/cache semantics outside Gem are unchanged.
    if(privacy==='public')return super.start(items,{privacy,rate,title});
    if(this.session||this.url)this.stop();
    if(!items.length){this.stop();return}
    if(!this.privateProvider){this.stop();this.onError(Error('Private voice provider unavailable'));return}
-   const session=new AbortController(),queue={session,items:items.slice(),index:-1,next:null,rate,title,advancing:false,blob:null,narrationResuming:false};
+   const session=new AbortController(),queue={session,items:items.slice(),index:-1,next:null,rate,title,advancing:false,blob:null,narrationResuming:false,open:progressive,waiting:false};
    this.session=session;this.queue=queue;this.set('loading');
    await this.advance();
+  }
+  appendProgressive(items){
+   const q=this.queue;if(!q?.open||q.session.signal.aborted||!Array.isArray(items)||!items.length)return false;
+   q.items.push(...items);
+   if(q.waiting){q.waiting=false;void this.advance()}
+   else if(this.state==='playing'&&q.index+1<q.items.length)void this.load(q,q.index+1);
+   return true;
+  }
+  finishProgressive(){
+   const q=this.queue;if(!q?.open)return;q.open=false;
+   if(q.waiting){q.waiting=false;this.stop()}
   }
   async advance(){
    const queue=this.queue;if(!queue||queue.advancing||this.session!==queue.session)return;
    queue.advancing=true;
    const i=queue.index+1;
-   if(i>=queue.items.length){this.stop();return}
+   if(i>=queue.items.length){queue.advancing=false;if(queue.open){queue.waiting=true;this.set('loading');return}this.stop();return}
    try{
     this.set('loading');
     const result=await this.load(queue,i);

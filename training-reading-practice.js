@@ -113,7 +113,7 @@ function mountTrainingSelectors(){
   const unlocked=maxUnlocked(),group=GoldyTrainingAccess.group(Number(stage.id));
   g.replaceChildren(...Array.from({length:8},(_,i)=>{const o=new Option('Level '+(i+1),i+1,false,i+1===group);o.disabled=R[i]+1>unlocked;return o}));
   n.replaceChildren(...lib.stages.slice(R[group-1],R[group]).map(st=>{const o=new Option(st.zh,st.id,false,st.id===stage.id);o.disabled=Number(st.id)>unlocked;return o}));
-  challenge.disabled=Number(stage.id)>unlocked;
+  challenge.disabled=Number(stage.id)>unlocked;const back=document.querySelector('.header .back');if(back)back.href='word-match.html?training=1&map=1&level='+encodeURIComponent(stage.id);
  }
  g.onchange=()=>{if(!live())return;const target=R[Number(g.value)-1]+1;if(target>maxUnlocked()){fill();return}persist();stage=lib.byId[String(target)];favoritesOnly=filters[filterKey()]===true;index=restoreIndex();fill();draw()};
  challenge.onclick=()=>{if(!live()||Number(stage.id)>maxUnlocked())return;persist();stop();location.href='word-match.html?training=1&level='+encodeURIComponent(stage.id)+'&v=20261230-1545'};

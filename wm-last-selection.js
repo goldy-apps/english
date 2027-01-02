@@ -7,7 +7,7 @@
  const get=()=>{if(!ready())return null;try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
  const clean=o=>Object.fromEntries(fields.filter(k=>o[k]!==undefined&&o[k]!==null&&String(o[k])!=='').map(k=>[k,String(o[k])]));
  function save(values){if(!ready())return;const next=clean(values),old=get();if(!next.level)return;if(old&&fields.every(k=>(old[k]||'')===(next[k]||'')))return;try{localStorage.setItem(key,JSON.stringify({...next,at:Math.max(Date.now(),Number(old?.at||0)+1)}))}catch{}}
- const url=new URL(location.href),params=url.searchParams,explicit=params.has('level')||params.has('nounPart')||params.has('stage')||(params.has('type')&&!['listening','speaking','reading','writing'].includes(module))||params.has('practice')||params.has('lesson')||params.has('from')||params.has('choose')||!!url.hash;
+ const url=new URL(location.href),params=url.searchParams,explicit=params.has('level')||params.has('nounPart')||params.has('stage')||(params.has('type')&&!['listening','speaking','reading','writing'].includes(module))||params.has('practice')||params.has('lesson')||params.has('from')||params.has('choose')||params.get('map')==='1'||!!url.hash;
  const original=url.pathname+url.search+url.hash;let applied=false,derived=false;
  function restore(){
  if(!ready()){if(derived){history.replaceState(history.state,'',original);derived=false;}applied=false;return;}

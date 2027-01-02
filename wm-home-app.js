@@ -273,7 +273,7 @@ function globalAccountReturn(){
  try{
   const url=new URL(value,location.origin);
   const appRoot=new URL('./',location.href);
-  const allowed=new Set(['index.html','english-gem.html','word-match.html','sentence-game.html','assessment.html','course-guide.html','walkman.html','speaking-study.html','reading-study.html','writing-study.html','growth-road.html','learning-stats.html','level-road.html','level-activities.html']);
+  const allowed=new Set(['index.html','english-gem.html','word-match.html','sentence-game.html','assessment.html','course-guide.html','walkman.html','speaking-study.html','reading-study.html','writing-study.html','growth-road.html','learning-stats.html','level-road.html','level-activities.html','classroom-road.html']);
   const file=url.pathname.slice(appRoot.pathname.length);
   return url.origin===location.origin&&url.pathname.startsWith(appRoot.pathname)&&(file===''||allowed.has(file))?url.href:null;
  }catch{return null;}

@@ -31,7 +31,7 @@ function trainingVine(journey){
  root.setAttribute('preserveAspectRatio','none');journey.prepend(root);
  function svg(tag,attrs){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node}
  function draw(){
-  if(!sheet.open||!journey.isConnected||!journey.clientWidth)return;
+  if(!sheetOpen()||!journey.isConnected||!journey.clientWidth)return;
   const scale=600/journey.clientWidth,rect=journey.getBoundingClientRect(),rows=[...journey.querySelectorAll('details>summary')].map((s,i)=>({top:(s.getBoundingClientRect().top-rect.top)*scale,height:s.offsetHeight*scale,side:i%2? -1:1}));
   if(!rows.length)return;
   const bottom=rows.at(-1).top+rows.at(-1).height;
@@ -65,10 +65,12 @@ function trainingActor(summary,n){
  const sub=document.createElement('small');sub.textContent='正在这里学习';caption.append(sub);host.append(img,caption);summary.append(host);
 }
 
+const sheetOpen=()=>sheet.hasAttribute('open');
+document.documentElement.toggleAttribute('data-goldy-map-standalone',navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 function render(){
  if(dialog.open)dialog.close();
  const keepScroll=sheet.scrollTop;
- if(!sheet.open)sheet.show();
+ if(!sheetOpen())sheet.setAttribute('open','');
  mapObserver?.disconnect();
  for(const img of track.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img);
  track.replaceChildren();
@@ -101,5 +103,5 @@ function render(){
  else sheet.scrollTop=keepScroll;
 }
 function back(){try{const r=new URL(document.referrer);if(r.origin===location.origin&&r.href!==location.href&&r.searchParams.get('from')!=='classroom-map'&&history.length>1){history.back();return}}catch{}location.href='english-gem.html'}
-const scrim=document.createElement('div');scrim.id='classroom-road-scrim';scrim.setAttribute('aria-hidden','true');document.body.append(scrim);scrim.onclick=()=>dialog.close();document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open){e.preventDefault();dialog.close()}else if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){e.preventDefault();back()}});dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.querySelector('#tv-back').onclick=back;sheet.addEventListener('cancel',e=>{e.preventDefault();back()});for(const name of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow','storage','wm-assessment-updated'])window.addEventListener(name,render);render();
+const scrim=document.createElement('div');scrim.id='classroom-road-scrim';scrim.setAttribute('aria-hidden','true');document.body.append(scrim);scrim.onclick=()=>dialog.close();document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open){e.preventDefault();dialog.close()}else if(e.key==='Escape'&&sheetOpen()&&!document.querySelector('dialog:modal')){e.preventDefault();back()}});dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.querySelector('#tv-back').onclick=back;sheet.addEventListener('cancel',e=>{e.preventDefault();back()});for(const name of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow','storage','wm-assessment-updated'])window.addEventListener(name,render);render();
 })();

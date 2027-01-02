@@ -8,7 +8,7 @@ function firstFormal(){const lesson=window.WMA1Lesson,s=read(lesson.id+':classif
 const qs=[['letters','请选择元音字母'],['sounds','请选择元音音素'],['words','请选择以元音音素开头的单词']];return qs.every(([id,title])=>lesson[id].every(item=>s[id]?.includes(item.id)&&s.verifiedQuestions[id]?.[item.id]===JSON.stringify([title,item.kind,item.en,item.ipa,item.group])))&&(!!s.__goldyReplay||!WMQuizReview.outstanding('1'))}
 function complete(e){if(!ready()||!window.WMQuizReview?.inspect)return null;try{return WMQuizReview.inspect(()=>{const n=e.number;if(n===1001)return window.WMGettingStarted?.complete?.()??null;if(n===1002)return window.WMCourseGuideData?.complete?.()??null;if(n===1)return firstFormal();if(n===2)return window.WMA1Lesson2Quiz?.complete?.()??null;if(n===201)return window.WMA1PhonicsClassroom?.complete?.()??null;if(n===6&&e.part)return window.WMNounSplitPractice?.complete?.(e.part)??null;return window.WMVocabularyClassrooms?.[n]?.complete?.()??null})}catch{return null}}
 function state(done){return done===true?'✓ 课后练习已完成':done===false?'课后练习待完成':'练习进度待核对'}
-function choose(e){if(!ready()||!access().allowed.has(key(e)))return;const n=e.number,p=e.part||0;const from=link=>{const u=new URL(link,location.href);u.searchParams.set('from','classroom-map');return u.pathname.split('/').pop()+u.search+u.hash};dialog.querySelector('h2').textContent=nav.title(e);dialog.querySelector('p').textContent=state(complete(e));dialog.querySelector('[data-classroom-study]').href=from(n===1002?'course-guide.html?level=1002':nav.path('sentence-game.html',n,p));dialog.querySelector('[data-classroom-practice]').href=from(nav.trainingHref('assessment',n,p));dialog.showModal()}
+function choose(e){if(!ready()||!access().allowed.has(key(e)))return;const n=e.number,p=e.part||0;const from=link=>{const u=new URL(link,location.href);u.searchParams.set('from','classroom-map');return u.pathname.split('/').pop()+u.search+u.hash};dialog.querySelector('h2').textContent=nav.title(e);dialog.querySelector('p').textContent=state(complete(e));dialog.querySelector('[data-classroom-study]').href=from(n===1002?'course-guide.html?level=1002':nav.path('sentence-game.html',n,p));dialog.querySelector('[data-classroom-practice]').href=from(nav.trainingHref('assessment',n,p));dialog.show()}
 const lockSVG='<svg class="training-stage-lock" viewBox="0 0 48 52" aria-hidden="true"><path d="M12 23V16a12 12 0 0 1 24 0v7" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="3" y="18" width="42" height="31" rx="6" fill="currentColor"/></svg>';
 
 let mapObserver=null,initial=true;
@@ -68,7 +68,7 @@ function trainingActor(summary,n){
 function render(){
  if(dialog.open)dialog.close();
  const keepScroll=sheet.scrollTop;
- if(!sheet.open)sheet.showModal();
+ if(!sheet.open)sheet.show();
  mapObserver?.disconnect();
  for(const img of track.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img);
  track.replaceChildren();
@@ -101,5 +101,5 @@ function render(){
  else sheet.scrollTop=keepScroll;
 }
 function back(){try{const r=new URL(document.referrer);if(r.origin===location.origin&&r.href!==location.href&&r.searchParams.get('from')!=='classroom-map'&&history.length>1){history.back();return}}catch{}location.href='english-gem.html'}
-dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.querySelector('#tv-back').onclick=back;sheet.addEventListener('cancel',e=>{e.preventDefault();back()});for(const name of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow','storage','wm-assessment-updated'])window.addEventListener(name,render);render();
+const scrim=document.createElement('div');scrim.id='classroom-road-scrim';scrim.setAttribute('aria-hidden','true');document.body.append(scrim);scrim.onclick=()=>dialog.close();document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open){e.preventDefault();dialog.close()}else if(e.key==='Escape'&&sheet.open&&!document.querySelector('dialog:modal')){e.preventDefault();back()}});dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.querySelector('#tv-back').onclick=back;sheet.addEventListener('cancel',e=>{e.preventDefault();back()});for(const name of ['goldy-learning-identity-ready','goldy-learning-sync-status','goldy:account-state','pageshow','storage','wm-assessment-updated'])window.addEventListener(name,render);render();
 })();

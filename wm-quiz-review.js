@@ -3,8 +3,8 @@ window.WMQuizReview=(function(){
   'use strict';
   const KEY='goldy-quiz-review';
   const FLOW=window.WMFormalCourseFlow;
-  const LOCAL='goldy-quiz-review-local-v1',HISTORY='goldy-quiz-review-history-v1';let serial=0;
-  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(!v||typeof v!=='object')return {};if(FLOW.migrateQuiz(v))write(v);return v}catch{return {}}}
+  const LOCAL='goldy-quiz-review-local-v1',HISTORY='goldy-quiz-review-history-v1';let serial=0,inspection=0;
+  function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(!v||typeof v!=='object')return {};if(FLOW.migrateQuiz(v)&&!inspection)write(v);return v}catch{return {}}}
   function write(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}
   function nextKey(lesson){const n=FLOW.next(lesson);return n===null?null:String(n)}
   function record(lesson,item){
@@ -220,5 +220,5 @@ window.WMQuizReview=(function(){
     parts.push(box,...(submit?[submit]:[]),feedback);
     return {children:parts,item:q};
   }
-  return {formalQuestions,record,take,clear,count,nextKey,question,append,resolve,attach,outstanding,renderCopy,lines,copyParts,speechParts,questionParts,registerParts,questionSpeaker};
+  return {inspect(fn){inspection++;try{return fn()}finally{inspection--}},formalQuestions,record,take,clear,count,nextKey,question,append,resolve,attach,outstanding,renderCopy,lines,copyParts,speechParts,questionParts,registerParts,questionSpeaker};
 })();

@@ -25,7 +25,7 @@
 
   const back=document.querySelector('.a1-nav a');
   if(back){
-    back.href=splitNav?splitNav.path('level-activities.html',requested,nounPage,requested===6&&!nounPage):'level-activities.html?level='+requested;
+    back.href=parameters.get('from')==='classroom-map'?'classroom-road.html':splitNav?splitNav.path('level-activities.html',requested,nounPage,requested===6&&!nounPage):'level-activities.html?level='+requested;
     splitNav.mountPicker(back,requested,nounPage,available);
   }
   if (classes[requested]) {

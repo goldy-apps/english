@@ -5,6 +5,11 @@ const pane=document.querySelector('#match-game'),barrier=document.documentElemen
 if(!pane)return;
 function boot(){'use strict';
 if(window.T10&&!window.T10.activate())return false;
+// A map-only entry is read-only: no engine/load/board/round/score side effects.
+if(window.T10&&new URLSearchParams(location.search).get('map')==='1'){
+ pane.style.display='none';pane.setAttribute('aria-hidden','true');
+ return window.T10.openLanding();
+}
 const T=window.T10,DATA=T?.data||window.WMMatchData,Engine=window.WMMatchEngine,KEY=DATA?.courseId?'wm-wordmatch-v35::'+DATA.courseId:'wm-wordmatch-v35',root=document.getElementById('match-game');if(!root||!DATA||!Engine)return;
 const $=id=>document.getElementById(id),stage=root.querySelector('.match-stage'),board=$('board'),effects=$('effects');
 let store;try{store=JSON.parse(localStorage.getItem(KEY)||'null');if(!store){const legacy=JSON.parse(localStorage.getItem('wm-wordmatch-v35')||localStorage.getItem('wm-wordmatch-v32')||'{}');const previous=DATA.courseId?{total:legacy.total,bestCombo:legacy.bestCombo,pronunciation:legacy.pronunciation,effects:legacy.effects}:legacy;store={...previous,rounds:{}}}}catch{}if(!store||typeof store!=='object'||Array.isArray(store))store={};store.rounds=store.rounds&&typeof store.rounds==='object'?store.rounds:{};store.completed=store.completed&&typeof store.completed==='object'?store.completed:{};store.total=Number.isSafeInteger(store.total)?store.total:0;store.bestCombo=Number.isSafeInteger(store.bestCombo)?store.bestCombo:0;store.pronunciation=store.pronunciation!==false;store.effects=store.effects!==false;

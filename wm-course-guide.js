@@ -56,7 +56,7 @@ display=window.WMClassroomDisplay.mount({after:top,onChange:applyDisplay});displ
 
 function fitCards(){for(const label of shell.querySelectorAll('.guide-word .l6-en')){label.style.fontSize='';const card=label.closest('.guide-word'),limit=card.clientWidth-8;let size=parseFloat(getComputedStyle(label).fontSize);while(label.scrollWidth>limit&&size>9){size-=.5;label.style.fontSize=size+'px';}}}
 requestAnimationFrame(fitCards);document.fonts?.ready.then(fitCards);window.addEventListener('resize',fitCards);
-const back=document.querySelector('.a1-nav a');back.href='level-activities.html?level=1002';
+const back=document.querySelector('.a1-nav a');back.href=new URLSearchParams(location.search).get('from')==='classroom-map'?'classroom-road.html':'level-activities.html?level=1002';
 nav.mountPicker(back,1002,0,WMClassroomCatalog.lessons);
 const actions=mk('div','a1-assessment-actions'),start=mk('button','a1-button','课堂练习');start.type='button';start.dataset.classroomPractice='1002';actions.append(start);shell.append(actions);
 const panel=mk('section','a1-block intro-quiz-panel');panel.id='a1-assessment';panel.hidden=true;shell.append(panel);

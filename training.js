@@ -344,9 +344,24 @@ function init(get,load){
  const reading=q('.combo-label');reading.setAttribute('aria-label','Training · Reading Practice');
  bind(reading,()=>{if(guard())location.href='training-reading.html?level='+Math.min(get(),maxUnlocked())+'&v=20270102-1033'});q('#choose-level').onclick=()=>map(get());
 }
+// The bottom Training tab opens the existing map without constructing a round.
+// This entry reads only the verified current account's current stage.
+function openLanding(){
+ if(!guard())return false;
+ let prior=0;try{prior=Number(JSON.parse(localStorage.getItem('wm-wordmatch-v35::goldy-10k-v1')||'{}')?.level)||0}catch{}
+ const requested=Number(new URLSearchParams(location.search).get('level'));
+ const n=unlocked(requested)?requested:unlocked(prior)?prior:maxUnlocked()||1;
+ go=level=>{if(guard()&&unlocked(level))location.href='word-match.html?training=1&level='+encodeURIComponent(level)};
+ const back=()=>{close();try{const source=new URL(document.referrer);if(!requested&&source.origin===location.origin&&source.href!==location.href&&history.length>1){history.back();return}}catch{}location.href='english-gem.html'};
+ // Existing modal map, same level ranges, locks, completion and selection.
+ map(n);if(!sheet.open)return false;
+ $('#tv-back').onclick=back;if(!sheet.dataset.landing){sheet.dataset.landing='1';sheet.addEventListener('cancel',e=>{e.preventDefault();back()});window.addEventListener('pageshow',e=>{if(e.persisted&&guard()&&!sheet.open)openLanding()})}
+ return true;
+}
 function numbers(n){
  if(!guard())return;
- for(const [id,t] of Object.entries({'game-score':count(n)+'/50','level-number':n+'/200','game-combo':'Training','level-pair-progress':Object.keys(progress.first).length+' / 10,000'}))document.getElementById(id).textContent=t
+ const learned=Object.keys(progress.first).length,percent=Math.min(100,learned/100).toFixed(2).replace(/\.?0+$/,'');
+ for(const [id,t] of Object.entries({'game-score':count(n)+'/50','level-number':n+'/200','game-combo':'Training','level-pair-progress':learned+' / 10,000 · '+percent+'%'}))document.getElementById(id).textContent=t
 }
-window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,finish,learn,count,maxUnlocked,unlocked};
+window.T10={data,flow,activate,valid,invalidate,mark,star,init,numbers,map,openLanding,finish,learn,count,maxUnlocked,unlocked};
 })();

@@ -144,14 +144,16 @@ function recoverTeacherCompletion(task,now){
  finishRow(task,complete,task.lesson.sourceModel,interval,now);return true;
 }
 // A confirmed grade survives failure of the separate next-exercise request.
-function replaceExercise(task,reply,remedial=false,repairInvalid=false){
+function replaceExercise(task,reply,remedial=false,repairInvalid=false,preserveGrade=false){
  return mutate(db=>{
   const live=db[task.word],d=live?.dialogue;
-  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq||(d.savedGrade&&!repairInvalid)||!validReply(reply))return null;
+  if(!live?.pending||live.cycle!==task.cycle||d?.protocol!==4||d.seq!==task.dialogue.seq||(d.savedGrade&&!repairInvalid&&!preserveGrade)||!validReply(reply))return null;
+  if(preserveGrade&&(!d.savedGrade||d.savedGrade.kind!=='correct'||d.step!=='practice'||repairInvalid||remedial))return null;
   const q=fingerprint(reply.exercise);
   if(!q||q===fingerprint(d.exercise)||(d.questions||[]).includes(q))return null;
   // Keep confirmed earlier stages and history. A question does not award a grade.
   if(remedial){d.help={exercise:d.exercise,step:d.step};d.step='practice';d.courseState=stateName(d);d.passed=d.passed.filter(n=>n!==d.stage);live.progress=d.passed.length;}
+  if(preserveGrade){const saved=d.savedGrade;d.history=[...(d.history||[]),{stage:d.stage,step:d.step,grade:saved.kind,answer:bounded(saved.answer,400),question:d.exercise,feedback:bounded(saved.feedback,320)}];delete d.savedGrade;}
   if(repairInvalid&&d.savedGrade){d.invalidatedGrades=[...(d.invalidatedGrades||[]),{question:d.exercise,...d.savedGrade}];delete d.savedGrade;}
   d.seq++;d.questions=[...(d.questions||[]),q];d.exercise=reply.exercise;d.text=reply.text;delete d.lastTutorMessage;delete d.unstructuredTeacherTurn;
   live.lesson={text:d.text,sourceModel:reply.sourceModel,rulesRevision:reply.rulesRevision};

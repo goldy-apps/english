@@ -50,8 +50,28 @@ function boot(){
  const spacer=document.createElement('div');spacer.className='goldy-nav-space';spacer.setAttribute('aria-hidden','true');document.body.append(spacer);
  const syncNavSpace=()=>{if(!nav.hidden&&nav.offsetHeight)document.documentElement.style.setProperty('--goldy-nav-space',nav.offsetHeight+'px')};new ResizeObserver(syncNavSpace).observe(nav);syncNavSpace();
  function navLanguage(){let v;try{v=localStorage.getItem('goldy.english.interface-language')}catch{}if(!['zh','en'].includes(v))return;for(const [key,en,zh] of entries){const a=nav.querySelector('[data-page="'+key+'"] span');if(a){const next=v==='zh'?zh:en;if(a.textContent!==next)a.textContent=next;}}}navLanguage();window.addEventListener('goldy:languagechange',navLanguage);window.addEventListener('storage',navLanguage);
- function introState(){nav.hidden=!!document.querySelector('#intro:not([hidden])');}
+ // Native modal dialogs are in the browser top layer. The sole original menu
+ // must travel into that layer, otherwise even a high z-index leaves it hidden
+ // and inert. Apply only to the training/classroom surfaces. Preserve the very
+ // same nav node (labels, active tab, links); restore it when a sheet closes.
+ const studySurface=active==='growth'||active==='class'||['course-guide.html','reading-study.html','speaking-study.html','writing-study.html','walkman.html'].includes(file);
+ const openSheets=[];
+ function syncStudyNav(records=[]){
+  if(!studySurface)return;
+  // An open attribute mutation records opening order, even for nested sheets.
+  for(const m of records)if(m.type==='attributes'&&m.attributeName==='open'&&m.target.tagName==='DIALOG'){
+   const i=openSheets.indexOf(m.target);if(i>=0)openSheets.splice(i,1);
+   if(m.target.open&&m.target.matches('#training-view,#classroom-road-dialog,.gws-dialog,.goldy-listen-dialog'))openSheets.push(m.target);
+  }
+  for(const sheet of document.querySelectorAll('dialog[open]:is(#training-view,#classroom-road-dialog,.gws-dialog,.goldy-listen-dialog)'))if(!openSheets.includes(sheet))openSheets.push(sheet);
+  for(let i=openSheets.length-1;i>=0;i--)if(!openSheets[i].isConnected||!openSheets[i].open)openSheets.splice(i,1);
+  const target=openSheets.at(-1)||document.body;
+  if(nav.parentNode!==target)target.append(nav);
+  if(nav.hidden)nav.hidden=false;
+ }
+ function introState(){if(studySurface)syncStudyNav();else nav.hidden=!!document.querySelector('#intro:not([hidden])');}
  introState();const intro=document.getElementById('intro');if(intro)new MutationObserver(introState).observe(intro,{attributes:true,attributeFilter:['hidden']});
+ if(studySurface){new MutationObserver(syncStudyNav).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});window.addEventListener('pageshow',()=>syncStudyNav());}
  labels();let queued=false;
  const obs=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;labels()})});obs.observe(document.body,{childList:true,subtree:true,characterData:true});
  for(const event of ['storage','pageshow','wm-companions-change'])window.addEventListener(event,theme);

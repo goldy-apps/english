@@ -74,7 +74,7 @@ function render(){
  mapObserver?.disconnect();
  for(const img of track.querySelectorAll('.training-angel-image'))window.GoldyCalDress?.clear?.(img);
  track.replaceChildren();
- if(!ready()){status.hidden=false;status.textContent='正在恢复账户… · Restoring account…';return}
+ if(!ready()){status.hidden=false;status.textContent=['error','offline','config-error','local-error'].includes(window.GoldyLearningSync?.state?.())?'账户恢复暂不可用，原记录保留，请刷新重试。 · Account restoration unavailable; local data retained. Refresh to retry.':'正在恢复账户… · Restoring account…';return}
  status.hidden=true;
  const {done,allowed,current}=access();
  for(let l=4;l>=1;l--){
